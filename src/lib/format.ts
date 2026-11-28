@@ -37,3 +37,15 @@ export function hueFromString(value: string): number {
   for (let i = 0; i < value.length; i++) hash = (hash * 31 + value.charCodeAt(i)) | 0
   return Math.abs(hash) % 360
 }
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+
+/** `2008-01-20` → `20 Jan 2008`. Null for missing or malformed dates. */
+export function formatDate(iso: string | null | undefined): string | null {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null
+  return dateFormat.format(new Date(`${iso}T00:00:00Z`))
+}

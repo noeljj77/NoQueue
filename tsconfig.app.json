@@ -18,7 +18,8 @@
 
     /* Paths */
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@catalog/*": ["./supabase/functions/_shared/catalog/*"]
     },
 
     /* Strictness */

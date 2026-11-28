@@ -11,6 +11,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      // The catalogue contract is shared with the Edge Functions.
+      '@catalog': fileURLToPath(new URL('./supabase/functions/_shared/catalog', import.meta.url)),
     },
   },
   test: {
@@ -19,7 +21,8 @@ export default defineConfig({
     css: false,
     // Unit tests run in sample-preview mode, independent of any local .env.local.
     env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' },
-    // Supabase Edge Functions are Deno code and get their own checks.
-    exclude: ['node_modules', 'dist', 'supabase/**'],
+    // The catalogue adapters are runtime-neutral, so their tests run here too.
+    // pgTAP tests (supabase/tests) run with `npx supabase test db`.
+    exclude: ['node_modules', 'dist', 'supabase/tests/**'],
   },
 })

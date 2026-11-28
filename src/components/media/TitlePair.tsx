@@ -7,7 +7,7 @@ const titleSize: Record<Size, string> = {
   sm: 'text-[0.9375rem] leading-snug',
   md: 'text-lg leading-snug',
   lg: 'text-2xl leading-tight sm:text-3xl',
-  xl: 'text-4xl leading-[1.05] sm:text-5xl lg:text-6xl',
+  xl: 'text-3xl leading-[1.05] sm:text-5xl lg:text-6xl',
 }
 
 const originalSize: Record<Size, string> = {
@@ -45,7 +45,12 @@ export function TitlePair({
   return (
     <div className={cn('min-w-0', className)}>
       <Heading
-        className={cn('font-display text-foreground', titleSize[size], truncate && 'truncate')}
+        className={cn(
+          'font-display text-foreground',
+          titleSize[size],
+          // Long single words ("Thondimuthalum") wrap instead of overflowing.
+          truncate ? 'truncate' : '[overflow-wrap:anywhere] hyphens-auto',
+        )}
       >
         {media.title}
       </Heading>

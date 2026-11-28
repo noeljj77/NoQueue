@@ -1,4 +1,5 @@
 import { Heart } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Poster } from '@/components/media/Poster'
 import { ProgressFilament } from '@/components/media/ProgressFilament'
@@ -16,6 +17,8 @@ interface PosterCardProps {
   /** Pass only when the viewer has ratings enabled. */
   rating?: number | null
   priority?: boolean
+  /** Extra line under the meta, e.g. the catalogue source. */
+  note?: ReactNode
   className?: string
 }
 
@@ -26,6 +29,7 @@ export function PosterCard({
   progress,
   rating,
   priority,
+  note,
   className,
 }: PosterCardProps) {
   const meta = [media.releaseYear, kindLabel(media), rating != null ? `${rating}/10` : null]
@@ -62,6 +66,7 @@ export function PosterCard({
           <TitlePair media={media} size="sm" as="h3" truncate />
         </Link>
         <p className="text-muted-foreground truncate text-xs">{meta}</p>
+        {note}
         {status && <StatusBadge status={status} />}
         {progress && <ProgressFilament progress={progress} bare className="pt-1" />}
       </div>

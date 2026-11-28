@@ -4,8 +4,8 @@ Exact steps to run NoQueue locally and deploy it. Nothing here needs real creden
 the repository: browser keys live in `.env.local`, server secrets in Supabase.
 
 > Status (2026-11-28): local steps 1–3 verified; hosted project created, migrations pushed, Google
-> OAuth working against `localhost:5173`, TMDB token stored as a secret. Remaining: Edge Function
-> deploy (Milestone 3) and production domain + deploy (Milestone 8).
+> OAuth working against `localhost:5173`, TMDB token stored as a secret. Remaining: deploy the
+> catalogue Edge Functions (step 5) and production domain + deploy (Milestone 8).
 
 ## 1. Install dependencies
 
@@ -75,16 +75,30 @@ Open <http://localhost:5173>. Without `.env.local` the app runs in sample-previe
    This CLI version targets the **local** stack unless you pass `--remote`. `db push --remote` applies `supabase/migrations/*`. It never runs `seed.sql`, so no test accounts exist on
    the hosted project.
 
-## 5. Deploy Edge Functions — pending (Milestone 3)
+## 5. Deploy Edge Functions — to do
 
-The catalogue functions (`catalog-search`, `catalog-details`, `save-catalog-item`) arrive in
-Milestone 3. Deploy them with:
+The catalogue functions are `catalog-search`, `catalog-details` and `save-catalog-item`
+(`supabase/functions/`). Each one checks the caller's session itself, so `verify_jwt` is off for
+them in `supabase/config.jsonc`. Deploy all three to the hosted project:
 
 ```powershell
 npx supabase functions deploy --remote
 ```
 
-## 6. Set Edge Function secrets — pending (Milestone 3)
+Then search for a title in the app: results should appear within a second or two. If search says
+the catalogue didn't answer, check **Edge Functions → Logs** in the dashboard.
+
+**Run them locally** (needs Docker): put the secrets in `supabase/functions/.env` and serve:
+
+```powershell
+npx supabase functions serve --env-file supabase/functions/.env
+```
+
+To point the app at the local stack without touching `.env.local`, create
+`.env.development.local` (git-ignored) with the local URL and anon key; Vite prefers it in dev.
+Delete it to go back to the hosted project.
+
+## 6. Set Edge Function secrets — done (TMDB)
 
 Secrets are stored in Supabase, never in `VITE_*` variables or the repository:
 
@@ -95,6 +109,10 @@ npx supabase secrets set --env-file supabase/functions/.env --remote
 
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to Edge Functions automatically. Never
 put the service-role key in `.env.local` or any frontend file.
+
+Optional secrets: `TENRAI_SERVER_KEY` (higher Tenrai rate limit), `TENRAI_DISABLED=true` (turn the
+anime supplement off), and cache lifetimes in minutes — `CATALOG_SEARCH_TTL_MINUTES` (default 30),
+`CATALOG_DETAILS_TTL_MINUTES` (720) and `CATALOG_META_TTL_MINUTES` (1440).
 
 ## 7. Create a Google OAuth web client — done (localhost)
 
@@ -144,8 +162,9 @@ Dashboard → **Authentication → URL Configuration**:
 2. Request an API key (personal, non-commercial use) and copy the **API Read Access Token**.
 3. Store it only as the `TMDB_READ_ACCESS_TOKEN` Edge Function secret (step 6).
 
-Tenrai (optional anime supplement): check <https://api.tenrai.org/documentation>; if a server key is
-required, store it as `TENRAI_SERVER_KEY`.
+Tenrai (anime supplement): no key needed. Public access allows 120 requests a minute per IP and the
+app caches results. A server key (offered to Tenrai supporters) raises that; store it as
+`TENRAI_SERVER_KEY`. Tenrai is in beta: when it is down, search carries on with TMDB alone.
 
 ## 11. Deploy the frontend — pending (Milestone 8)
 

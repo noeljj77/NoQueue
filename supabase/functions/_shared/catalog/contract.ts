@@ -1,0 +1,240 @@
+/**
+ * The catalogue contract shared by the Edge Functions and the web app.
+ *
+ * Request schemas validate what the browser sends; response schemas let the
+ * browser validate what comes back. Nothing here mentions a provider's raw
+ * response format: those stay inside the adapters (`tmdb.ts`, `tenrai.ts`).
+ */
+import { z } from 'zod'
+
+export const PROVIDERS = ['tmdb', 'tenrai'] as const
+export const providerSchema = z.enum(PROVIDERS)
+export type Provider = z.infer<typeof providerSchema>
+
+/** Provider-side media types we accept. TMDB: movie/tv. Tenrai: anime. */
+export const providerMediaTypeSchema = z.enum(['movie', 'tv', 'anime'])
+export type ProviderMediaType = z.infer<typeof providerMediaTypeSchema>
+
+export const mediaKindSchema = z.enum(['movie', 'series'])
+export const mediaCategorySchema = z.enum(['general', 'anime'])
+export type CatalogKind = z.infer<typeof mediaKindSchema>
+export type CatalogCategory = z.infer<typeof mediaCategorySchema>
+
+/** The search page's type filter. Anime overlaps films and series. */
+export const kindFilterSchema = z.enum(['all', 'movie', 'series', 'anime'])
+export type KindFilter = z.infer<typeof kindFilterSchema>
+
+export const sortSchema = z.enum(['popularity', 'release_date', 'title', 'score'])
+export type CatalogSort = z.infer<typeof sortSchema>
+
+const languageCode = z.string().regex(/^[a-z]{2,3}$/)
+const countryCode = z.string().regex(/^[A-Z]{2}$/)
+const yearSchema = z.number().int().min(1870).max(2100)
+const pageSchema = z.number().int().min(1).max(50).default(1)
+const providerId = z.string().regex(/^\d{1,12}$/)
+
+/* ───────────────────────────── Requests ───────────────────────────── */
+
+const sharedFilters = {
+  kind: kindFilterSchema.default('all'),
+  page: pageSchema,
+  year: yearSchema.optional(),
+  language: languageCode.optional(),
+  /** TMDB genre id; only meaningful for the Films or Series filter. */
+  genre: z.number().int().positive().optional(),
+}
+
+export const searchRequestSchema = z.discriminatedUnion('mode', [
+  z.object({
+    mode: z.literal('search'),
+    query: z.string().trim().min(1).max(200),
+    ...sharedFilters,
+  }),
+  z.object({
+    mode: z.literal('browse'),
+    ...sharedFilters,
+    country: countryCode.optional(),
+    sort: sortSchema.default('popularity'),
+  }),
+  z.object({ mode: z.literal('meta') }),
+])
+export type SearchRequest = z.input<typeof searchRequestSchema>
+export type ParsedSearchRequest = z.output<typeof searchRequestSchema>
+
+export const detailsRequestSchema = z.object({
+  provider: providerSchema,
+  providerMediaType: providerMediaTypeSchema,
+  providerId,
+  /** Omit for title details; set to fetch one season's episodes. */
+  season: z.number().int().min(0).max(500).optional(),
+  /** Episode page (Tenrai pages its episode lists). */
+  page: pageSchema,
+})
+export type DetailsRequest = z.input<typeof detailsRequestSchema>
+
+export const manualItemSchema = z.object({
+  kind: mediaKindSchema,
+  category: mediaCategorySchema,
+  title: z.string().trim().min(1).max(300),
+  originalTitle: z.string().trim().max(300).optional(),
+  releaseYear: yearSchema.optional(),
+  originalLanguage: languageCode.optional(),
+  overview: z.string().trim().max(2000).optional(),
+  episodeCount: z.number().int().min(1).max(10000).optional(),
+  runtimeMinutes: z.number().int().min(1).max(1000).optional(),
+})
+export type ManualItem = z.infer<typeof manualItemSchema>
+
+export const saveRequestSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('catalog'),
+    provider: providerSchema,
+    providerMediaType: providerMediaTypeSchema,
+    providerId,
+  }),
+  z.object({ type: z.literal('manual'), item: manualItemSchema }),
+])
+export type SaveRequest = z.input<typeof saveRequestSchema>
+
+/* ───────────────────────────── Responses ──────────────────────────── */
+
+const httpsUrl = z.string().regex(/^https:\/\//)
+
+export const catalogItemSchema = z.object({
+  /** Stable route id: `${provider}-${providerMediaType}-${providerId}`. */
+  key: z.string(),
+  provider: providerSchema,
+  providerId,
+  providerMediaType: providerMediaTypeSchema,
+  kind: mediaKindSchema,
+  category: mediaCategorySchema,
+  title: z.string(),
+  originalTitle: z.string().nullable(),
+  alternativeTitles: z.array(z.string()),
+  overview: z.string().nullable(),
+  releaseDate: z.string().nullable(),
+  releaseYear: z.number().int().nullable(),
+  originalLanguage: z.string().nullable(),
+  originCountries: z.array(z.string()),
+  genres: z.array(z.string()),
+  genreIds: z.array(z.number().int()),
+  posterUrl: httpsUrl.nullable(),
+  backdropUrl: httpsUrl.nullable(),
+  /** Provider score out of 10, when the provider has one. */
+  score: z.number().nullable(),
+  episodeCount: z.number().int().nullable(),
+  externalUrl: httpsUrl.nullable(),
+  /** Keys of results from another provider that look like the same work. Never merged. */
+  possibleDuplicateOf: z.array(z.string()),
+})
+export type CatalogItem = z.infer<typeof catalogItemSchema>
+
+export const providerStatusSchema = z.object({
+  provider: providerSchema,
+  status: z.enum(['ok', 'error', 'rate_limited', 'skipped', 'not_configured']),
+  message: z.string().nullable(),
+})
+export type ProviderStatus = z.infer<typeof providerStatusSchema>
+
+export const searchResponseSchema = z.object({
+  results: z.array(catalogItemSchema),
+  page: z.number().int(),
+  hasMore: z.boolean(),
+  providers: z.array(providerStatusSchema),
+  /** Filters NoQueue applied to the returned results itself, not upstream. */
+  localFilters: z.array(z.enum(['year', 'language', 'genre'])),
+})
+export type SearchResponse = z.infer<typeof searchResponseSchema>
+
+const namedCode = z.object({ code: z.string(), name: z.string() })
+const namedId = z.object({ id: z.number().int(), name: z.string() })
+
+export const metaResponseSchema = z.object({
+  languages: z.array(namedCode),
+  countries: z.array(namedCode),
+  genres: z.object({ movie: z.array(namedId), series: z.array(namedId) }),
+})
+export type MetaResponse = z.infer<typeof metaResponseSchema>
+
+export const seasonSummarySchema = z.object({
+  number: z.number().int(),
+  name: z.string(),
+  episodeCount: z.number().int().nullable(),
+  airDate: z.string().nullable(),
+})
+
+export const catalogDetailsSchema = catalogItemSchema.extend({
+  runtimeMinutes: z.number().int().nullable(),
+  seasonCount: z.number().int().nullable(),
+  /** Provider's own production/airing status, shown as-is. */
+  status: z.string().nullable(),
+  tagline: z.string().nullable(),
+  credits: z.array(z.object({ name: z.string(), role: z.string() })),
+  seasons: z.array(seasonSummarySchema),
+})
+export type CatalogDetails = z.infer<typeof catalogDetailsSchema>
+
+export const episodeSchema = z.object({
+  number: z.number().int(),
+  title: z.string().nullable(),
+  originalTitle: z.string().nullable(),
+  airDate: z.string().nullable(),
+  runtimeMinutes: z.number().int().nullable(),
+  overview: z.string().nullable(),
+  filler: z.boolean(),
+  recap: z.boolean(),
+})
+export type CatalogEpisode = z.infer<typeof episodeSchema>
+
+export const episodesResponseSchema = z.object({
+  season: z.number().int(),
+  episodes: z.array(episodeSchema),
+  page: z.number().int(),
+  hasMore: z.boolean(),
+})
+export type EpisodesResponse = z.infer<typeof episodesResponseSchema>
+
+export const detailsResponseSchema = z.union([
+  z.object({ details: catalogDetailsSchema }),
+  z.object({ episodes: episodesResponseSchema }),
+])
+
+export const saveResponseSchema = z.object({
+  mediaItemId: z.string().uuid(),
+  created: z.boolean(),
+})
+export type SaveResponse = z.infer<typeof saveResponseSchema>
+
+export const ERROR_CODES = [
+  'unauthorized',
+  'invalid_request',
+  'method_not_allowed',
+  'not_found',
+  'rate_limited',
+  'provider_unavailable',
+  'not_configured',
+  'internal',
+] as const
+export const errorResponseSchema = z.object({
+  error: z.object({ code: z.enum(ERROR_CODES), message: z.string() }),
+})
+export type ErrorCode = (typeof ERROR_CODES)[number]
+
+/** Route id for a catalogue result, e.g. `tmdb-movie-603`, `tenrai-anime-52991`. */
+export function catalogKey(provider: Provider, type: ProviderMediaType, id: string) {
+  return `${provider}-${type}-${id}`
+}
+
+export function parseCatalogKey(
+  key: string,
+): { provider: Provider; providerMediaType: ProviderMediaType; providerId: string } | null {
+  const match = /^(tmdb|tenrai)-(movie|tv|anime)-(\d{1,12})$/.exec(key)
+  if (!match) return null
+  const [, provider, providerMediaType, id] = match
+  if ((provider === 'tmdb') === (providerMediaType === 'anime')) return null
+  return {
+    provider: provider as Provider,
+    providerMediaType: providerMediaType as ProviderMediaType,
+    providerId: id as string,
+  }
+}

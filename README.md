@@ -6,7 +6,7 @@ share a customisable profile. Private by default.
 
 NoQueue is a catalogue and diary. It does not host, embed or link to streams.
 
-> **Status:** Milestone 2 (database, privacy rules, sign-in; hosted setup pending). See [`docs/implementation-plan.md`](docs/implementation-plan.md).
+> **Status:** Milestone 3 (live catalogue search over TMDB and Tenrai, title pages, add by hand). See [`docs/implementation-plan.md`](docs/implementation-plan.md).
 
 ## Stack
 

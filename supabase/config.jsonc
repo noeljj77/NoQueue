@@ -479,6 +479,14 @@
     // },
   },
 
+  // Each function checks the caller's session itself (_shared/server.ts
+  // requireUser), which works with both legacy and asymmetric JWT keys.
+  "functions": {
+    "catalog-search": { "verify_jwt": false },
+    "catalog-details": { "verify_jwt": false },
+    "save-catalog-item": { "verify_jwt": false },
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

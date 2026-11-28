@@ -1,22 +1,20 @@
-import { SearchX, Search as SearchIcon } from 'lucide-react'
+import { SearchX } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import type { KindFilter } from '@catalog/contract'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { SampleDataNote } from '@/components/feedback/SampleDataNote'
 import { PosterCard } from '@/components/media/PosterCard'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { sampleMedia } from '@/dev/fixtures'
+import { LiveSearch } from '@/features/catalog/LiveSearch'
+import { KindToggle, SearchBox } from '@/features/catalog/SearchControls'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
+import { isSupabaseConfigured } from '@/lib/config'
 import type { MediaSummary } from '@/types/media'
 
-type KindFilter = 'all' | 'movie' | 'series' | 'anime'
-
-const kindOptions: { value: KindFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'movie', label: 'Films' },
-  { value: 'series', label: 'Series' },
-  { value: 'anime', label: 'Anime' },
-]
+export function SearchPage() {
+  return isSupabaseConfigured ? <LiveSearch /> : <SampleSearch />
+}
 
 function matchesKind(media: MediaSummary, kind: KindFilter) {
   if (kind === 'all') return true
@@ -34,13 +32,13 @@ function matchesQuery(media: MediaSummary, query: string) {
 
 const catalogue = Object.values(sampleMedia) as MediaSummary[]
 
-export function SearchPage() {
+/** Preview mode (no Supabase configured): filters the bundled sample titles. */
+function SampleSearch() {
   const [params, setParams] = useSearchParams()
   const [input, setInput] = useState(params.get('q') ?? '')
   const kind = (params.get('kind') as KindFilter | null) ?? 'all'
   const query = useDebouncedValue(input.trim(), 300)
 
-  // Keep the URL in sync so searches are shareable and survive refresh.
   useEffect(() => {
     setParams(
       (current) => {
@@ -74,45 +72,11 @@ export function SearchPage() {
     <div className="space-y-8">
       <header className="space-y-5">
         <h1 className="font-display text-4xl sm:text-5xl">Search</h1>
-        <div role="search" className="relative">
-          <label htmlFor="search-page-input" className="sr-only">
-            Search by title, in English or the original language
-          </label>
-          <SearchIcon
-            aria-hidden
-            className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2"
-          />
-          <input
-            id="search-page-input"
-            type="search"
-            autoFocus
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-            placeholder="Try “Premam”, “விக்ரம்” or “Frieren”"
-            autoComplete="off"
-            className="border-input bg-card placeholder:text-muted-foreground focus:border-ring focus:ring-ring/25 h-14 w-full rounded-2xl border pr-4 pl-12 text-lg focus:ring-3 focus:outline-none focus-visible:outline-none"
-          />
-        </div>
-        <ToggleGroup
-          type="single"
-          aria-label="Type"
-          value={kind}
-          onValueChange={(value) => value && setKind(value as KindFilter)}
-          className="bg-secondary inline-flex rounded-xl p-1"
-        >
-          {kindOptions.map((option) => (
-            <ToggleGroupItem
-              key={option.value}
-              value={option.value}
-              className="data-[state=on]:bg-background data-[state=on]:text-foreground h-9 rounded-lg px-4 text-sm data-[state=on]:shadow-sm"
-            >
-              {option.label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <SearchBox value={input} onChange={setInput} />
+        <KindToggle value={kind} onChange={setKind} />
       </header>
 
-      <SampleDataNote what="Sample catalogue — live TMDB and anime search connect once API keys are set." />
+      <SampleDataNote what="Sample catalogue — live TMDB and anime search connect once Supabase is set up." />
 
       <section aria-labelledby="results-heading" aria-live="polite">
         <h2 id="results-heading" className="text-muted-foreground mb-5 text-sm">

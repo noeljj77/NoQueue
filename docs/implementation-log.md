@@ -2,6 +2,51 @@
 
 Newest entries first.
 
+## 2026-11-28 — Milestone 3 complete (hosted function deploy pending)
+
+**Done**
+
+- Provider adapters behind one interface (`supabase/functions/_shared/catalog/`): TMDB (search,
+  discover, details with credits, seasons, genres, languages, countries, image sizes from
+  `/configuration`) and Tenrai (anime search, details, paged episodes; no key needed). Raw
+  provider shapes and mapping stay inside each adapter, all validated with Zod.
+- Shared contract (`contract.ts`) used by both the functions and the app (`@catalog/*` alias), so
+  requests and responses are validated on both sides.
+- Edge Functions: `catalog-search` (search, browse, filter metadata), `catalog-details` (details or
+  one season's episodes), `save-catalog-item` (re-fetches from the provider server-side; handles
+  concurrent saves; manual titles capped at 30 a day). Stable `{ error: { code, message } }`
+  shape; signed-in users only.
+- Reliability: `catalog_cache` memo with configurable TTLs, 8 s timeouts, two retries with
+  exponential backoff for transient failures only, `Retry-After` respected (gives up beyond 5 s),
+  logs never include tokens, queries or user ids. One provider failing still returns the other's
+  results with a note.
+- Search page: 300 ms debounce, stale requests cancelled, URL-synced filters (type, original
+  language, year, genre, plus country and sort when browsing), filter drawer on phones, active
+  filter chips, "Load more" pagination, cross-provider duplicates flagged not merged, source shown
+  per result, "filtered here" note for filters search can't apply.
+- Title page: live details, credits, external link, expandable seasons with lazily loaded episodes,
+  "Add to library" (Planned, default visibility). Saved and hand-added titles open by UUID.
+- Manual add dialog from the empty state and the results footer.
+- TMDB attribution on `/about`, search results and title pages.
+
+**Verified**
+
+- Live providers through local functions: "Premam" (Malayalam), "விக்ரம்" (Tamil script), "Gangs of
+  Wasseypur" (Hindi), "Frieren" (anime, flagged as a likely duplicate across TMDB and MyAnimeList),
+  Malayalam language filter, Tamil browse, anime browse by score, details, TMDB seasons, Tenrai
+  episodes. Concurrent saves of one title give one row; unknown id → 404; signed-out → 401.
+- Browser (local stack, test account): search with filter, title page, add to library, manual add,
+  filter drawer and empty state at 375 px. Fixed long single-word titles overflowing on phones.
+- `npm run check` (typecheck, lint, format, 45 unit tests incl. 18 for adapters, retries and
+  merging), `deno check` on all three functions, build.
+
+**Known gaps** — the hosted project still needs `npx supabase functions deploy --remote` (owner).
+The main bundle is 1.13 MB (Supabase and Zod arrived in Milestone 2); code splitting is in
+Milestone 7. The approved TMDB logo isn't shown yet, only the required notice; add it before
+public deployment (Milestone 8).
+
+**Next** — Milestone 4: library and title detail (add/edit dialog, statuses, dates, rating, review).
+
 ## 2026-11-28 — Milestone 2 complete (hosted setup pending)
 
 **Done**

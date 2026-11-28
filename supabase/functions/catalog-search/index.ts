@@ -1,0 +1,24 @@
+/**
+ * catalog-search: universal search, filtered browsing and filter metadata.
+ * Body: SearchRequest (see _shared/catalog/contract.ts). Signed-in users only.
+ */
+import { searchRequestSchema } from '../_shared/catalog/contract.ts'
+import { runCatalogQuery } from '../_shared/catalog/search.ts'
+import { loadTmdbMeta } from '../_shared/catalog/tmdb.ts'
+import { adapters, dbCached, env, HttpError, serve } from '../_shared/server.ts'
+
+serve(async (_req, body) => {
+  const parsed = searchRequestSchema.safeParse(body)
+  if (!parsed.success)
+    throw new HttpError(400, 'invalid_request', 'Check the search filters and try again')
+  const request = parsed.data
+
+  if (request.mode === 'meta') {
+    const token = env('TMDB_READ_ACCESS_TOKEN')
+    if (!token)
+      throw new HttpError(503, 'not_configured', 'The TMDB catalogue isn’t configured yet')
+    return loadTmdbMeta({ token, cached: dbCached })
+  }
+
+  return runCatalogQuery(request, adapters())
+})

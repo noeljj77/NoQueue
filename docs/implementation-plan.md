@@ -38,11 +38,12 @@ records every assumption made where the spec left a choice open.
 
 ### Milestone 3 — Catalogue integrations and search
 
-- [ ] Provider interface + TMDB adapter + Tenrai adapter (Edge Functions)
-- [ ] `catalog-search`, `catalog-details`, `save-catalog-item` functions with Zod validation
-- [ ] Server-side cache with configurable TTL, bounded retries, `Retry-After`
-- [ ] Debounced/cancellable search, cautious merge, filters, pagination, partial-failure notes
-- [ ] Manual add fallback; TMDB attribution on `/about`
+- [x] Provider interface + TMDB adapter + Tenrai adapter (Edge Functions)
+- [x] `catalog-search`, `catalog-details`, `save-catalog-item` functions with Zod validation
+- [x] Server-side cache with configurable TTL, bounded retries, `Retry-After`
+- [x] Debounced/cancellable search, cautious merge, filters, pagination, partial-failure notes
+- [x] Manual add fallback; TMDB attribution on `/about`, search and title pages
+- [ ] Owner: deploy the three functions to the hosted project (`docs/setup.md` step 5)
 
 ### Milestone 4 — Library and title detail
 
@@ -92,6 +93,15 @@ records every assumption made where the spec left a choice open.
 | "Public" in RLS                     | Signed-in users only; anonymous role has no table access                                               | Matches the authenticated profile route                                                                   |
 | Private profile with public entries | Entries visible only to accepted followers                                                             | A private profile limits everything under it                                                              |
 | Local dev sign-in                   | Seeded email/password test accounts, form shown only in dev against localhost Supabase                 | Google OAuth needs the owner's credentials                                                                |
+| Anime on TMDB                       | Japanese-language titles in the Animation genre count as anime                                         | TMDB has no anime flag; this is the honest proxy                                                          |
+| Type filter                         | Films and Series include anime of that format; Anime shows only anime                                  | Anime is a category that overlaps both formats                                                            |
+| Duplicates across providers         | Flagged ("may match another result"), never merged                                                     | Spec: provider IDs are identity; similarity is only a hint                                                |
+| Filters search can't apply          | Applied to returned results and labelled "filtered here"                                               | Never claim a provider applied a filter it didn't                                                         |
+| Country and sort                    | Offered only when browsing (empty search box)                                                          | TMDB search endpoints don't support them                                                                  |
+| Tenrai content                      | Requests use `sfw=true`; music videos, adverts and promos dropped                                      | Not trackable films or series                                                                             |
+| Saving catalogue titles             | Server re-fetches details from the provider; browser input never trusted                               | Shared catalogue rows can't be tampered with                                                              |
+| Manual titles                       | Up to 30 per user per day, visible to signed-in users like any catalogue row                           | Keeps the shared catalogue tidy                                                                           |
+| Function auth                       | `verify_jwt` off; each function validates the session itself                                           | Works with legacy and asymmetric JWT signing keys                                                         |
 
 ## Folder structure
 
