@@ -9,7 +9,9 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { sampleLibrary } from '@/dev/fixtures'
+import { LiveLibrary } from '@/features/library/LiveLibrary'
 import { usePreferences } from '@/features/preferences/usePreferences'
+import { isSupabaseConfigured } from '@/lib/config'
 import { statusMeta } from '@/lib/status'
 import { LIBRARY_STATUSES, type LibraryStatus } from '@/types/media'
 
@@ -22,6 +24,11 @@ function isTab(value: string | null): value is Tab {
 }
 
 export function LibraryPage() {
+  return isSupabaseConfigured ? <LiveLibrary /> : <SampleLibrary />
+}
+
+/** Preview mode (no Supabase configured): the bundled sample library. */
+function SampleLibrary() {
   const [params, setParams] = useSearchParams()
   const [preferences] = usePreferences()
   const statusParam = params.get('status')

@@ -1,27 +1,10 @@
-import type {
-  CatalogItem,
-  ProviderMediaType,
-  Provider,
-  SaveRequest,
-  SearchRequest,
-} from '@catalog/contract'
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import type { CatalogItem, ProviderMediaType, Provider, SearchRequest } from '@catalog/contract'
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { requireSupabase } from '@/lib/supabase'
-import type { LibraryStatus, MediaSummary } from '@/types/media'
-import {
-  loadCatalogDetails,
-  loadCatalogEpisodes,
-  loadCatalogMeta,
-  saveCatalogItem,
-  searchCatalog,
-} from './api'
+import type { EntryRow } from '@/features/library/entry'
+import type { MediaSummary } from '@/types/media'
+import { loadCatalogDetails, loadCatalogEpisodes, loadCatalogMeta, searchCatalog } from './api'
 
 export interface CatalogRef {
   provider: Provider
@@ -101,13 +84,13 @@ export function useCatalogEpisodes(ref: CatalogRef, season: number, enabled: boo
 
 export interface LibraryMembership {
   mediaItemId: string | null
-  entry: { id: string; status: LibraryStatus } | null
+  entry: EntryRow | null
 }
 
 async function entryFor(userId: string, mediaItemId: string) {
   const { data, error } = await requireSupabase()
     .from('library_entries')
-    .select('id, status')
+    .select('*')
     .eq('user_id', userId)
     .eq('media_item_id', mediaItemId)
     .maybeSingle()
@@ -154,43 +137,5 @@ export function useMediaItem(id: string | null) {
       if (!data || !user) return null
       return { item: data, entry: await entryFor(user.id, data.id) }
     },
-  })
-}
-
-/**
- * Saves the title to the shared catalogue (server-side), then adds it to the
- * user's library as Planned with their default visibility.
- */
-export function useAddToLibrary() {
-  const { user } = useAuth()
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: async (request: SaveRequest | { type: 'existing'; mediaItemId: string }) => {
-      if (!user) throw new Error('Sign in to add titles')
-      const db = requireSupabase()
-      const { mediaItemId } = request.type === 'existing' ? request : await saveCatalogItem(request)
-      const { data: prefs, error: prefsError } = await db
-        .from('user_preferences')
-        .select('default_entry_visibility')
-        .eq('user_id', user.id)
-        .single()
-      if (prefsError) throw prefsError
-      const { error } = await db.from('library_entries').upsert(
-        {
-          user_id: user.id,
-          media_item_id: mediaItemId,
-          status: 'planned',
-          visibility: prefs.default_entry_visibility,
-        },
-        { onConflict: 'user_id,media_item_id', ignoreDuplicates: true },
-      )
-      if (error) throw error
-      return { mediaItemId }
-    },
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['library'] }),
-        queryClient.invalidateQueries({ queryKey: ['media-item'] }),
-      ]),
   })
 }

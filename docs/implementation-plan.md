@@ -47,9 +47,9 @@ records every assumption made where the spec left a choice open.
 
 ### Milestone 4 — Library and title detail
 
-- [ ] Title detail page; add/edit dialog; one entry per user per media item
-- [ ] Status, dates, favourite, visibility, optional rating, review with spoiler flag
-- [ ] Library tabs, grid/list, sort, search and filters
+- [x] Title detail page; add/edit dialog; one entry per user per media item
+- [x] Status, dates, favourite, visibility, optional rating, review with spoiler flag
+- [x] Library tabs, grid/list, sort, search and filters
 
 ### Milestone 5 — Episode progress and watch diary
 
@@ -102,6 +102,11 @@ records every assumption made where the spec left a choice open.
 | Saving catalogue titles             | Server re-fetches details from the provider; browser input never trusted                               | Shared catalogue rows can't be tampered with                                                              |
 | Manual titles                       | Up to 30 per user per day, visible to signed-in users like any catalogue row                           | Keeps the shared catalogue tidy                                                                           |
 | Function auth                       | `verify_jwt` off; each function validates the session itself                                           | Works with legacy and asymmetric JWT signing keys                                                         |
+| Dates on status change              | Watching fills an empty start date with today; Completed also fills the finish date                    | Saves typing; never overwrites a date the user entered                                                    |
+| Ratings turned off                  | Rating controls, display, filters and sort are hidden; saves leave `rating` untouched                  | Spec: turning ratings off must not delete ratings                                                         |
+| Episode position in M4              | Current season and episode are typed in; cards show "S1 · E5" until episodes are logged                | Episode-by-episode tracking arrives in Milestone 5                                                        |
+| Library filtering                   | Whole library loaded once, filtered and sorted in the browser                                          | Personal libraries are small; instant filters, no extra queries                                           |
+| Library filter layout               | Search box plus a Filters drawer on every screen size                                                  | Eight controls in a row read as "busy", which the owner ruled out                                         |
 
 ## Folder structure
 

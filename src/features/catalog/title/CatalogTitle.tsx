@@ -17,6 +17,7 @@ import {
 import { PROVIDER_NAMES } from '../searchFilters'
 import { EpisodeGuide } from './EpisodeGuide'
 import { LibraryAction } from './LibraryAction'
+import { YourEntry } from './YourEntry'
 import { TitleSkeleton, TitleView } from './TitleView'
 
 export function TitleNotFound() {
@@ -87,10 +88,10 @@ export function CatalogTitle({ catalogRef }: { catalogRef: CatalogRef }) {
       tagline={d.tagline}
       action={
         <LibraryAction
-          title={d.title}
+          media={d}
           entry={membership.data?.entry}
           loading={membership.isPending}
-          request={{
+          target={{
             type: 'catalog',
             provider: catalogRef.provider,
             providerMediaType: catalogRef.providerMediaType,
@@ -120,6 +121,7 @@ export function CatalogTitle({ catalogRef }: { catalogRef: CatalogRef }) {
         </>
       }
     >
+      {membership.data?.entry && <YourEntry entry={membership.data.entry} />}
       {d.seasons.length > 0 && <EpisodeGuide catalogRef={catalogRef} seasons={d.seasons} />}
     </TitleView>
   )
@@ -173,10 +175,10 @@ export function SavedTitle({ id }: { id: string }) {
       ]}
       action={
         <LibraryAction
-          title={item.title}
+          media={item}
           entry={entry}
           loading={false}
-          request={{ type: 'existing', mediaItemId: item.id }}
+          target={{ type: 'existing', mediaItemId: item.id }}
         />
       }
       aside={
@@ -186,6 +188,8 @@ export function SavedTitle({ id }: { id: string }) {
             : 'Saved catalogue entry.'}
         </p>
       }
-    />
+    >
+      {entry && <YourEntry entry={entry} />}
+    </TitleView>
   )
 }

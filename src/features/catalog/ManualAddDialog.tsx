@@ -16,7 +16,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Switch } from '@/components/ui/switch'
-import { useAddToLibrary } from './queries'
+import { usePreferences } from '@/features/preferences/usePreferences'
+import { useSaveEntry } from '@/features/library/queries'
 import { COMMON_LANGUAGES } from './searchFilters'
 
 interface ManualAddDialogProps {
@@ -32,7 +33,8 @@ const optionalInt = (value: FormDataEntryValue | null) => {
 
 /** For titles no catalogue has. Saved as a hand-entered title and added to the library as Planned. */
 export function ManualAddDialog({ open, onOpenChange, initialTitle }: ManualAddDialogProps) {
-  const add = useAddToLibrary()
+  const add = useSaveEntry()
+  const [preferences] = usePreferences()
   const navigate = useNavigate()
   const [kind, setKind] = useState<ManualItem['kind']>('movie')
   const [anime, setAnime] = useState(false)
@@ -55,7 +57,11 @@ export function ManualAddDialog({ open, onOpenChange, initialTitle }: ManualAddD
         : { runtimeMinutes: optionalInt(form.get('runtimeMinutes')) }),
     }
     try {
-      const { mediaItemId } = await add.mutateAsync({ type: 'manual', item })
+      const { mediaItemId } = await add.mutateAsync({
+        target: { type: 'manual', item },
+        entryId: null,
+        values: { status: 'planned', visibility: preferences.defaultEntryVisibility },
+      })
       toast.success('Added to your library', { description: `${item.title} · Planned` })
       onOpenChange(false)
       navigate(`/title/${mediaItemId}`)

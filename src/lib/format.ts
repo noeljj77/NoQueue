@@ -49,3 +49,14 @@ export function formatDate(iso: string | null | undefined): string | null {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null
   return dateFormat.format(new Date(`${iso}T00:00:00Z`))
 }
+
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region' })
+
+/** `IN` → `India`. Falls back to the code. */
+export function regionName(code: string): string {
+  try {
+    return regionNames.of(code) ?? code
+  } catch {
+    return code
+  }
+}

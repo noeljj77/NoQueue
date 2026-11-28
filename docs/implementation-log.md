@@ -2,6 +2,40 @@
 
 Newest entries first.
 
+## 2026-11-28 — Milestone 4 complete
+
+**Done**
+
+- Add/edit entry dialog (`src/features/library/EntryDialog.tsx`): status, started and finished
+  dates (filled in when the status implies them, never overwritten), current season and episode
+  for series, optional 1–10 rating (only when ratings are on), favourite, notes with a spoiler
+  flag, and visibility (Private, Followers, Public; defaults to the user's preference). Validation
+  for real, non-future, in-order dates and whole numbers. Remove with confirmation.
+- One entry per user per title: creating an entry that already exists (e.g. another tab) updates
+  it instead. With ratings off, saves leave the stored rating untouched.
+- Title page switches from "Add to library" to status, rating, favourite and "Edit entry"; a "Your
+  notes" section shows dates, position and notes, with spoiler notes hidden behind a reveal button.
+- Live library page: status tabs with counts that follow the other filters, search (including
+  original-script titles), filters for type, language, year, genre, favourites and rating range
+  (rating only when enabled), sorting, grid/list toggle, URL-synced, loading/error/empty states.
+- Shared `FilterBar` (inline row, phone drawer, removable chips) now used by Search and Library.
+
+**Verified**
+
+- 55 unit tests, including the entry rules (dates, validation, no rating written when ratings are
+  off) and library filtering, counting and sorting. Typecheck, lint, format, build.
+- Browser (local stack, test account): edit Premam to Completed with rating, favourite, spoiler
+  notes and Public; turned ratings off in the database, saved again, rating 9 still stored; added
+  Frieren as Watching S1 E5 on a 375 px screen; favourites + title sort from the URL; removed a
+  hand-added title with confirmation.
+- Fixed during the check: toggle groups not filling the dialog on phones, date fields clipping at
+  375 px, unnamed radio groups, and an empty progress bar for series with no logged episodes.
+
+**Known gaps** — episode-by-episode tracking, watch events and the diary are Milestone 5. The
+dashboard and profile still show sample data (Milestones 6–7).
+
+**Next** — Milestone 5: episode progress and watch diary.
+
 ## 2026-11-28 — Milestone 3 complete (hosted function deploy pending)
 
 **Done**

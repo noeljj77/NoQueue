@@ -5,7 +5,7 @@ import { Poster } from '@/components/media/Poster'
 import { ProgressFilament } from '@/components/media/ProgressFilament'
 import { StatusBadge } from '@/components/media/StatusBadge'
 import { TitlePair } from '@/components/media/TitlePair'
-import { kindLabel } from '@/lib/format'
+import { episodePosition, kindLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { LibraryStatus, EpisodeProgress, MediaSummary } from '@/types/media'
 
@@ -68,7 +68,17 @@ export function PosterCard({
         <p className="text-muted-foreground truncate text-xs">{meta}</p>
         {note}
         {status && <StatusBadge status={status} />}
-        {progress && <ProgressFilament progress={progress} bare className="pt-1" />}
+        {progress &&
+          (progress.watched > 0 ? (
+            <ProgressFilament progress={progress} bare className="pt-1" />
+          ) : (
+            // No episodes logged yet: show where they are, not an empty bar.
+            episodePosition(progress) && (
+              <p className="text-muted-foreground text-xs tabular-nums">
+                {episodePosition(progress)}
+              </p>
+            )
+          ))}
       </div>
     </article>
   )

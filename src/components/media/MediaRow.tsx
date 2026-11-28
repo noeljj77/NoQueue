@@ -4,7 +4,7 @@ import { Poster } from '@/components/media/Poster'
 import { ProgressFilament } from '@/components/media/ProgressFilament'
 import { StatusBadge } from '@/components/media/StatusBadge'
 import { TitlePair } from '@/components/media/TitlePair'
-import { kindLabel, languageName } from '@/lib/format'
+import { episodePosition, kindLabel, languageName } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { LibraryEntrySummary } from '@/types/media'
 
@@ -37,9 +37,15 @@ export function MediaRow({ entry, showRating = true, className }: MediaRowProps)
           <TitlePair media={media} size="sm" as="h3" truncate />
         </Link>
         <p className="text-muted-foreground truncate text-xs">{meta}</p>
-        {entry.progress && entry.status === 'watching' && (
-          <ProgressFilament progress={entry.progress} className="max-w-xs pt-0.5" />
-        )}
+        {entry.progress &&
+          entry.status === 'watching' &&
+          (entry.progress.watched > 0 ? (
+            <ProgressFilament progress={entry.progress} className="max-w-xs pt-0.5" />
+          ) : (
+            <p className="text-foreground text-xs font-medium tabular-nums">
+              {episodePosition(entry.progress)}
+            </p>
+          ))}
       </div>
       <div className="flex flex-col items-end gap-1.5">
         <StatusBadge status={entry.status} />

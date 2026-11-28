@@ -1,60 +1,72 @@
-import { LoaderCircle, Plus } from 'lucide-react'
-import { Link } from 'react-router'
-import { toast } from 'sonner'
+import { Heart, Pencil, Plus } from 'lucide-react'
+import { useState } from 'react'
 import { StatusBadge } from '@/components/media/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { LibraryStatus } from '@/types/media'
-import { useAddToLibrary } from '../queries'
-
-type AddRequest = Parameters<ReturnType<typeof useAddToLibrary>['mutateAsync']>[0]
+import type { EntryRow } from '@/features/library/entry'
+import { EntryDialog } from '@/features/library/EntryDialog'
+import type { EntryTarget } from '@/features/library/queries'
+import { usePreferences } from '@/features/preferences/usePreferences'
+import type { MediaKind } from '@/types/media'
 
 interface LibraryActionProps {
-  title: string
-  entry: { status: LibraryStatus } | null | undefined
+  media: { title: string; kind: MediaKind }
+  entry: EntryRow | null | undefined
   loading: boolean
-  request: AddRequest
+  target: EntryTarget
 }
 
-/** "Add to library" until the title is in it; then its status. Editing arrives with the library. */
-export function LibraryAction({ title, entry, loading, request }: LibraryActionProps) {
-  const add = useAddToLibrary()
+/** "Add to library" until the title is in it; then its status, rating and an edit button. */
+export function LibraryAction({ media, entry, loading, target }: LibraryActionProps) {
+  const [open, setOpen] = useState(false)
+  // A fresh form each time the dialog opens.
+  const [opening, setOpening] = useState(0)
+  const [preferences] = usePreferences()
 
   if (loading) return <Skeleton className="h-11 w-44 rounded-xl" />
 
-  if (entry) {
-    return (
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <StatusBadge status={entry.status} className="text-sm" />
-        <span className="text-muted-foreground">
-          In your{' '}
-          <Link to="/library" className="text-foreground underline underline-offset-4">
-            library
-          </Link>
-        </span>
-      </p>
-    )
-  }
-
-  async function onAdd() {
-    try {
-      await add.mutateAsync(request)
-      toast.success('Added to your library', { description: `${title} · Planned` })
-    } catch (error) {
-      toast.error('Couldn’t add that title', {
-        description: error instanceof Error ? error.message : String(error),
-      })
-    }
+  function show() {
+    setOpening((n) => n + 1)
+    setOpen(true)
   }
 
   return (
-    <Button size="lg" onClick={() => void onAdd()} disabled={add.isPending}>
-      {add.isPending ? (
-        <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />
+    <>
+      {entry ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="flex items-center gap-3 text-sm">
+            <StatusBadge status={entry.status} className="text-sm" />
+            {preferences.ratingsEnabled && entry.rating != null && (
+              <span className="text-muted-foreground tabular-nums">
+                <span className="text-foreground font-medium">{entry.rating}</span>/10
+              </span>
+            )}
+            {entry.is_favorite && (
+              <>
+                <Heart aria-hidden className="text-favorite size-4 fill-current" />
+                <span className="sr-only">Favourite</span>
+              </>
+            )}
+          </p>
+          <Button variant="outline" onClick={show}>
+            <Pencil data-icon="inline-start" aria-hidden />
+            Edit entry
+          </Button>
+        </div>
       ) : (
-        <Plus data-icon="inline-start" aria-hidden />
+        <Button size="lg" onClick={show}>
+          <Plus data-icon="inline-start" aria-hidden />
+          Add to library
+        </Button>
       )}
-      Add to library
-    </Button>
+      <EntryDialog
+        key={opening}
+        open={open}
+        onOpenChange={setOpen}
+        media={media}
+        target={target}
+        entry={entry ?? null}
+      />
+    </>
   )
 }
