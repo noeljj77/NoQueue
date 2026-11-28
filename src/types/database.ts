@@ -613,12 +613,95 @@ export type Database = {
           username: string
         }[]
       }
+      get_follow_list: {
+        Args: { list: string; target: string }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          id: string
+          profile_visibility: Database['public']['Enums']['profile_visibility']
+          since: string
+          username: string
+        }[]
+      }
+      get_my_blocks: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          blocked_at: string
+          display_name: string
+          id: string
+          username: string
+        }[]
+      }
+      get_my_follow_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          direction: string
+          display_name: string
+          id: string
+          profile_visibility: Database['public']['Enums']['profile_visibility']
+          requested_at: string
+          username: string
+        }[]
+      }
+      get_profile_activity: {
+        Args: { max_results?: number; target: string }
+        Returns: {
+          category: Database['public']['Enums']['media_category']
+          entry_visibility: Database['public']['Enums']['visibility']
+          episode_number: number
+          event_type: Database['public']['Enums']['watch_event_type']
+          id: string
+          is_rewatch: boolean
+          kind: Database['public']['Enums']['media_kind']
+          media_item_id: string
+          original_language: string
+          original_title: string
+          poster_url: string
+          provider: string
+          provider_item_id: string
+          provider_media_type: string
+          release_year: number
+          season_number: number
+          title: string
+          watched_at: string
+        }[]
+      }
+      get_profile_card: {
+        Args: { target_username: string }
+        Returns: {
+          accent_theme: string
+          avatar_url: string
+          banner_url: string
+          bio: string
+          can_view: boolean
+          display_name: string
+          follow_status: Database['public']['Enums']['follow_status']
+          followers_count: number
+          following_count: number
+          follows_me: boolean
+          i_blocked: boolean
+          id: string
+          is_self: boolean
+          profile_layout: Json
+          profile_visibility: Database['public']['Enums']['profile_visibility']
+          show_activity: boolean
+          show_stats: boolean
+          username: string
+        }[]
+      }
+      get_profile_stats: { Args: { target: string }; Returns: Json }
       is_accepted_follower: { Args: { owner: string; viewer: string }; Returns: boolean }
       is_blocked_between: { Args: { a: string; b: string }; Returns: boolean }
+      is_safe_image_url: { Args: { url: string }; Returns: boolean }
       is_title_hidden_from: {
         Args: { owner: string; title_id: string; viewer: string }
         Returns: boolean
       }
+      jsonb_text_set_ok: { Args: { allowed: string[]; value: Json }; Returns: boolean }
+      profile_layout_is_valid: { Args: { layout: Json }; Returns: boolean }
       refresh_watch_group: {
         Args: {
           p_entry: string
@@ -629,6 +712,12 @@ export type Database = {
         }
         Returns: undefined
       }
+      reorder_collection_items: {
+        Args: { media_ids: string[]; target_collection: string }
+        Returns: undefined
+      }
+      reorder_collections: { Args: { collection_ids: string[] }; Returns: undefined }
+      set_profile_favorites: { Args: { entry_ids: string[] }; Returns: undefined }
     }
     Enums: {
       follow_status: 'pending' | 'accepted'

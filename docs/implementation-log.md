@@ -211,3 +211,33 @@ Supabase isn't configured and offers the sample preview until Milestone 2.
 Node 22.14, TypeScript pinned to 6.0 for typescript-eslint).
 
 **Next** — Milestone 1: propose the visual direction, then build the design system and app shell.
+
+## Milestone 6 — Profiles, collections, friends
+
+**Built**
+
+- Migration `20261129100000_social.sql`: profile layout allowlist check, safe image URLs (https, or
+  loopback http for local storage), reserved usernames, going public accepts pending requests,
+  `get_profile_card` / `get_follow_list` / `get_my_follow_requests` / `get_my_blocks` /
+  `get_profile_stats` / `get_profile_activity` (SECURITY DEFINER, privacy-filtered),
+  `set_profile_favorites` / `reorder_collections` / `reorder_collection_items` (invoker), caps on
+  collections (100), items (500) and reports (10/day), `profile-media` storage bucket with
+  own-folder policies.
+- Profile page: sections in the owner's order, Top 10, poster wall, accent theme, stats, activity,
+  follower lists, follow/request/unfollow, block, report; private and blocked states; owner
+  "view as You / Followers / Everyone else" preview (`asSeenBy` mirrors RLS).
+- Settings › Profile editor: name, username, bio, photo and banner upload or library backdrop,
+  accent, section order/visibility, shared stats, poster wall, Top 10 order.
+- Collections list and page (create, edit, cover, emoji, visibility, add/remove/reorder, delete,
+  hidden-title note), "Add to collection" on title pages.
+- Friends page: username search, following, followers (remove), requests (accept/decline/cancel).
+- Settings: profile links and blocked list with unblock.
+
+**Verified**
+
+- `npx supabase test db`: 90/90 (41 new). 69 unit tests; typecheck, lint, format, build.
+- Browser on the local stack with two test accounts: upload (own folder only, images only), Top 10
+  add/reorder, collection with a private title hidden from others, follow request → accept →
+  follower sees exactly the follower preview, block removes follows and hides everything, unblock.
+
+**Owner action**: run `npx supabase db push --remote` for this migration.

@@ -1,15 +1,30 @@
-import { Globe, Lock, LogOut, Monitor, Moon, Sun, Users, type LucideIcon } from 'lucide-react'
+import {
+  Eye,
+  Globe,
+  Lock,
+  LogOut,
+  Monitor,
+  Moon,
+  Pencil,
+  Sun,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
+import { toast } from 'sonner'
 import { useTheme, type ThemePreference } from '@/app/theme'
 import { useSignOut } from '@/components/layout/UserMenu'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { useUpdatePreferences } from '@/features/account/queries'
+import { useMyProfile, useUpdatePreferences } from '@/features/account/queries'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { SignInButton } from '@/features/auth/SignInButton'
 import { usePreferences } from '@/features/preferences/usePreferences'
+import { PersonRow } from '@/features/social/ProfileActions'
+import { useMyBlocks, useUnblock } from '@/features/social/queries'
 import type { Visibility } from '@/types/media'
 
 export function SettingsPage() {
@@ -54,6 +69,8 @@ export function SettingsPage() {
           </SettingRow>
         )}
       </SettingsSection>
+
+      {user && <ProfileSettings />}
 
       <SettingsSection title="Appearance">
         <SettingRow label="Theme" description="Tungsten is the dark default; Daylight is lighter.">
@@ -115,7 +132,78 @@ export function SettingsPage() {
           />
         </SettingRow>
       </SettingsSection>
+
+      {user && <BlockedPeople />}
     </div>
+  )
+}
+
+function ProfileSettings() {
+  const profile = useMyProfile()
+  const username = profile.data?.username
+  return (
+    <SettingsSection title="Profile">
+      <SettingRow
+        label="Customise your profile"
+        description="Photo, banner, bio, accent colour, section order and your Top 10."
+      >
+        <Button asChild variant="outline">
+          <Link to="/settings/profile">
+            <Pencil data-icon="inline-start" aria-hidden />
+            Customise
+          </Link>
+        </Button>
+      </SettingRow>
+      <SettingRow
+        label="View as others see it"
+        description="Preview your profile as a follower or as anyone else signed in."
+      >
+        <Button asChild variant="outline" disabled={!username}>
+          <Link to={username ? `/profile/${username}?as=visitor` : '/settings'}>
+            <Eye data-icon="inline-start" aria-hidden />
+            Preview
+          </Link>
+        </Button>
+      </SettingRow>
+    </SettingsSection>
+  )
+}
+
+function BlockedPeople() {
+  const blocks = useMyBlocks()
+  const unblock = useUnblock()
+  return (
+    <SettingsSection title="Blocked">
+      {blocks.isPending ? (
+        <p className="text-muted-foreground p-5 text-sm">Loading…</p>
+      ) : blocks.isError ? (
+        <p className="text-destructive p-5 text-sm">{blocks.error.message}</p>
+      ) : blocks.data.length === 0 ? (
+        <p className="text-muted-foreground p-5 text-sm">
+          You haven’t blocked anyone. Blocking is in the menu on a person’s profile.
+        </p>
+      ) : (
+        <ul className="divide-y px-5">
+          {blocks.data.map((person) => (
+            <PersonRow key={person.id} person={person}>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={unblock.isPending}
+                onClick={() =>
+                  unblock.mutate(person.id, {
+                    onSuccess: () => toast.success(`Unblocked @${person.username}`),
+                    onError: (e) => toast.error('Couldn’t unblock', { description: e.message }),
+                  })
+                }
+              >
+                Unblock
+              </Button>
+            </PersonRow>
+          ))}
+        </ul>
+      )}
+    </SettingsSection>
   )
 }
 

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { StatusBadge } from '@/components/media/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { AddToCollection } from '@/features/collections/AddToCollection'
 import type { EntryRow } from '@/features/library/entry'
 import { EntryDialog } from '@/features/library/EntryDialog'
 import type { EntryTarget } from '@/features/library/queries'
@@ -52,6 +53,7 @@ export function LibraryAction({ media, entry, loading, target }: LibraryActionPr
             <Pencil data-icon="inline-start" aria-hidden />
             Edit entry
           </Button>
+          <AddToCollection mediaItemId={entry.media_item_id} title={media.title} />
         </div>
       ) : (
         <Button size="lg" onClick={show}>

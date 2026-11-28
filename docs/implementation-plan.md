@@ -60,9 +60,9 @@ records every assumption made where the spec left a choice open.
 
 ### Milestone 6 — Profiles, collections, friends
 
-- [ ] Profile customisation, section reorder, Top 10, stats visibility, view-as-visitor
-- [ ] Follow / unfollow / private follow requests; block and report
-- [ ] Collections with covers, ordering, visibility; no private-title leaks
+- [x] Profile customisation, section reorder, Top 10, stats visibility, view-as-visitor
+- [x] Follow / unfollow / private follow requests; block and report
+- [x] Collections with covers, ordering, visibility; no private-title leaks
 
 ### Milestone 7 — Statistics and polish
 

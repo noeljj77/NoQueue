@@ -1,4 +1,3 @@
-import { BookMarked, Users } from 'lucide-react'
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { AppShell } from '@/components/layout/AppShell'
 import { RequireAuth } from '@/features/auth/RequireAuth'
@@ -12,7 +11,10 @@ import { NotFoundPage } from '@/routes/NotFoundPage'
 import { ProfilePage } from '@/routes/ProfilePage'
 import { SearchPage } from '@/routes/SearchPage'
 import { HistoryPage } from '@/routes/HistoryPage'
-import { SectionEmptyPage } from '@/routes/SectionEmptyPage'
+import { CollectionPage } from '@/routes/CollectionPage'
+import { CollectionsPage } from '@/routes/CollectionsPage'
+import { FriendsPage } from '@/routes/FriendsPage'
+import { ProfileEditorPage } from '@/routes/ProfileEditorPage'
 import { SettingsPage } from '@/routes/SettingsPage'
 import { TitlePage } from '@/routes/TitlePage'
 
@@ -39,30 +41,12 @@ export const routeObjects: RouteObject[] = [
           { path: '/title/:id', element: <TitlePage /> },
           { path: '/library', element: <LibraryPage /> },
           { path: '/history', element: <HistoryPage /> },
-          {
-            path: '/collections',
-            element: (
-              <SectionEmptyPage
-                title="Collections"
-                icon={BookMarked}
-                emptyTitle="No collections yet"
-                description="Group titles your way — “Comfort anime”, “Malayalam classics”, “Holiday watchlist” — and choose who can see each one."
-              />
-            ),
-          },
-          {
-            path: '/friends',
-            element: (
-              <SectionEmptyPage
-                title="Friends"
-                icon={Users}
-                emptyTitle="You’re not following anyone yet"
-                description="Find friends by username, follow public profiles, and ask to follow private ones."
-              />
-            ),
-          },
+          { path: '/collections', element: <CollectionsPage /> },
+          { path: '/collections/:id', element: <CollectionPage /> },
+          { path: '/friends', element: <FriendsPage /> },
           { path: '/profile/:username', element: <ProfilePage /> },
           { path: '/settings', element: <SettingsPage /> },
+          { path: '/settings/profile', element: <ProfileEditorPage /> },
         ],
       },
     ],

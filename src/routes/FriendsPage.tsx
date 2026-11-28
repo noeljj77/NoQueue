@@ -1,0 +1,323 @@
+import { Check, Search, Users, X } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { toast } from 'sonner'
+import { EmptyState } from '@/components/feedback/EmptyState'
+import { ErrorState } from '@/components/feedback/ErrorState'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { FollowButton, PersonRow } from '@/features/social/ProfileActions'
+import {
+  useAcceptFollower,
+  useFindProfiles,
+  useFollowList,
+  useMyFollowRequests,
+  useMyOutgoingFollows,
+  useRemoveFollower,
+  useUnfollow,
+} from '@/features/social/queries'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
+
+export function FriendsPage() {
+  const { configured } = useAuth()
+  if (!configured) {
+    return (
+      <div className="space-y-8">
+        <h1 className="font-display text-4xl sm:text-5xl">Friends</h1>
+        <EmptyState icon={Users} title="Friends need an account">
+          Sign in to find friends by username and follow them.
+        </EmptyState>
+      </div>
+    )
+  }
+  return <LiveFriends />
+}
+
+const failed = (what: string) => (e: Error) =>
+  toast.error(`Couldn’t ${what}`, { description: e.message })
+
+function LiveFriends() {
+  const { user } = useAuth()
+  const [q, setQ] = useState('')
+  const requests = useMyFollowRequests()
+  const incoming = (requests.data ?? []).filter((r) => r.direction === 'incoming')
+  // Open on Requests when someone is waiting, until the user picks a tab.
+  const [tab, setTab] = useState<string | null>(null)
+  const activeTab = tab ?? (incoming.length > 0 ? 'requests' : 'following')
+
+  return (
+    <div className="max-w-3xl space-y-8">
+      <header>
+        <h1 className="font-display text-4xl sm:text-5xl">Friends</h1>
+        <p className="text-muted-foreground mt-2 text-sm">
+          Find people by username. Public profiles can be followed straight away; private ones get a
+          request.
+        </p>
+      </header>
+
+      <div className="relative">
+        <Search
+          aria-hidden
+          className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2"
+        />
+        <Input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search by username"
+          aria-label="Search people by username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          className="h-12 pl-10 text-base"
+        />
+      </div>
+
+      {q.trim().length > 0 ? (
+        <PeopleSearch q={q} />
+      ) : (
+        <Tabs value={activeTab} onValueChange={setTab}>
+          <TabsList>
+            <TabsTrigger value="following">Following</TabsTrigger>
+            <TabsTrigger value="followers">Followers</TabsTrigger>
+            <TabsTrigger value="requests">
+              Requests
+              {incoming.length > 0 && (
+                <span className="bg-primary text-primary-foreground ml-1.5 rounded-full px-1.5 text-xs tabular-nums">
+                  {incoming.length}
+                </span>
+              )}
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="following" className="mt-4">
+            <FollowingList userId={user?.id ?? null} />
+          </TabsContent>
+          <TabsContent value="followers" className="mt-4">
+            <FollowersList userId={user?.id ?? null} />
+          </TabsContent>
+          <TabsContent value="requests" className="mt-4">
+            <RequestsList />
+          </TabsContent>
+        </Tabs>
+      )}
+    </div>
+  )
+}
+
+function ListShell({
+  loading,
+  error,
+  onRetry,
+  empty,
+  children,
+}: {
+  loading: boolean
+  error: Error | null
+  onRetry: () => void
+  empty: string | null
+  children: ReactNode
+}) {
+  if (loading)
+    return (
+      <div className="space-y-3" role="status" aria-label="Loading">
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-12 w-full" />
+      </div>
+    )
+  if (error) return <ErrorState message={error.message} onRetry={onRetry} />
+  if (empty) return <p className="text-muted-foreground py-10 text-center text-sm">{empty}</p>
+  return <ul className="bg-card divide-y rounded-2xl border px-4">{children}</ul>
+}
+
+function PeopleSearch({ q }: { q: string }) {
+  const debounced = useDebouncedValue(q, 250)
+  const found = useFindProfiles(debounced)
+  const outgoing = useMyOutgoingFollows()
+  const short = debounced.trim().length < 2
+
+  return (
+    <section aria-label="People">
+      {short ? (
+        <p className="text-muted-foreground py-10 text-center text-sm">
+          Type at least two letters of a username.
+        </p>
+      ) : (
+        <ListShell
+          loading={found.isPending}
+          error={found.error}
+          onRetry={() => void found.refetch()}
+          empty={
+            found.data?.length === 0 ? `Nobody’s username starts with “${debounced.trim()}”.` : null
+          }
+        >
+          {found.data?.map((person) => (
+            <PersonRow key={person.id} person={person}>
+              <FollowButton person={person} status={outgoing.data?.get(person.id)} size="sm" />
+            </PersonRow>
+          ))}
+        </ListShell>
+      )}
+    </section>
+  )
+}
+
+function FollowingList({ userId }: { userId: string | null }) {
+  const list = useFollowList(userId, 'following')
+  const unfollow = useUnfollow()
+  return (
+    <ListShell
+      loading={list.isPending}
+      error={list.error}
+      onRetry={() => void list.refetch()}
+      empty={list.data?.length === 0 ? 'You’re not following anyone yet. Search above.' : null}
+    >
+      {list.data?.map((person) => (
+        <PersonRow key={person.id} person={person}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={unfollow.isPending}
+            onClick={() =>
+              unfollow.mutate(person.id, {
+                onSuccess: () => toast.success(`Unfollowed @${person.username}`),
+                onError: failed('unfollow'),
+              })
+            }
+          >
+            Unfollow
+          </Button>
+        </PersonRow>
+      ))}
+    </ListShell>
+  )
+}
+
+function FollowersList({ userId }: { userId: string | null }) {
+  const list = useFollowList(userId, 'followers')
+  const outgoing = useMyOutgoingFollows()
+  const removeFollower = useRemoveFollower()
+  return (
+    <ListShell
+      loading={list.isPending}
+      error={list.error}
+      onRetry={() => void list.refetch()}
+      empty={list.data?.length === 0 ? 'Nobody follows you yet.' : null}
+    >
+      {list.data?.map((person) => (
+        <PersonRow key={person.id} person={person}>
+          {!outgoing.data?.has(person.id) && (
+            <FollowButton person={person} status={null} size="sm" />
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={removeFollower.isPending}
+            onClick={() =>
+              removeFollower.mutate(person.id, {
+                onSuccess: () => toast.success(`@${person.username} no longer follows you`),
+                onError: failed('remove that follower'),
+              })
+            }
+          >
+            Remove
+          </Button>
+        </PersonRow>
+      ))}
+    </ListShell>
+  )
+}
+
+function RequestsList() {
+  const requests = useMyFollowRequests()
+  const accept = useAcceptFollower()
+  const decline = useRemoveFollower()
+  const cancel = useUnfollow()
+  const incoming = (requests.data ?? []).filter((r) => r.direction === 'incoming')
+  const outgoing = (requests.data ?? []).filter((r) => r.direction === 'outgoing')
+
+  if (requests.isPending || requests.isError || (incoming.length === 0 && outgoing.length === 0)) {
+    return (
+      <ListShell
+        loading={requests.isPending}
+        error={requests.error}
+        onRetry={() => void requests.refetch()}
+        empty="No pending requests."
+      >
+        {null}
+      </ListShell>
+    )
+  }
+
+  return (
+    <div className="space-y-8">
+      {incoming.length > 0 && (
+        <section aria-labelledby="req-in">
+          <h2 id="req-in" className="mb-3 text-sm font-medium">
+            Asking to follow you
+          </h2>
+          <ul className="bg-card divide-y rounded-2xl border px-4">
+            {incoming.map((person) => (
+              <PersonRow key={person.id} person={person}>
+                <Button
+                  size="sm"
+                  disabled={accept.isPending}
+                  onClick={() =>
+                    accept.mutate(person.id, {
+                      onSuccess: () => toast.success(`@${person.username} now follows you`),
+                      onError: failed('accept'),
+                    })
+                  }
+                >
+                  <Check data-icon="inline-start" aria-hidden />
+                  Accept
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={decline.isPending}
+                  onClick={() =>
+                    decline.mutate(person.id, {
+                      onSuccess: () => toast.success('Request declined'),
+                      onError: failed('decline'),
+                    })
+                  }
+                  aria-label={`Decline @${person.username}`}
+                >
+                  <X aria-hidden />
+                </Button>
+              </PersonRow>
+            ))}
+          </ul>
+        </section>
+      )}
+      {outgoing.length > 0 && (
+        <section aria-labelledby="req-out">
+          <h2 id="req-out" className="mb-3 text-sm font-medium">
+            Waiting on
+          </h2>
+          <ul className="bg-card divide-y rounded-2xl border px-4">
+            {outgoing.map((person) => (
+              <PersonRow key={person.id} person={person}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={cancel.isPending}
+                  onClick={() =>
+                    cancel.mutate(person.id, {
+                      onSuccess: () => toast.success('Request cancelled'),
+                      onError: failed('cancel'),
+                    })
+                  }
+                >
+                  Cancel request
+                </Button>
+              </PersonRow>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}
