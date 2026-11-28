@@ -6,7 +6,7 @@ share a customisable profile. Private by default.
 
 NoQueue is a catalogue and diary. It does not host, embed or link to streams.
 
-> **Status:** Milestone 0 (project foundation). See [`docs/implementation-plan.md`](docs/implementation-plan.md).
+> **Status:** Milestone 1 (design foundation, app shell, sample data). See [`docs/implementation-plan.md`](docs/implementation-plan.md).
 
 ## Stack
 

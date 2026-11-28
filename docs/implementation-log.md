@@ -2,6 +2,40 @@
 
 Newest entries first.
 
+## 2026-11-28 — Milestone 1 complete
+
+**Done**
+
+- Visual direction "Tungsten" (owner's choice): warm ink surfaces, amber for actions/progress,
+  marquee red for favourites. Tokens in `src/styles/index.css`; Daylight light theme; reduced motion.
+- Signature "credit pair": every title in the Gloock display serif with its original-script title
+  beneath (`TitlePair`), `lang`-tagged so Malayalam, Tamil, Devanagari and Japanese render correctly.
+- shadcn/ui (Radix) primitives restyled: button (40–44px targets), dialog, drawer, toast, tabs,
+  toggle group, tooltip, dropdown, switch, avatar.
+- App shell: collapsible desktop rail with lamp-lit active item, sticky search ("/" shortcut),
+  mobile header + account menu + bottom nav, skip link, route transition.
+- Media components: `Poster` (stable 2:3 box, shimmer, typeset fallback), `PosterCard`, `MediaRow`,
+  `ProgressFilament` (count instead of percentage when the total is unknown), `StatusBadge`
+  (icon + label + tone), `BackdropHero`, `PosterRail`.
+- Feedback: `EmptyState`, `ErrorState`, `ConfirmDialog`, `SampleDataNote`.
+- Pages: landing (end-credits diary + working episode-count and visibility demos), dashboard,
+  search (debounced, URL-synced, type filter), library (status tabs from URL, grid/list), profile
+  (public entries only), settings (theme, ratings toggle, privacy defaults — stored locally until
+  Milestone 2), title shell, about with TMDB notice, auth callback, teaching empty states.
+- Sample data isolated in `src/dev/fixtures.ts`; every screen using it shows a sample note.
+- Product record `PRODUCT.md`; design direction in `.impeccable/surfaces/`.
+
+**Verified**
+
+- Typecheck, lint, format, build pass; 20 tests (routes, sign-in fallback, status filter, ratings
+  preference, credit pair, progress without total, unique-vs-total episode counts).
+- Browser check at 1440×900 and 375×812, dark and light; impeccable design detector: no findings.
+
+**Known gaps** — main bundle 708 kB (code splitting in Milestone 7). Sign-in button explains that
+Supabase isn't configured and offers the sample preview until Milestone 2.
+
+**Next** — Milestone 2: Supabase schema, RLS, Google sign-in.
+
 ## 2026-11-28 — Milestone 0 complete
 
 **Done**

@@ -18,12 +18,13 @@ records every assumption made where the spec left a choice open.
 
 ### Milestone 1 — Design foundation and navigation
 
-- [ ] Agree the visual direction (palette, type, motion) with the owner before building
-- [ ] Design tokens, fonts, light/dark themes, reduced-motion handling
-- [ ] shadcn/ui primitives, customised: dialog, drawer, toast, menu, tabs, tooltip
-- [ ] App shell: desktop sidebar, mobile bottom nav, global search entry
-- [ ] Poster card, list row, hero/backdrop panel, skeletons, empty/error states
-- [ ] Landing, dashboard, search, library, profile and settings shells (fixtures clearly isolated)
+- [x] Agree the visual direction with the owner — "Tungsten" chosen
+- [x] Design tokens, fonts (Gloock + Schibsted Grotesk), Tungsten/Daylight themes, reduced motion
+- [x] shadcn/ui primitives, customised: dialog, drawer, toast, menu, tabs, tooltip, switch
+- [x] App shell: collapsible desktop rail, mobile header + bottom nav, global search ("/" shortcut)
+- [x] Poster card, list row, credit-pair titles, hero/backdrop, skeletons, empty/error states
+- [x] Landing, dashboard, search, library, profile and settings shells (fixtures in `src/dev`)
+- [ ] Route-level code splitting (bundle is 708 kB) — moved to Milestone 7 performance pass
 
 ### Milestone 2 — Supabase, Google auth, database
 
@@ -72,18 +73,21 @@ records every assumption made where the spec left a choice open.
 
 ## Assumptions and decisions
 
-| Topic                | Decision                                                                           | Why                                                                                                       |
-| -------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Rating scale         | Integers 1–10; `null` means unrated                                                | Spec asks for one consistent choice; integers are quicker to pick on mobile                               |
-| "Public" visibility  | Readable by any **signed-in** user                                                 | Spec lists `/profile/:username` as an authenticated route; keeps the friend group's data off the open web |
-| Media classification | `kind` (`movie` / `series`) and `category` (`general` / `anime`) stored separately | Anime overlaps both formats (spec §6 and §19)                                                             |
-| Episode numbering    | Store provider season/episode numbers as given; season 0 = specials                | Avoids silently shifting numbers (spec §8)                                                                |
-| UI primitives        | shadcn/ui (Radix based), Sonner toasts, Vaul drawers                               | Spec names shadcn/ui; Sonner and Vaul are what its toast and drawer components use                        |
-| React Router         | v7.18                                                                              | v8 needs Node ≥ 22.22; this machine has 22.14. Upgrade Node to move to v8 later                           |
-| TypeScript           | Pinned to `~6.0.3`                                                                 | typescript-eslint supports `<6.1`; TS 7 would break linting                                               |
-| Lint/format          | ESLint + Prettier (template's oxlint removed)                                      | Spec §3                                                                                                   |
-| Tenrai               | Optional provider; app works without it                                            | Beta API (spec §4)                                                                                        |
-| Design direction     | Proposed to the owner before Milestone 1                                           | Visual identity is the owner's call                                                                       |
+| Topic                   | Decision                                                                                               | Why                                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Rating scale            | Integers 1–10; `null` means unrated                                                                    | Spec asks for one consistent choice; integers are quicker to pick on mobile                               |
+| "Public" visibility     | Readable by any **signed-in** user                                                                     | Spec lists `/profile/:username` as an authenticated route; keeps the friend group's data off the open web |
+| Media classification    | `kind` (`movie` / `series`) and `category` (`general` / `anime`) stored separately                     | Anime overlaps both formats (spec §6 and §19)                                                             |
+| Episode numbering       | Store provider season/episode numbers as given; season 0 = specials                                    | Avoids silently shifting numbers (spec §8)                                                                |
+| UI primitives           | shadcn/ui (Radix based), Sonner toasts, Vaul drawers                                                   | Spec names shadcn/ui; Sonner and Vaul are what its toast and drawer components use                        |
+| React Router            | v7.18                                                                                                  | v8 needs Node ≥ 22.22; this machine has 22.14. Upgrade Node to move to v8 later                           |
+| TypeScript              | Pinned to `~6.0.3`                                                                                     | typescript-eslint supports `<6.1`; TS 7 would break linting                                               |
+| Lint/format             | ESLint + Prettier (template's oxlint removed)                                                          | Spec §3                                                                                                   |
+| Tenrai                  | Optional provider; app works without it                                                                | Beta API (spec §4)                                                                                        |
+| Design direction        | "Tungsten", chosen by the owner; recorded in `.impeccable/surfaces/` and `DESIGN.md`                   | Visual identity is the owner's call                                                                       |
+| Theme switching         | Small own `ThemeProvider` + inline no-flash script, not next-themes                                    | next-themes renders a `<script>` React 19 warns about in a client-only SPA                                |
+| Fonts                   | Gloock (display) + Schibsted Grotesk (UI), self-hosted via Fontsource; Indic/Japanese system fallbacks | Original-script titles must render on every device                                                        |
+| Preferences before auth | Stored in `localStorage` with the `user_preferences` shape                                             | Moves to Supabase in Milestone 2                                                                          |
 
 ## Folder structure
 

@@ -1,22 +1,228 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource/gloock/400.css';
+@import '@fontsource-variable/schibsted-grotesk';
 
 /*
- * Milestone 0 base only. The real design tokens (palette, type scale, motion)
- * arrive in Milestone 1 once the visual direction is approved.
+ * NoQueue — "Tungsten".
+ * Warm darkness lit by one lamp: brown-black ink, amber filament for actions,
+ * marquee red only for favourites. Posters carry the saturated colour.
  */
+
 @custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  /* Type. Indic and Japanese system faces follow so original titles render. */
+  --font-sans:
+    'Schibsted Grotesk Variable', 'Nirmala UI', 'Noto Sans Malayalam', 'Noto Sans Tamil',
+    'Noto Sans Devanagari', 'Yu Gothic UI', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
+  --font-display:
+    'Gloock', 'Nirmala UI', 'Noto Serif Malayalam', 'Noto Serif Tamil', 'Noto Serif Devanagari',
+    'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif JP', Georgia, serif;
+  --font-heading: var(--font-display);
+
+  /* shadcn semantic colours */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* NoQueue roles */
+  --color-favorite: var(--favorite);
+  --color-lamp: var(--lamp);
+  --color-status-planned: var(--status-planned);
+  --color-status-watching: var(--status-watching);
+  --color-status-completed: var(--status-completed);
+  --color-status-on-hold: var(--status-on-hold);
+  --color-status-dropped: var(--status-dropped);
+
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.33);
+  --radius-2xl: calc(var(--radius) * 1.66);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --shadow-poster:
+    0 10px 24px -12px oklch(0.05 0.02 50 / 0.7), 0 2px 6px -2px oklch(0.05 0.02 50 / 0.5);
+  --shadow-poster-lift:
+    0 22px 40px -18px oklch(0.05 0.02 50 / 0.8), 0 4px 10px -4px oklch(0.05 0.02 50 / 0.5);
+}
+
+/* Daylight (light preference) */
+:root {
+  --radius: 0.75rem;
+
+  --background: oklch(0.972 0.008 80);
+  --foreground: oklch(0.22 0.016 55);
+  --card: oklch(0.99 0.005 80);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.995 0.004 80);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.79 0.15 72);
+  --primary-foreground: oklch(0.22 0.04 55);
+  --secondary: oklch(0.93 0.012 75);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.935 0.01 75);
+  --muted-foreground: oklch(0.47 0.022 60);
+  --accent: oklch(0.92 0.016 75);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.55 0.2 27);
+  --border: oklch(0.22 0.016 55 / 12%);
+  --input: oklch(0.22 0.016 55 / 18%);
+  --ring: oklch(0.6 0.15 65);
+
+  --sidebar: oklch(0.948 0.011 78);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: oklch(0.6 0.15 65);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.915 0.018 75);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+
+  --favorite: oklch(0.56 0.19 20);
+  --lamp: oklch(0.85 0.13 75 / 0.35);
+  --status-planned: oklch(0.5 0.08 245);
+  --status-watching: oklch(0.58 0.14 65);
+  --status-completed: oklch(0.5 0.11 150);
+  --status-on-hold: oklch(0.55 0.1 95);
+  --status-dropped: oklch(0.5 0.05 30);
+
+  --chart-1: oklch(0.7 0.15 70);
+  --chart-2: oklch(0.55 0.11 150);
+  --chart-3: oklch(0.55 0.08 245);
+  --chart-4: oklch(0.6 0.15 20);
+  --chart-5: oklch(0.6 0.1 95);
+}
+
+/* Tungsten (default dark) */
+.dark {
+  --background: oklch(0.155 0.01 60);
+  --foreground: oklch(0.94 0.012 80);
+  --card: oklch(0.192 0.012 60);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.212 0.013 60);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.8 0.145 72);
+  --primary-foreground: oklch(0.2 0.035 58);
+  --secondary: oklch(0.245 0.014 60);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.232 0.012 60);
+  --muted-foreground: oklch(0.73 0.02 75);
+  --accent: oklch(0.26 0.016 62);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.68 0.18 25);
+  --border: oklch(0.94 0.02 80 / 9%);
+  --input: oklch(0.94 0.02 80 / 14%);
+  --ring: oklch(0.8 0.145 72);
+
+  --sidebar: oklch(0.13 0.009 58);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: oklch(0.8 0.145 72);
+  --sidebar-primary-foreground: oklch(0.2 0.035 58);
+  --sidebar-accent: oklch(0.205 0.014 62);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: oklch(0.94 0.02 80 / 7%);
+  --sidebar-ring: var(--ring);
+
+  --favorite: oklch(0.7 0.17 18);
+  --lamp: oklch(0.8 0.145 72 / 0.16);
+  --status-planned: oklch(0.76 0.06 240);
+  --status-watching: oklch(0.8 0.145 72);
+  --status-completed: oklch(0.77 0.11 150);
+  --status-on-hold: oklch(0.8 0.09 95);
+  --status-dropped: oklch(0.66 0.05 30);
+
+  --chart-1: oklch(0.8 0.145 72);
+  --chart-2: oklch(0.77 0.11 150);
+  --chart-3: oklch(0.76 0.06 240);
+  --chart-4: oklch(0.7 0.17 18);
+  --chart-5: oklch(0.8 0.09 95);
+}
 
 @layer base {
   html {
+    @apply bg-background font-sans;
+    color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html.dark {
     color-scheme: dark;
   }
 
   body {
-    @apply min-h-dvh bg-neutral-950 text-neutral-100 antialiased;
+    @apply bg-background text-foreground min-h-dvh antialiased;
+    font-feature-settings: 'ss01';
+    caret-color: var(--primary);
+  }
+
+  * {
+    @apply border-border outline-ring/60;
+  }
+
+  ::selection {
+    background: oklch(from var(--primary) l c h / 0.35);
+    color: var(--foreground);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-neutral-100;
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Scrollbars in the palette */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(from var(--foreground) l c h / 0.22) transparent;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -24,8 +230,45 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
   }
+}
+
+@utility font-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* Horizontal rails: native touch scroll with snap, no visible bar on touch. */
+@utility rail {
+  display: grid;
+  grid-auto-flow: column;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--rail-pad, 0px);
+  padding-inline: var(--rail-pad, 0px);
+  & > * {
+    scroll-snap-align: start;
+  }
+}
+
+/* End credits: two stacked copies roll up by one copy's height, then loop. */
+@utility credits-track {
+  animation: credits-roll 70s linear infinite;
+}
+
+@keyframes credits-roll {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+/* The tungsten lamp: warm light falling from above onto the lit item. */
+@utility lamp {
+  background-image: radial-gradient(120% 70% at 50% -10%, var(--lamp), transparent 70%);
 }
