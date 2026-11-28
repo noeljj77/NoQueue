@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -9,7 +10,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { isSupabaseConfigured } from '@/lib/config'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { DevSignInForm } from '@/features/auth/DevSignInForm'
+import { isGoogleEnabled } from '@/features/auth/authSettings'
+import { isLocalSupabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 
 interface SignInButtonProps {
@@ -19,9 +23,11 @@ interface SignInButtonProps {
   className?: string
 }
 
+type Blocker = 'not-configured' | 'google-disabled' | null
+
 /**
- * "Continue with Google". Until Supabase is configured (Milestone 2 setup),
- * it explains what is missing and offers the sample-data preview instead.
+ * "Continue with Google". Checks the Supabase auth settings first so a
+ * missing provider shows a clear explanation instead of a raw error page.
  */
 export function SignInButton({
   label = 'Continue with Google',
@@ -29,35 +35,69 @@ export function SignInButton({
   variant = 'default',
   className,
 }: SignInButtonProps) {
-  const [open, setOpen] = useState(false)
-  // Milestone 2 replaces this with Supabase Google OAuth when configured.
-  const onClick = () => setOpen(true)
+  const { configured, signInWithGoogle } = useAuth()
+  const [blocker, setBlocker] = useState<Blocker>(null)
+  const [pending, setPending] = useState(false)
+
+  async function onClick() {
+    if (!configured) {
+      setBlocker('not-configured')
+      return
+    }
+    setPending(true)
+    try {
+      if (!(await isGoogleEnabled())) {
+        setBlocker('google-disabled')
+        return
+      }
+      await signInWithGoogle() // navigates away to Google
+    } catch (error) {
+      toast.error('Couldn’t start Google sign-in', {
+        description: error instanceof Error ? error.message : String(error),
+      })
+    } finally {
+      setPending(false)
+    }
+  }
 
   return (
     <>
-      <Button size={size} variant={variant} onClick={onClick} className={cn(className)}>
+      <Button
+        size={size}
+        variant={variant}
+        onClick={onClick}
+        disabled={pending}
+        className={cn(className)}
+      >
         {variant === 'default' && <GoogleMark />}
         {label}
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={blocker !== null} onOpenChange={(open) => !open && setBlocker(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {isSupabaseConfigured ? 'Sign-in is almost ready' : 'Sign-in isn’t connected yet'}
+              {blocker === 'google-disabled'
+                ? 'Google sign-in isn’t switched on yet'
+                : 'Sign-in isn’t connected yet'}
             </DialogTitle>
             <DialogDescription>
-              Google sign-in needs the Supabase project and Google OAuth client set up first (see{' '}
-              <code className="text-foreground">docs/setup.md</code>). Until then you can look
-              around with sample data.
+              {blocker === 'google-disabled'
+                ? 'The Supabase project is running, but its Google provider still needs a Google OAuth client (see docs/setup.md).'
+                : 'Google sign-in needs the Supabase project and Google OAuth client set up first (see docs/setup.md). Until then you can look around with sample data.'}
             </DialogDescription>
           </DialogHeader>
+          {blocker === 'google-disabled' && isLocalSupabase && (
+            <DevSignInForm onSignedIn={() => setBlocker(null)} />
+          )}
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpen(false)}>
+            <Button variant="ghost" onClick={() => setBlocker(null)}>
               Close
             </Button>
-            <Button asChild>
-              <Link to="/app">Preview with sample data</Link>
-            </Button>
+            {blocker === 'not-configured' && (
+              <Button asChild>
+                <Link to="/app">Preview with sample data</Link>
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

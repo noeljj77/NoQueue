@@ -8,7 +8,8 @@ import { PosterCard } from '@/components/media/PosterCard'
 import { ProgressFilament } from '@/components/media/ProgressFilament'
 import { TitlePair } from '@/components/media/TitlePair'
 import { Button } from '@/components/ui/button'
-import { sampleLibrary, sampleProfile, sampleTrending } from '@/dev/fixtures'
+import { sampleLibrary, sampleTrending } from '@/dev/fixtures'
+import { useIdentity } from '@/features/account/useIdentity'
 import { kindLabel, languageName } from '@/lib/format'
 import type { LibraryEntrySummary, MediaSummary } from '@/types/media'
 
@@ -21,6 +22,7 @@ function greeting(date = new Date()) {
 }
 
 export function DashboardPage() {
+  const identity = useIdentity()
   const [library, setLibrary] = useState(sampleLibrary)
   const watching = library.filter((entry) => entry.status === 'watching')
   const recent = [...library]
@@ -62,7 +64,8 @@ export function DashboardPage() {
       <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-4xl leading-tight sm:text-5xl">
-            {greeting()}, {sampleProfile.displayName.split(' ')[0]}.
+            {greeting()}
+            {identity ? <>, {identity.displayName.split(' ')[0]}</> : null}.
           </h1>
           <p className="text-muted-foreground mt-2">
             <span className="text-foreground tabular-nums">{counts.watching}</span> in progress ·{' '}
@@ -86,7 +89,13 @@ export function DashboardPage() {
         </div>
       </header>
 
-      <SampleDataNote />
+      <SampleDataNote
+        what={
+          identity && !identity.isSample
+            ? 'Sample titles — adding real titles arrives with the catalogue.'
+            : undefined
+        }
+      />
 
       <section aria-labelledby="continue-heading">
         <h2 id="continue-heading" className="font-display mb-5 text-2xl">

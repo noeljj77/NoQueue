@@ -28,12 +28,13 @@ records every assumption made where the spec left a choice open.
 
 ### Milestone 2 — Supabase, Google auth, database
 
-- [ ] Migrations: profiles, preferences, media items/sources, library entries, watch events,
+- [x] Migrations: profiles, preferences, media items/sources, library entries, watch events,
       episode progress, collections, favourites, follows, blocks, reports, catalog cache
-- [ ] Indexes, constraints, profile-on-signup trigger, RLS on every user-owned table
-- [ ] Supabase client, auth state, Google OAuth, callback, sign-out, protected routes
-- [ ] `docs/setup.md` with exact dashboard steps
-- [ ] RLS tests: user A cannot read or edit user B's private data
+- [x] Indexes, constraints, profile-on-signup trigger, RLS on every user-owned table
+- [x] Supabase client, auth state, Google OAuth, callback, sign-out, protected routes
+- [x] `docs/setup.md` with exact dashboard steps
+- [x] RLS tests: user A cannot read or edit user B's private data (32 pgTAP checks)
+- [ ] Owner: create hosted Supabase project + Google OAuth client (docs/setup.md §4, §7–9) — pending
 
 ### Milestone 3 — Catalogue integrations and search
 
@@ -73,21 +74,24 @@ records every assumption made where the spec left a choice open.
 
 ## Assumptions and decisions
 
-| Topic                   | Decision                                                                                               | Why                                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| Rating scale            | Integers 1–10; `null` means unrated                                                                    | Spec asks for one consistent choice; integers are quicker to pick on mobile                               |
-| "Public" visibility     | Readable by any **signed-in** user                                                                     | Spec lists `/profile/:username` as an authenticated route; keeps the friend group's data off the open web |
-| Media classification    | `kind` (`movie` / `series`) and `category` (`general` / `anime`) stored separately                     | Anime overlaps both formats (spec §6 and §19)                                                             |
-| Episode numbering       | Store provider season/episode numbers as given; season 0 = specials                                    | Avoids silently shifting numbers (spec §8)                                                                |
-| UI primitives           | shadcn/ui (Radix based), Sonner toasts, Vaul drawers                                                   | Spec names shadcn/ui; Sonner and Vaul are what its toast and drawer components use                        |
-| React Router            | v7.18                                                                                                  | v8 needs Node ≥ 22.22; this machine has 22.14. Upgrade Node to move to v8 later                           |
-| TypeScript              | Pinned to `~6.0.3`                                                                                     | typescript-eslint supports `<6.1`; TS 7 would break linting                                               |
-| Lint/format             | ESLint + Prettier (template's oxlint removed)                                                          | Spec §3                                                                                                   |
-| Tenrai                  | Optional provider; app works without it                                                                | Beta API (spec §4)                                                                                        |
-| Design direction        | "Tungsten", chosen by the owner; recorded in `.impeccable/surfaces/` and `DESIGN.md`                   | Visual identity is the owner's call                                                                       |
-| Theme switching         | Small own `ThemeProvider` + inline no-flash script, not next-themes                                    | next-themes renders a `<script>` React 19 warns about in a client-only SPA                                |
-| Fonts                   | Gloock (display) + Schibsted Grotesk (UI), self-hosted via Fontsource; Indic/Japanese system fallbacks | Original-script titles must render on every device                                                        |
-| Preferences before auth | Stored in `localStorage` with the `user_preferences` shape                                             | Moves to Supabase in Milestone 2                                                                          |
+| Topic                               | Decision                                                                                               | Why                                                                                                       |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Rating scale                        | Integers 1–10; `null` means unrated                                                                    | Spec asks for one consistent choice; integers are quicker to pick on mobile                               |
+| "Public" visibility                 | Readable by any **signed-in** user                                                                     | Spec lists `/profile/:username` as an authenticated route; keeps the friend group's data off the open web |
+| Media classification                | `kind` (`movie` / `series`) and `category` (`general` / `anime`) stored separately                     | Anime overlaps both formats (spec §6 and §19)                                                             |
+| Episode numbering                   | Store provider season/episode numbers as given; season 0 = specials                                    | Avoids silently shifting numbers (spec §8)                                                                |
+| UI primitives                       | shadcn/ui (Radix based), Sonner toasts, Vaul drawers                                                   | Spec names shadcn/ui; Sonner and Vaul are what its toast and drawer components use                        |
+| React Router                        | v7.18                                                                                                  | v8 needs Node ≥ 22.22; this machine has 22.14. Upgrade Node to move to v8 later                           |
+| TypeScript                          | Pinned to `~6.0.3`                                                                                     | typescript-eslint supports `<6.1`; TS 7 would break linting                                               |
+| Lint/format                         | ESLint + Prettier (template's oxlint removed)                                                          | Spec §3                                                                                                   |
+| Tenrai                              | Optional provider; app works without it                                                                | Beta API (spec §4)                                                                                        |
+| Design direction                    | "Tungsten", chosen by the owner; recorded in `.impeccable/surfaces/` and `DESIGN.md`                   | Visual identity is the owner's call                                                                       |
+| Theme switching                     | Small own `ThemeProvider` + inline no-flash script, not next-themes                                    | next-themes renders a `<script>` React 19 warns about in a client-only SPA                                |
+| Fonts                               | Gloock (display) + Schibsted Grotesk (UI), self-hosted via Fontsource; Indic/Japanese system fallbacks | Original-script titles must render on every device                                                        |
+| Preferences                         | Signed in: `user_preferences` + `profiles.profile_visibility`; sample mode: `localStorage`             | One hook, two backends                                                                                    |
+| "Public" in RLS                     | Signed-in users only; anonymous role has no table access                                               | Matches the authenticated profile route                                                                   |
+| Private profile with public entries | Entries visible only to accepted followers                                                             | A private profile limits everything under it                                                              |
+| Local dev sign-in                   | Seeded email/password test accounts, form shown only in dev against localhost Supabase                 | Google OAuth needs the owner's credentials                                                                |
 
 ## Folder structure
 

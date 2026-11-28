@@ -2,6 +2,42 @@
 
 Newest entries first.
 
+## 2026-11-28 — Milestone 2 complete (hosted setup pending)
+
+**Done**
+
+- Local Supabase via the CLI (dev dependency) in Docker; `supabase/config.jsonc` redirects for
+  `localhost:5173`; Google provider stub reading secrets from `supabase/.env.local`.
+- Migration `20261128100000_core_schema.sql`: all spec tables with UUID keys, check constraints
+  (username format, rating 1–10, season ≥ 0, episode-watch needs an episode, favourites 1–10),
+  composite FKs so child rows always belong to the entry's owner, indexes, `updated_at` triggers.
+- Migration `20261128100100_security.sql`: SECURITY DEFINER privacy helpers with fixed
+  `search_path`; profile + preferences created on signup; follow status decided server-side
+  (public → accepted, private → pending; requesters can't accept); blocking removes follows;
+  `find_profiles` for discovery; RLS on every table; anon has no table access; catalogue and
+  `catalog_cache` are service-role only.
+- pgTAP suite `supabase/tests/database/rls.test.sql` (32 checks). It caught a real leak — shared
+  collections exposed titles whose library entry was private — fixed with `is_title_hidden_from`.
+- Frontend: typed Supabase client (PKCE), `AuthProvider`, `RequireAuth`, landing redirect for
+  signed-in users, Google sign-in that checks the provider is enabled first, OAuth callback page,
+  sign-out (rail, menu, settings), real profile/identity in the shell, profile page via RLS,
+  preferences and profile visibility saved to Supabase with optimistic updates and rollback,
+  account theme applied after sign-in. Seeded local test accounts + dev-only sign-in form.
+- `docs/setup.md` with every local and dashboard step.
+
+**Verified**
+
+- `npx supabase test db`: 32/32. Typecheck, lint, format, build; 24 unit tests (incl. auth guard).
+- Browser, local stack: `/library` without a session → landing; test-account sign-in → `/app` with
+  the real name; ratings off and profile public saved to the database; sign out → landing; second
+  account sees the first's public profile with no edit controls.
+- Build contains only the public anon key (no service-role or provider secrets).
+
+**Pending (owner)** — hosted Supabase project, Google OAuth client, production redirect URLs
+(`docs/setup.md` §4, §7–9). Google sign-in is implemented but untested until then.
+
+**Next** — Milestone 3: TMDB + Tenrai adapters behind Edge Functions, universal search.
+
 ## 2026-11-28 — Milestone 1 complete
 
 **Done**

@@ -17,6 +17,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Unit tests run in sample-preview mode, independent of any local .env.local.
+    env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' },
     // Supabase Edge Functions are Deno code and get their own checks.
     exclude: ['node_modules', 'dist', 'supabase/**'],
   },

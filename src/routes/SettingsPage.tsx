@@ -1,33 +1,58 @@
-import { Globe, Lock, Monitor, Moon, Sun, Users, type LucideIcon } from 'lucide-react'
+import { Globe, Lock, LogOut, Monitor, Moon, Sun, Users, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTheme, type ThemePreference } from '@/app/theme'
+import { useSignOut } from '@/components/layout/UserMenu'
+import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { useUpdatePreferences } from '@/features/account/queries'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { SignInButton } from '@/features/auth/SignInButton'
 import { usePreferences } from '@/features/preferences/usePreferences'
 import type { Visibility } from '@/types/media'
 
 export function SettingsPage() {
   const { theme, setTheme } = useTheme()
-  const [preferences, update] = usePreferences()
+  const [preferences, update, { loading }] = usePreferences()
+  const { user } = useAuth()
+  const signOut = useSignOut()
+  const updatePrefs = useUpdatePreferences()
+
+  function changeTheme(value: ThemePreference) {
+    setTheme(value)
+    if (user) updatePrefs.mutate({ theme_mode: value })
+  }
 
   return (
     <div className="max-w-3xl space-y-12">
       <header>
         <h1 className="font-display text-4xl sm:text-5xl">Settings</h1>
-        <p className="text-muted-foreground mt-2 text-sm">
-          Saved on this device until sign-in is connected.
+        <p className="text-muted-foreground mt-2 text-sm" aria-live="polite">
+          {user
+            ? loading
+              ? 'Loading your settings…'
+              : 'Saved to your account.'
+            : 'Saved on this device until you sign in.'}
         </p>
       </header>
 
       <SettingsSection title="Account">
-        <SettingRow
-          label="Google account"
-          description="Sign in to keep your library in sync across devices."
-        >
-          <SignInButton label="Sign in" size="default" variant="outline" />
-        </SettingRow>
+        {user ? (
+          <SettingRow label="Signed in" description={user.email ?? 'Google account'}>
+            <Button variant="outline" onClick={signOut}>
+              <LogOut data-icon="inline-start" aria-hidden />
+              Sign out
+            </Button>
+          </SettingRow>
+        ) : (
+          <SettingRow
+            label="Google account"
+            description="Sign in to keep your library in sync across devices."
+          >
+            <SignInButton label="Sign in" size="default" variant="outline" />
+          </SettingRow>
+        )}
       </SettingsSection>
 
       <SettingsSection title="Appearance">
@@ -35,7 +60,7 @@ export function SettingsPage() {
           <Segmented
             label="Theme"
             value={theme}
-            onChange={(value) => setTheme(value as ThemePreference)}
+            onChange={(value) => changeTheme(value as ThemePreference)}
             options={[
               { value: 'dark', label: 'Tungsten', icon: Moon },
               { value: 'light', label: 'Daylight', icon: Sun },

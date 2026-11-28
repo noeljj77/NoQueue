@@ -1,10 +1,12 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
+import { resetLocalPreferencesCache } from '@/features/preferences/usePreferences'
 
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  resetLocalPreferencesCache()
 })
 
 // jsdom gaps used by the theme provider, Radix and motion.

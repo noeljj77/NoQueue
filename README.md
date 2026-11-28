@@ -6,13 +6,13 @@ share a customisable profile. Private by default.
 
 NoQueue is a catalogue and diary. It does not host, embed or link to streams.
 
-> **Status:** Milestone 1 (design foundation, app shell, sample data). See [`docs/implementation-plan.md`](docs/implementation-plan.md).
+> **Status:** Milestone 2 (database, privacy rules, sign-in; hosted setup pending). See [`docs/implementation-plan.md`](docs/implementation-plan.md).
 
 ## Stack
 
-React 19 · Vite · TypeScript (strict) · Tailwind CSS v4 · React Router · Vitest + Testing Library ·
-ESLint + Prettier. Coming next: Supabase (Postgres, Google auth, RLS, Edge Functions), TMDB and
-Tenrai catalogue adapters.
+React 19 · Vite · TypeScript (strict) · Tailwind CSS v4 · shadcn/ui · React Router · TanStack Query ·
+Supabase (Postgres, Google auth, Row Level Security) · Vitest + Testing Library · pgTAP · ESLint +
+Prettier. Coming next: TMDB and Tenrai catalogue adapters in Edge Functions.
 
 ## Getting started
 
@@ -39,8 +39,13 @@ npm run dev        # http://localhost:5173
 ## Environment
 
 Copy `.env.example` to `.env.local`. Only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` belong in
-the browser; provider tokens and the service-role key are Supabase Edge Function secrets. Full setup
-steps arrive with Milestone 2 in `docs/setup.md`.
+the browser; provider tokens and the service-role key are Supabase Edge Function secrets. Full local and
+hosted setup: [`docs/setup.md`](docs/setup.md).
+
+```bash
+npx supabase start      # local database (Docker)
+npx supabase test db    # privacy/RLS tests
+```
 
 ## Credits
 

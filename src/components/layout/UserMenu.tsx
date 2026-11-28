@@ -1,7 +1,8 @@
-import { UserRound } from 'lucide-react'
-import { Link } from 'react-router'
+import { LogOut, UserRound } from 'lucide-react'
+import { Link, useNavigate } from 'react-router'
+import { toast } from 'sonner'
 import { secondaryNav } from '@/components/layout/nav'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,28 +11,34 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { sampleProfile } from '@/dev/fixtures'
+import { useIdentity } from '@/features/account/useIdentity'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { cn } from '@/lib/utils'
 
-/** Mobile account menu: profile and the secondary destinations. */
+/** Mobile account menu: profile, secondary destinations, sign out. */
 export function UserMenu() {
-  const profile = sampleProfile
+  const identity = useIdentity()
+  const { session } = useAuth()
+  const signOut = useSignOut()
+  if (!identity)
+    return <div aria-hidden className="bg-secondary size-9 animate-pulse rounded-full" />
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Account menu"
         className="grid size-11 place-items-center rounded-full"
       >
-        <UserAvatar name={profile.displayName} />
+        <UserAvatar name={identity.displayName} src={identity.avatarUrl} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="font-normal">
-          <span className="text-foreground block text-sm font-medium">{profile.displayName}</span>
-          <span className="text-muted-foreground block text-xs">@{profile.username}</span>
+          <span className="text-foreground block text-sm font-medium">{identity.displayName}</span>
+          <span className="text-muted-foreground block text-xs">@{identity.username}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link to={`/profile/${profile.username}`}>
+          <Link to={`/profile/${identity.username}`}>
             <UserRound aria-hidden />
             Your profile
           </Link>
@@ -44,20 +51,55 @@ export function UserMenu() {
             </Link>
           </DropdownMenuItem>
         ))}
+        {session && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={signOut}>
+              <LogOut aria-hidden />
+              Sign out
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
 }
 
-export function UserAvatar({ name, className }: { name: string; className?: string }) {
+// eslint-disable-next-line react-refresh/only-export-components
+export function useSignOut() {
+  const { signOut } = useAuth()
+  const navigate = useNavigate()
+  return async () => {
+    try {
+      await signOut()
+      navigate('/', { replace: true })
+    } catch (error) {
+      toast.error('Couldn’t sign out', {
+        description: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+}
+
+export function UserAvatar({
+  name,
+  src,
+  className,
+}: {
+  name: string
+  src?: string | null
+  className?: string
+}) {
   const initials = name
     .split(/\s+/)
-    .map((part) => part[0])
+    // First letter or digit of each word, so "Alex (test)" gives "AT", not "A(".
+    .map((part) => Array.from(part).find((char) => /[\p{L}\p{N}]/u.test(char)) ?? '')
     .join('')
     .slice(0, 2)
     .toUpperCase()
   return (
     <Avatar className={cn('[container-type:inline-size]', className ?? 'size-9')}>
+      {src && <AvatarImage src={src} alt="" referrerPolicy="no-referrer" />}
       <AvatarFallback className="bg-secondary text-secondary-foreground text-[clamp(0.75rem,36cqi,2rem)] font-medium">
         {initials}
       </AvatarFallback>

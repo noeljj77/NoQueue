@@ -1,0 +1,758 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  public: {
+    Tables: {
+      catalog_cache: {
+        Row: {
+          cache_key: string
+          created_at: string
+          expires_at: string
+          provider: string
+          response: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          cache_key: string
+          created_at?: string
+          expires_at: string
+          provider: string
+          response: NonNullable<Json>
+        }
+        Update: {
+          cache_key?: string
+          created_at?: string
+          expires_at?: string
+          provider?: string
+          response?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      collection_items: {
+        Row: {
+          added_at: string
+          collection_id: string
+          media_item_id: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          collection_id: string
+          media_item_id: string
+          position?: number
+        }
+        Update: {
+          added_at?: string
+          collection_id?: string
+          media_item_id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'collection_items_collection_id_fkey'
+            columns: ['collection_id']
+            isOneToOne: false
+            referencedRelation: 'custom_collections'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'collection_items_media_item_id_fkey'
+            columns: ['media_item_id']
+            isOneToOne: false
+            referencedRelation: 'media_items'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      custom_collections: {
+        Row: {
+          cover_media_item_id: string | null
+          created_at: string
+          description: string | null
+          emoji: string | null
+          id: string
+          name: string
+          position: number
+          updated_at: string
+          user_id: string
+          visibility: Database['public']['Enums']['visibility']
+        }
+        ComputedFields: never
+        Insert: {
+          cover_media_item_id?: string | null
+          created_at?: string
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          name: string
+          position?: number
+          updated_at?: string
+          user_id: string
+          visibility?: Database['public']['Enums']['visibility']
+        }
+        Update: {
+          cover_media_item_id?: string | null
+          created_at?: string
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          name?: string
+          position?: number
+          updated_at?: string
+          user_id?: string
+          visibility?: Database['public']['Enums']['visibility']
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'custom_collections_cover_media_item_id_fkey'
+            columns: ['cover_media_item_id']
+            isOneToOne: false
+            referencedRelation: 'media_items'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      episode_progress: {
+        Row: {
+          episode_number: number
+          first_watched_at: string
+          id: string
+          last_watched_at: string
+          library_entry_id: string
+          season_number: number
+          times_watched: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          episode_number: number
+          first_watched_at?: string
+          id?: string
+          last_watched_at?: string
+          library_entry_id: string
+          season_number: number
+          times_watched?: number
+          user_id: string
+        }
+        Update: {
+          episode_number?: number
+          first_watched_at?: string
+          id?: string
+          last_watched_at?: string
+          library_entry_id?: string
+          season_number?: number
+          times_watched?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'episode_progress_library_entry_id_user_id_fkey'
+            columns: ['library_entry_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'library_entries'
+            referencedColumns: ['id', 'user_id']
+          },
+        ]
+      }
+      follows: {
+        Row: {
+          created_at: string
+          followed_id: string
+          follower_id: string
+          responded_at: string | null
+          status: Database['public']['Enums']['follow_status']
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          followed_id: string
+          follower_id: string
+          responded_at?: string | null
+          status?: Database['public']['Enums']['follow_status']
+        }
+        Update: {
+          created_at?: string
+          followed_id?: string
+          follower_id?: string
+          responded_at?: string | null
+          status?: Database['public']['Enums']['follow_status']
+        }
+        Relationships: []
+      }
+      library_entries: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          current_episode_number: number | null
+          current_season_number: number | null
+          id: string
+          is_favorite: boolean
+          media_item_id: string
+          rating: number | null
+          review: string | null
+          review_has_spoilers: boolean
+          started_at: string | null
+          status: Database['public']['Enums']['library_status']
+          updated_at: string
+          user_id: string
+          visibility: Database['public']['Enums']['visibility']
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          current_episode_number?: number | null
+          current_season_number?: number | null
+          id?: string
+          is_favorite?: boolean
+          media_item_id: string
+          rating?: number | null
+          review?: string | null
+          review_has_spoilers?: boolean
+          started_at?: string | null
+          status?: Database['public']['Enums']['library_status']
+          updated_at?: string
+          user_id: string
+          visibility?: Database['public']['Enums']['visibility']
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          current_episode_number?: number | null
+          current_season_number?: number | null
+          id?: string
+          is_favorite?: boolean
+          media_item_id?: string
+          rating?: number | null
+          review?: string | null
+          review_has_spoilers?: boolean
+          started_at?: string | null
+          status?: Database['public']['Enums']['library_status']
+          updated_at?: string
+          user_id?: string
+          visibility?: Database['public']['Enums']['visibility']
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'library_entries_media_item_id_fkey'
+            columns: ['media_item_id']
+            isOneToOne: false
+            referencedRelation: 'media_items'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      media_items: {
+        Row: {
+          backdrop_url: string | null
+          category: Database['public']['Enums']['media_category']
+          created_at: string
+          created_by: string | null
+          genres: string[]
+          id: string
+          is_manual: boolean
+          kind: Database['public']['Enums']['media_kind']
+          known_episode_count: number | null
+          known_season_count: number | null
+          metadata: NonNullable<Json>
+          origin_countries: string[]
+          original_language: string | null
+          original_title: string | null
+          overview: string | null
+          poster_url: string | null
+          release_date: string | null
+          release_year: number | null
+          runtime_minutes: number | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          backdrop_url?: string | null
+          category?: Database['public']['Enums']['media_category']
+          created_at?: string
+          created_by?: string | null
+          genres?: string[]
+          id?: string
+          is_manual?: boolean
+          kind: Database['public']['Enums']['media_kind']
+          known_episode_count?: number | null
+          known_season_count?: number | null
+          metadata?: NonNullable<Json>
+          origin_countries?: string[]
+          original_language?: string | null
+          original_title?: string | null
+          overview?: string | null
+          poster_url?: string | null
+          release_date?: string | null
+          release_year?: number | null
+          runtime_minutes?: number | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          backdrop_url?: string | null
+          category?: Database['public']['Enums']['media_category']
+          created_at?: string
+          created_by?: string | null
+          genres?: string[]
+          id?: string
+          is_manual?: boolean
+          kind?: Database['public']['Enums']['media_kind']
+          known_episode_count?: number | null
+          known_season_count?: number | null
+          metadata?: NonNullable<Json>
+          origin_countries?: string[]
+          original_language?: string | null
+          original_title?: string | null
+          overview?: string | null
+          poster_url?: string | null
+          release_date?: string | null
+          release_year?: number | null
+          runtime_minutes?: number | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      media_sources: {
+        Row: {
+          created_at: string
+          external_url: string | null
+          id: string
+          media_item_id: string
+          provider: string
+          provider_item_id: string
+          provider_media_type: string
+          provider_metadata: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          external_url?: string | null
+          id?: string
+          media_item_id: string
+          provider: string
+          provider_item_id: string
+          provider_media_type: string
+          provider_metadata?: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          external_url?: string | null
+          id?: string
+          media_item_id?: string
+          provider?: string
+          provider_item_id?: string
+          provider_media_type?: string
+          provider_metadata?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'media_sources_media_item_id_fkey'
+            columns: ['media_item_id']
+            isOneToOne: false
+            referencedRelation: 'media_items'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      profile_favorites: {
+        Row: {
+          created_at: string
+          library_entry_id: string
+          position: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          library_entry_id: string
+          position: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          library_entry_id?: string
+          position?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'profile_favorites_library_entry_id_user_id_fkey'
+            columns: ['library_entry_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'library_entries'
+            referencedColumns: ['id', 'user_id']
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          accent_theme: string
+          avatar_url: string | null
+          banner_url: string | null
+          bio: string | null
+          created_at: string
+          display_name: string
+          id: string
+          profile_layout: NonNullable<Json>
+          profile_visibility: Database['public']['Enums']['profile_visibility']
+          show_activity: boolean
+          show_stats: boolean
+          updated_at: string
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          accent_theme?: string
+          avatar_url?: string | null
+          banner_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name: string
+          id: string
+          profile_layout?: NonNullable<Json>
+          profile_visibility?: Database['public']['Enums']['profile_visibility']
+          show_activity?: boolean
+          show_stats?: boolean
+          updated_at?: string
+          username: string
+        }
+        Update: {
+          accent_theme?: string
+          avatar_url?: string | null
+          banner_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string
+          id?: string
+          profile_layout?: NonNullable<Json>
+          profile_visibility?: Database['public']['Enums']['profile_visibility']
+          show_activity?: boolean
+          show_stats?: boolean
+          updated_at?: string
+          username?: string
+        }
+        Relationships: []
+      }
+      user_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      user_preferences: {
+        Row: {
+          created_at: string
+          default_entry_visibility: Database['public']['Enums']['visibility']
+          ratings_enabled: boolean
+          theme_mode: Database['public']['Enums']['theme_mode']
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          default_entry_visibility?: Database['public']['Enums']['visibility']
+          ratings_enabled?: boolean
+          theme_mode?: Database['public']['Enums']['theme_mode']
+          timezone?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          default_entry_visibility?: Database['public']['Enums']['visibility']
+          ratings_enabled?: boolean
+          theme_mode?: Database['public']['Enums']['theme_mode']
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_reports: {
+        Row: {
+          content_id: string | null
+          content_type: string
+          created_at: string
+          id: string
+          reason: string
+          reported_user_id: string
+          reporter_id: string
+          status: Database['public']['Enums']['report_status']
+        }
+        ComputedFields: never
+        Insert: {
+          content_id?: string | null
+          content_type: string
+          created_at?: string
+          id?: string
+          reason: string
+          reported_user_id: string
+          reporter_id: string
+          status?: Database['public']['Enums']['report_status']
+        }
+        Update: {
+          content_id?: string | null
+          content_type?: string
+          created_at?: string
+          id?: string
+          reason?: string
+          reported_user_id?: string
+          reporter_id?: string
+          status?: Database['public']['Enums']['report_status']
+        }
+        Relationships: []
+      }
+      watch_events: {
+        Row: {
+          created_at: string
+          episode_number: number | null
+          event_type: Database['public']['Enums']['watch_event_type']
+          id: string
+          is_rewatch: boolean
+          library_entry_id: string
+          note: string | null
+          season_number: number | null
+          user_id: string
+          watched_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          episode_number?: number | null
+          event_type: Database['public']['Enums']['watch_event_type']
+          id?: string
+          is_rewatch?: boolean
+          library_entry_id: string
+          note?: string | null
+          season_number?: number | null
+          user_id: string
+          watched_at?: string
+        }
+        Update: {
+          created_at?: string
+          episode_number?: number | null
+          event_type?: Database['public']['Enums']['watch_event_type']
+          id?: string
+          is_rewatch?: boolean
+          library_entry_id?: string
+          note?: string | null
+          season_number?: number | null
+          user_id?: string
+          watched_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'watch_events_library_entry_id_user_id_fkey'
+            columns: ['library_entry_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'library_entries'
+            referencedColumns: ['id', 'user_id']
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      can_view_profile: { Args: { owner: string; viewer: string }; Returns: boolean }
+      can_view_record: {
+        Args: {
+          owner: string
+          record_visibility: Database['public']['Enums']['visibility']
+          viewer: string
+        }
+        Returns: boolean
+      }
+      find_profiles: {
+        Args: { max_results?: number; search: string }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          id: string
+          profile_visibility: Database['public']['Enums']['profile_visibility']
+          username: string
+        }[]
+      }
+      is_accepted_follower: { Args: { owner: string; viewer: string }; Returns: boolean }
+      is_blocked_between: { Args: { a: string; b: string }; Returns: boolean }
+      is_title_hidden_from: {
+        Args: { owner: string; title_id: string; viewer: string }
+        Returns: boolean
+      }
+    }
+    Enums: {
+      follow_status: 'pending' | 'accepted'
+      library_status: 'planned' | 'watching' | 'completed' | 'on_hold' | 'dropped'
+      media_category: 'general' | 'anime'
+      media_kind: 'movie' | 'series'
+      profile_visibility: 'private' | 'public'
+      report_status: 'open' | 'reviewed' | 'dismissed'
+      theme_mode: 'dark' | 'light' | 'system'
+      visibility: 'private' | 'followers' | 'public'
+      watch_event_type: 'movie_watch' | 'episode_watch'
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema['Enums'] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema['CompositeTypes'] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
+  public: {
+    Enums: {
+      follow_status: ['pending', 'accepted'],
+      library_status: ['planned', 'watching', 'completed', 'on_hold', 'dropped'],
+      media_category: ['general', 'anime'],
+      media_kind: ['movie', 'series'],
+      profile_visibility: ['private', 'public'],
+      report_status: ['open', 'reviewed', 'dismissed'],
+      theme_mode: ['dark', 'light', 'system'],
+      visibility: ['private', 'followers', 'public'],
+      watch_event_type: ['movie_watch', 'episode_watch'],
+    },
+  },
+} as const

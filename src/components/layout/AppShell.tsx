@@ -1,14 +1,16 @@
-import { PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
+import { LogOut, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Wordmark } from '@/components/brand/Wordmark'
 import { GlobalSearchField } from '@/components/layout/GlobalSearchField'
 import { primaryNav, secondaryNav, type NavItem } from '@/components/layout/nav'
-import { UserAvatar, UserMenu } from '@/components/layout/UserMenu'
+import { UserAvatar, UserMenu, useSignOut } from '@/components/layout/UserMenu'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { sampleProfile } from '@/dev/fixtures'
+import { useIdentity } from '@/features/account/useIdentity'
+import { ThemeSync } from '@/features/preferences/ThemeSync'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { cn } from '@/lib/utils'
 
 const COLLAPSE_KEY = 'noqueue-rail-collapsed'
@@ -28,6 +30,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[auto_1fr]">
+      <ThemeSync />
       <a
         href="#main"
         className="bg-primary text-primary-foreground fixed top-3 left-3 z-[60] -translate-y-20 rounded-lg px-4 py-2 text-sm font-medium focus:translate-y-0"
@@ -80,7 +83,9 @@ export function AppShell() {
 }
 
 function DesktopRail({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
-  const profile = sampleProfile
+  const identity = useIdentity()
+  const { session } = useAuth()
+  const signOut = useSignOut()
   return (
     <aside
       aria-label="Main"
@@ -107,27 +112,43 @@ function DesktopRail({ collapsed, onToggle }: { collapsed: boolean; onToggle: ()
         {secondaryNav.map((item) => (
           <RailLink key={item.to} item={item} collapsed={collapsed} />
         ))}
-        <NavLink
-          to={`/profile/${profile.username}`}
-          className={({ isActive }) =>
-            cn(
-              'hover:bg-sidebar-accent mt-2 flex items-center gap-3 rounded-xl p-2 transition-colors',
-              isActive && 'bg-sidebar-accent',
-              collapsed && 'justify-center',
-            )
-          }
-        >
-          <UserAvatar name={profile.displayName} />
-          {!collapsed && (
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-medium">{profile.displayName}</span>
-              <span className="text-muted-foreground block truncate text-xs">
-                @{profile.username}
+        {identity && (
+          <NavLink
+            to={`/profile/${identity.username}`}
+            className={({ isActive }) =>
+              cn(
+                'hover:bg-sidebar-accent mt-2 flex items-center gap-3 rounded-xl p-2 transition-colors',
+                isActive && 'bg-sidebar-accent',
+                collapsed && 'justify-center',
+              )
+            }
+          >
+            <UserAvatar name={identity.displayName} src={identity.avatarUrl} />
+            {!collapsed && (
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium">{identity.displayName}</span>
+                <span className="text-muted-foreground block truncate text-xs">
+                  @{identity.username}
+                </span>
               </span>
-            </span>
-          )}
-          {collapsed && <span className="sr-only">Your profile</span>}
-        </NavLink>
+            )}
+            {collapsed && <span className="sr-only">Your profile</span>}
+          </NavLink>
+        )}
+        {session && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={signOut}
+            className={cn(
+              'text-muted-foreground mt-1',
+              collapsed ? 'size-9 self-center px-0' : 'justify-start',
+            )}
+          >
+            <LogOut data-icon="inline-start" aria-hidden />
+            {collapsed ? <span className="sr-only">Sign out</span> : 'Sign out'}
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="sm"
