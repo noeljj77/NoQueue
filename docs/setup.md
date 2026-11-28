@@ -3,8 +3,9 @@
 Exact steps to run NoQueue locally and deploy it. Nothing here needs real credentials committed to
 the repository: browser keys live in `.env.local`, server secrets in Supabase.
 
-> Status: steps 1–3 and 10 (local) are verified in development. Steps 4–9 need the owner's own
-> Supabase, Google Cloud and TMDB accounts and are **pending** until done.
+> Status (2026-11-28): local steps 1–3 verified; hosted project created, migrations pushed, Google
+> OAuth working against `localhost:5173`, TMDB token stored as a secret. Remaining: Edge Function
+> deploy (Milestone 3) and production domain + deploy (Milestone 8).
 
 ## 1. Install dependencies
 
@@ -56,7 +57,7 @@ npm run dev
 
 Open <http://localhost:5173>. Without `.env.local` the app runs in sample-preview mode.
 
-## 4. Create the hosted Supabase project — pending
+## 4. Create the hosted Supabase project — done
 
 1. Sign in at <https://supabase.com/dashboard> and create a project (choose a region near your
    friends; save the database password in your password manager).
@@ -95,7 +96,7 @@ npx supabase secrets set --env-file supabase/functions/.env --remote
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to Edge Functions automatically. Never
 put the service-role key in `.env.local` or any frontend file.
 
-## 7. Create a Google OAuth web client — pending
+## 7. Create a Google OAuth web client — done (localhost)
 
 1. Open <https://console.cloud.google.com/>, create (or pick) a project.
 2. **APIs & Services → OAuth consent screen**: user type **External**; app name "NoQueue"; your
@@ -106,12 +107,13 @@ put the service-role key in `.env.local` or any frontend file.
 4. **Authorized JavaScript origins**:
    - `http://localhost:5173`
    - `https://<your-production-domain>`
-5. **Authorized redirect URIs** — these point at Supabase, not at the app:
+5. **Authorized redirect URIs** — these point at Supabase, not at the app, and must match exactly
+   (`https`, no trailing slash) or Google shows `Error 400: redirect_uri_mismatch`:
    - Hosted: `https://<your-project-ref>.supabase.co/auth/v1/callback`
    - Local stack (optional): `http://127.0.0.1:54321/auth/v1/callback`
 6. Save and copy the **Client ID** and **Client secret** into your password manager.
 
-## 8. Enable Google in Supabase Auth — pending
+## 8. Enable Google in Supabase Auth — done
 
 **Hosted project:** Dashboard → **Authentication → Sign In / Providers → Google** → enable, paste the
 Client ID and Client secret, save.
@@ -126,7 +128,7 @@ SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=<client secret>
 then set `"enabled": true` under `auth.external.google` in `supabase/config.jsonc` and restart:
 `npx supabase stop` then `npx supabase start`.
 
-## 9. Redirect URLs in Supabase — pending
+## 9. Redirect URLs in Supabase — done (localhost; add production later)
 
 Dashboard → **Authentication → URL Configuration**:
 
@@ -136,7 +138,7 @@ Dashboard → **Authentication → URL Configuration**:
 
 (The local stack's equivalents are already in `supabase/config.jsonc`.)
 
-## 10. TMDB credential — pending (Milestone 3)
+## 10. TMDB credential — done
 
 1. Create an account at <https://www.themoviedb.org/> and open **Settings → API**.
 2. Request an API key (personal, non-commercial use) and copy the **API Read Access Token**.

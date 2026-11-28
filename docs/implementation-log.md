@@ -33,8 +33,10 @@ Newest entries first.
   account sees the first's public profile with no edit controls.
 - Build contains only the public anon key (no service-role or provider secrets).
 
-**Pending (owner)** — hosted Supabase project, Google OAuth client, production redirect URLs
-(`docs/setup.md` §4, §7–9). Google sign-in is implemented but untested until then.
+**Hosted setup (owner, same day)** — Supabase project created, migrations pushed with
+`db push --remote`, Google OAuth client configured, TMDB token stored as a secret. Owner confirmed
+Google sign-in works end to end on `localhost:5173` against the hosted project. Production domain
+redirects still to add at deploy time.
 
 **Next** — Milestone 3: TMDB + Tenrai adapters behind Edge Functions, universal search.
 

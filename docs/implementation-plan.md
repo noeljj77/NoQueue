@@ -34,7 +34,7 @@ records every assumption made where the spec left a choice open.
 - [x] Supabase client, auth state, Google OAuth, callback, sign-out, protected routes
 - [x] `docs/setup.md` with exact dashboard steps
 - [x] RLS tests: user A cannot read or edit user B's private data (32 pgTAP checks)
-- [ ] Owner: create hosted Supabase project + Google OAuth client (docs/setup.md §4, §7–9) — pending
+- [x] Owner: hosted Supabase project + Google OAuth client — done; Google sign-in confirmed working
 
 ### Milestone 3 — Catalogue integrations and search
 
