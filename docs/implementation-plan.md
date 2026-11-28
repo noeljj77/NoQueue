@@ -53,9 +53,10 @@ records every assumption made where the spec left a choice open.
 
 ### Milestone 5 — Episode progress and watch diary
 
-- [ ] Season/episode browser, mark (un)watched, bulk mark, date edit
-- [ ] Transactional watch-event + episode-progress function; rewatches never inflate unique counts
-- [ ] Movie watch events and rewatches; history page with filters
+- [x] Season/episode browser, mark (un)watched, bulk mark, date edit
+- [x] Transactional watch-event + episode-progress triggers; rewatches never inflate unique counts
+- [x] Movie watch events and rewatches; history page with filters
+- [ ] Owner: push the new migration to the hosted project (`npx supabase db push --remote`)
 
 ### Milestone 6 — Profiles, collections, friends
 
@@ -107,6 +108,13 @@ records every assumption made where the spec left a choice open.
 | Episode position in M4              | Current season and episode are typed in; cards show "S1 · E5" until episodes are logged                | Episode-by-episode tracking arrives in Milestone 5                                                        |
 | Library filtering                   | Whole library loaded once, filtered and sorted in the browser                                          | Personal libraries are small; instant filters, no extra queries                                           |
 | Library filter layout               | Search box plus a Filters drawer on every screen size                                                  | Eight controls in a row read as "busy", which the owner ruled out                                         |
+| Episode progress source of truth    | `watch_events`; `episode_progress` and rewatch flags derived by triggers, read-only to users           | Consistent totals in one transaction, whatever the client does                                            |
+| Rewatch flag                        | The earliest viewing (by date) is the first; every later one is a rewatch, recomputed on edits         | Back-dated logs and date edits stay correct                                                               |
+| Specials (season 0)                 | Tracked and logged, but not counted toward the known episode total                                     | Providers exclude specials from episode totals                                                            |
+| Unmarking                           | Removes every viewing of that episode; asks first when there is more than one                          | Unmarked means not watched; history loss needs consent                                                    |
+| Status suggestions                  | Offered as a toast action (Watching, Completed), never applied automatically                           | Spec: ask before overwriting a manual status                                                              |
+| Current position                    | Moves forward to the furthest episode logged (never backward, ignores specials)                        | Keeps the card position useful without fighting manual edits                                              |
+| Diary filters                       | Applied in the database query (date range, type, language, title), paged 40 at a time                  | History grows without bound; client-side filtering would not scale                                        |
 
 ## Folder structure
 

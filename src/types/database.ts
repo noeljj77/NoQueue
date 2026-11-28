@@ -619,6 +619,16 @@ export type Database = {
         Args: { owner: string; title_id: string; viewer: string }
         Returns: boolean
       }
+      refresh_watch_group: {
+        Args: {
+          p_entry: string
+          p_episode: number
+          p_season: number
+          p_type: Database['public']['Enums']['watch_event_type']
+          p_user: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       follow_status: 'pending' | 'accepted'

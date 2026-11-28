@@ -3,8 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { saveCatalogItem } from '@/features/catalog/api'
 import { requireSupabase } from '@/lib/supabase'
-import type { EpisodeProgress, LibraryEntrySummary } from '@/types/media'
-import type { EntryRow, EntryWrite } from './entry'
+import type { EpisodeProgress, LibraryEntrySummary, LibraryStatus } from '@/types/media'
+import { today, type EntryRow, type EntryWrite } from './entry'
 
 const UNIQUE_VIOLATION = '23505'
 
@@ -14,7 +14,7 @@ const ENTRY_SELECT = `*,
     poster_url, backdrop_url, overview, genres, known_episode_count, runtime_minutes,
     media_sources ( provider, provider_item_id, provider_media_type )
   ),
-  episode_progress ( count )`
+  episode_progress ( season_number )`
 
 /** A library entry with everything the library page sorts and filters on. */
 export interface LibraryEntry extends LibraryEntrySummary {
@@ -43,11 +43,14 @@ type Loaded = EntryRow & {
     runtime_minutes: number | null
     media_sources: { provider: string; provider_item_id: string; provider_media_type: string }[]
   } | null
-  episode_progress: { count: number }[]
+  episode_progress: { season_number: number }[]
 }
 
 /** Route id for a saved title: the catalogue key when it has a source (no extra lookup), else its UUID. */
-function routeId(media: NonNullable<Loaded['media_items']>): string {
+export function titleRouteId(media: {
+  id: string
+  media_sources: { provider: string; provider_item_id: string; provider_media_type: string }[]
+}): string {
   const source = media.media_sources[0]
   if (source && (source.provider === 'tmdb' || source.provider === 'tenrai')) {
     const type = source.provider_media_type
@@ -60,7 +63,8 @@ function routeId(media: NonNullable<Loaded['media_items']>): string {
 function toEntry(row: Loaded): LibraryEntry | null {
   const media = row.media_items
   if (!media) return null
-  const watched = row.episode_progress[0]?.count ?? 0
+  // Unique episodes watched; specials (season 0) are extra, not part of the total.
+  const watched = row.episode_progress.filter((p) => p.season_number > 0).length
   const progress: EpisodeProgress | null =
     media.kind === 'series' && (watched > 0 || row.current_episode_number != null)
       ? {
@@ -84,7 +88,7 @@ function toEntry(row: Loaded): LibraryEntry | null {
     createdAt: row.created_at,
     progress,
     media: {
-      id: routeId(media),
+      id: titleRouteId(media),
       title: media.title,
       originalTitle: media.original_title,
       originalLanguage: media.original_language,
@@ -185,4 +189,27 @@ function invalidateLibrary(queryClient: ReturnType<typeof useQueryClient>) {
     queryClient.invalidateQueries({ queryKey: ['library'] }),
     queryClient.invalidateQueries({ queryKey: ['media-item'] }),
   ])
+}
+
+/**
+ * One-tap status change from a suggestion ("Mark completed?"). Fills the dates
+ * the new status implies when they're empty, like the dialog does.
+ */
+export function useQuickStatus() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ entry, status }: { entry: EntryRow; status: LibraryStatus }) => {
+      const on = today()
+      const patch: EntryWrite = { status }
+      if ((status === 'watching' || status === 'completed') && !entry.started_at)
+        patch.started_at = on
+      if (status === 'completed' && !entry.completed_at) patch.completed_at = on
+      const { error } = await requireSupabase()
+        .from('library_entries')
+        .update(patch)
+        .eq('id', entry.id)
+      if (error) throw error
+    },
+    onSuccess: () => invalidateLibrary(queryClient),
+  })
 }

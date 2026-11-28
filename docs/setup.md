@@ -47,7 +47,10 @@ Local test accounts (seed only, never on the hosted project): `alex@example.test
 `sam@example.test`, password `noqueue-local-dev`. In dev mode against a localhost Supabase, the sign-in
 dialog shows a test-account form when Google isn't enabled.
 
-Stop the stack with `npx supabase stop`.
+Stop the stack with `npx supabase stop` (your local data is kept).
+
+If `supabase start` fails pulling a PostgREST image version that doesn't exist, delete
+`supabase/.temp/rest-version` (a cache written by `supabase link`) and start again.
 
 ## 3. Start the app
 
@@ -71,6 +74,9 @@ Open <http://localhost:5173>. Without `.env.local` the app runs in sample-previe
    npx supabase link --project-ref <your-project-ref>
    npx supabase db push --remote
    ```
+
+   Run `db push --remote` again after pulling new migrations (Milestone 5 added
+   `20261128120000_watch_tracking.sql`).
 
    This CLI version targets the **local** stack unless you pass `--remote`. `db push --remote` applies `supabase/migrations/*`. It never runs `seed.sql`, so no test accounts exist on
    the hosted project.

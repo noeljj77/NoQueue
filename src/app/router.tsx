@@ -1,4 +1,4 @@
-import { BookMarked, History, Users } from 'lucide-react'
+import { BookMarked, Users } from 'lucide-react'
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { AppShell } from '@/components/layout/AppShell'
 import { RequireAuth } from '@/features/auth/RequireAuth'
@@ -11,6 +11,7 @@ import { LibraryPage } from '@/routes/LibraryPage'
 import { NotFoundPage } from '@/routes/NotFoundPage'
 import { ProfilePage } from '@/routes/ProfilePage'
 import { SearchPage } from '@/routes/SearchPage'
+import { HistoryPage } from '@/routes/HistoryPage'
 import { SectionEmptyPage } from '@/routes/SectionEmptyPage'
 import { SettingsPage } from '@/routes/SettingsPage'
 import { TitlePage } from '@/routes/TitlePage'
@@ -37,17 +38,7 @@ export const routeObjects: RouteObject[] = [
           { path: '/search', element: <SearchPage /> },
           { path: '/title/:id', element: <TitlePage /> },
           { path: '/library', element: <LibraryPage /> },
-          {
-            path: '/history',
-            element: (
-              <SectionEmptyPage
-                title="Diary"
-                icon={History}
-                emptyTitle="No watches logged yet"
-                description="Every film you finish and every episode you mark appears here, newest first, with rewatches marked."
-              />
-            ),
-          },
+          { path: '/history', element: <HistoryPage /> },
           {
             path: '/collections',
             element: (

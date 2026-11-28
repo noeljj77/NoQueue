@@ -6,7 +6,7 @@ share a customisable profile. Private by default.
 
 NoQueue is a catalogue and diary. It does not host, embed or link to streams.
 
-> **Status:** Milestone 4 (library with status, dates, rating, notes, favourites and visibility; live search over TMDB and Tenrai). See [`docs/implementation-plan.md`](docs/implementation-plan.md).
+> **Status:** Milestone 5 (episode tracking, film rewatches and the watch diary, on top of the library and live search). See [`docs/implementation-plan.md`](docs/implementation-plan.md).
 
 ## Stack
 

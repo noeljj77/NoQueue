@@ -1,29 +1,210 @@
-import type { CatalogDetails } from '@catalog/contract'
-import { ChevronDown, LoaderCircle } from 'lucide-react'
+import type { CatalogDetails, CatalogEpisode } from '@catalog/contract'
+import { Check, ChevronDown, Ellipsis, LoaderCircle, RotateCcw, Undo2 } from 'lucide-react'
 import { useId, useState } from 'react'
+import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import type { EntryRow } from '@/features/library/entry'
+import {
+  episodeKey,
+  useEpisodeProgress,
+  useLogEpisodes,
+  useUnmarkEpisodes,
+  type EpisodeRef,
+  type ProgressRow,
+} from '@/features/watch/queries'
+import { useStatusSuggestion } from '@/features/watch/useStatusSuggestion'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useCatalogEpisodes, type CatalogRef } from '../queries'
 
 type Season = CatalogDetails['seasons'][number]
+type Progress = Map<string, Pick<ProgressRow, 'times_watched' | 'last_watched_at'>>
+
+interface Confirmation {
+  title: string
+  description: string
+  confirmLabel: string
+  onConfirm: () => void
+}
+
+/** Shared by every season row: the entry, its progress, and the write actions. */
+interface Tracking {
+  entry: EntryRow
+  totalEpisodes: number | null
+  progress: Progress
+  log: (episodes: EpisodeRef[], message: string) => void
+  unmark: (season: number, episode?: number) => void
+  confirm: (c: Confirmation) => void
+  busy: boolean
+}
+
+function EpisodeRow({
+  episode: ep,
+  season,
+  tracking,
+  onMarkUpTo,
+}: {
+  episode: CatalogEpisode
+  season: number
+  tracking: Tracking | null
+  onMarkUpTo: (episode: number) => void
+}) {
+  const watched = tracking?.progress.get(episodeKey(season, ep.number))
+  const facts = [formatDate(ep.airDate), ep.runtimeMinutes ? `${ep.runtimeMinutes} min` : null]
+  const title = ep.title ?? `Episode ${ep.number}`
+
+  function toggle() {
+    if (!tracking) return
+    if (!watched) {
+      tracking.log([{ season, episode: ep.number }], `Episode ${ep.number} watched`)
+    } else if (watched.times_watched > 1) {
+      tracking.confirm({
+        title: `Unmark episode ${ep.number}?`,
+        description: `This removes all ${watched.times_watched} viewings of “${title}” from your diary.`,
+        confirmLabel: 'Unmark episode',
+        onConfirm: () => tracking.unmark(season, ep.number),
+      })
+    } else {
+      tracking.unmark(season, ep.number)
+    }
+  }
+
+  return (
+    <li
+      className={cn(
+        'grid items-center gap-x-3 py-1.5 text-sm',
+        tracking ? 'grid-cols-[2.75rem_2rem_1fr_2.75rem]' : 'grid-cols-[2.5rem_1fr]',
+      )}
+    >
+      {tracking && (
+        <button
+          type="button"
+          aria-pressed={!!watched}
+          aria-label={`Episode ${ep.number} watched`}
+          onClick={toggle}
+          disabled={tracking.busy}
+          className="group/check grid size-11 place-items-center rounded-full disabled:opacity-60"
+        >
+          <span
+            className={cn(
+              'grid size-6 place-items-center rounded-full border-2 transition-colors',
+              watched
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-foreground/25 group-hover/check:border-primary',
+            )}
+          >
+            {watched && <Check aria-hidden className="size-3.5" strokeWidth={3} />}
+          </span>
+        </button>
+      )}
+      <span className="text-muted-foreground tabular-nums">{ep.number}</span>
+      <div className="min-w-0 py-1">
+        <p className="truncate">
+          {title}
+          {ep.filler && <span className="text-muted-foreground"> · filler</span>}
+          {ep.recap && <span className="text-muted-foreground"> · recap</span>}
+        </p>
+        <p className="text-muted-foreground text-xs tabular-nums">
+          {watched
+            ? [
+                `Watched ${formatDate(watched.last_watched_at.slice(0, 10)) ?? ''}`.trim(),
+                watched.times_watched > 1 ? `${watched.times_watched} times` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : facts.filter(Boolean).join(' · ')}
+        </p>
+      </div>
+      {tracking && (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label={`More for episode ${ep.number}`}
+            className="hover:bg-muted grid size-11 place-items-center rounded-full"
+          >
+            <Ellipsis aria-hidden className="text-muted-foreground size-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {watched ? (
+              <>
+                <DropdownMenuItem
+                  onSelect={() =>
+                    tracking.log(
+                      [{ season, episode: ep.number }],
+                      `Rewatch of episode ${ep.number} logged`,
+                    )
+                  }
+                >
+                  <RotateCcw aria-hidden />
+                  Log a rewatch
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={toggle}>
+                  <Undo2 aria-hidden />
+                  Unmark
+                </DropdownMenuItem>
+              </>
+            ) : (
+              <>
+                <DropdownMenuItem onSelect={toggle}>
+                  <Check aria-hidden />
+                  Mark watched
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => onMarkUpTo(ep.number)}>
+                  <Check aria-hidden />
+                  Mark all up to here
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </li>
+  )
+}
 
 function SeasonRow({
   catalogRef,
   season,
   defaultOpen,
+  tracking,
 }: {
   catalogRef: CatalogRef
   season: Season
   defaultOpen: boolean
+  tracking: Tracking | null
 }) {
   const [open, setOpen] = useState(defaultOpen)
   const panelId = useId()
   const episodes = useCatalogEpisodes(catalogRef, season.number, open)
   const list = episodes.data?.pages.flatMap((p) => p.episodes) ?? []
   const year = season.airDate?.slice(0, 4)
+  const isWatched = (n: number) => !!tracking?.progress.get(episodeKey(season.number, n))
+  const watchedCount = tracking
+    ? [...tracking.progress.keys()].filter((k) => k.startsWith(`${season.number}:`)).length
+    : 0
+  const unwatched = list.filter((ep) => !isWatched(ep.number))
+
+  function markUpTo(episode: number) {
+    const todo = unwatched.filter((ep) => ep.number <= episode)
+    tracking?.log(
+      todo.map((ep) => ({ season: season.number, episode: ep.number })),
+      `${todo.length} ${todo.length === 1 ? 'episode' : 'episodes'} marked watched`,
+    )
+  }
+
+  const summary = tracking
+    ? `${watchedCount}${season.episodeCount != null ? ` / ${season.episodeCount}` : ''} watched`
+    : season.episodeCount != null
+      ? `${season.episodeCount} episodes`
+      : null
 
   return (
     <li>
@@ -37,9 +218,7 @@ function SeasonRow({
         >
           <span className="flex-1 font-medium">{season.name}</span>
           <span className="text-muted-foreground text-sm tabular-nums">
-            {[season.episodeCount != null ? `${season.episodeCount} episodes` : null, year]
-              .filter(Boolean)
-              .join(' · ')}
+            {[summary, year].filter(Boolean).join(' · ')}
           </span>
           <ChevronDown
             aria-hidden
@@ -51,7 +230,7 @@ function SeasonRow({
         </button>
       </h3>
       {open && (
-        <div id={panelId} className="px-4 pb-4">
+        <div id={panelId} className="px-2 pb-4 sm:px-4">
           {episodes.isPending ? (
             <div className="space-y-2" aria-label="Loading episodes">
               {Array.from({ length: 4 }, (_, i) => (
@@ -61,32 +240,55 @@ function SeasonRow({
           ) : episodes.isError && list.length === 0 ? (
             <ErrorState message={episodes.error.message} onRetry={() => void episodes.refetch()} />
           ) : list.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No episode list from the catalogue yet.</p>
+            <p className="text-muted-foreground px-2 text-sm">
+              No episode list from the catalogue yet. Use Edit entry to note where you are.
+            </p>
           ) : (
             <>
+              {tracking && (
+                <div className="flex flex-wrap gap-2 px-2 pb-2">
+                  {unwatched.length > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={tracking.busy}
+                      onClick={() => markUpTo(Number.POSITIVE_INFINITY)}
+                    >
+                      <Check data-icon="inline-start" aria-hidden />
+                      {unwatched.length === list.length
+                        ? 'Mark season watched'
+                        : `Mark remaining ${unwatched.length} watched`}
+                    </Button>
+                  )}
+                  {watchedCount > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={tracking.busy}
+                      onClick={() =>
+                        tracking.confirm({
+                          title: `Unmark ${season.name}?`,
+                          description: `This removes every logged viewing of its ${watchedCount} watched ${watchedCount === 1 ? 'episode' : 'episodes'} from your diary.`,
+                          confirmLabel: 'Unmark season',
+                          onConfirm: () => tracking.unmark(season.number),
+                        })
+                      }
+                    >
+                      <Undo2 data-icon="inline-start" aria-hidden />
+                      Unmark season
+                    </Button>
+                  )}
+                </div>
+              )}
               <ol className="divide-y">
                 {list.map((ep) => (
-                  <li
+                  <EpisodeRow
                     key={ep.number}
-                    className="grid grid-cols-[2.5rem_1fr] gap-x-3 py-2.5 text-sm"
-                  >
-                    <span className="text-muted-foreground tabular-nums">{ep.number}</span>
-                    <div className="min-w-0">
-                      <p className="truncate">
-                        {ep.title ?? `Episode ${ep.number}`}
-                        {ep.filler && <span className="text-muted-foreground"> · filler</span>}
-                        {ep.recap && <span className="text-muted-foreground"> · recap</span>}
-                      </p>
-                      <p className="text-muted-foreground text-xs tabular-nums">
-                        {[
-                          formatDate(ep.airDate),
-                          ep.runtimeMinutes ? `${ep.runtimeMinutes} min` : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </p>
-                    </div>
-                  </li>
+                    episode={ep}
+                    season={season.number}
+                    tracking={tracking}
+                    onMarkUpTo={markUpTo}
+                  />
                 ))}
               </ol>
               {episodes.hasNextPage && (
@@ -111,21 +313,84 @@ function SeasonRow({
   )
 }
 
-/** Seasons as expandable rows; episodes load when a season opens. */
-export function EpisodeGuide({
-  catalogRef,
-  seasons,
-}: {
+interface EpisodeGuideProps {
   catalogRef: CatalogRef
   seasons: Season[]
-}) {
+  /** The user's entry for this series; without one the guide is read-only. */
+  entry: EntryRow | null
+  totalEpisodes: number | null
+}
+
+/** Seasons as expandable rows; episodes load when a season opens and can be ticked off. */
+export function EpisodeGuide({ catalogRef, seasons, entry, totalEpisodes }: EpisodeGuideProps) {
+  const progress = useEpisodeProgress(entry?.id ?? null)
+  const logEpisodes = useLogEpisodes()
+  const unmarkEpisodes = useUnmarkEpisodes()
+  const suggest = useStatusSuggestion()
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
+
   // Specials last, like the shelf they live on.
   const ordered = [...seasons.filter((s) => s.number > 0), ...seasons.filter((s) => s.number === 0)]
+
+  const fail = (what: string) => (error: Error) =>
+    toast.error(`Couldn’t ${what}`, { description: error.message })
+
+  const tracking: Tracking | null =
+    entry && progress.data
+      ? {
+          entry,
+          totalEpisodes,
+          progress: progress.data,
+          busy: logEpisodes.isPending || unmarkEpisodes.isPending,
+          confirm: setConfirmation,
+          log: (episodes, message) => {
+            if (episodes.length === 0) return
+            const map = progress.data
+            const newUnique = episodes.filter(
+              (e) => e.season > 0 && !map.has(episodeKey(e.season, e.episode)),
+            ).length
+            const unique = [...map.keys()].filter((k) => !k.startsWith('0:')).length + newUnique
+            logEpisodes.mutate(
+              {
+                entryId: entry.id,
+                episodes,
+                position: {
+                  season: entry.current_season_number,
+                  episode: entry.current_episode_number,
+                },
+              },
+              {
+                onSuccess: () => suggest(entry, 'series', message, unique, totalEpisodes),
+                onError: fail('log that'),
+              },
+            )
+          },
+          unmark: (season, episode) =>
+            unmarkEpisodes.mutate(
+              { entryId: entry.id, season, episode },
+              {
+                onSuccess: () =>
+                  toast.success(
+                    episode === undefined ? 'Season unmarked' : `Episode ${episode} unmarked`,
+                  ),
+                onError: fail('unmark that'),
+              },
+            ),
+        }
+      : null
+
   return (
     <section aria-labelledby="episodes-heading" className="space-y-4">
-      <h2 id="episodes-heading" className="font-display text-2xl">
-        Episodes
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="episodes-heading" className="font-display text-2xl">
+          Episodes
+        </h2>
+        {!entry && (
+          <p className="text-muted-foreground text-sm">
+            Add it to your library to tick off episodes.
+          </p>
+        )}
+      </div>
       <ul className="divide-y overflow-hidden rounded-2xl border">
         {ordered.map((season) => (
           <SeasonRow
@@ -133,9 +398,20 @@ export function EpisodeGuide({
             catalogRef={catalogRef}
             season={season}
             defaultOpen={ordered.length === 1}
+            tracking={tracking}
           />
         ))}
       </ul>
+      {confirmation && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setConfirmation(null)}
+          title={confirmation.title}
+          description={confirmation.description}
+          confirmLabel={confirmation.confirmLabel}
+          onConfirm={confirmation.onConfirm}
+        />
+      )}
     </section>
   )
 }

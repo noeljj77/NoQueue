@@ -2,6 +2,42 @@
 
 Newest entries first.
 
+## 2026-11-28 — Milestone 5 complete (hosted migration push pending)
+
+**Done**
+
+- Migration `20261128120000_watch_tracking.sql`: `watch_events` is the record of every viewing;
+  triggers derive `episode_progress` (unique episodes, times watched, first/last dates) and the
+  rewatch flags in the same transaction, on insert, edit and delete. Users can't write
+  `episode_progress` directly. Episode watches must name a season, belong to series (film watches
+  to films), and can't be in the future.
+- Title page, series: tick episodes, "Mark all up to here", "Mark season watched", log a rewatch,
+  unmark (asks first when it removes more than one viewing), "x / n watched" per season, watched
+  dates and counts per episode. The entry's position moves forward to the furthest episode logged.
+- Title page, films: "Watches" list with log, rewatch, edit date/time/note, delete with confirmation.
+- Status suggestions after logging (Planned → Watching; every known episode → Completed; film →
+  Completed), offered as a toast button, never applied silently.
+- Diary page (`/history`): every viewing newest first, grouped by month and day, rewatch markers,
+  notes; search by title, filters for date range, type and language (all applied in the database);
+  edit and delete; "Load older watches" paging.
+- Library progress now counts unique episodes, excluding specials.
+
+**Verified**
+
+- pgTAP: 49 checks (17 new) — four viewings of three episodes count three; rewatch flags follow
+  date edits; deleting a viewing or unmarking recomputes totals; type/season/future-date rules;
+  no direct progress writes; another user can't read or log on someone else's entry.
+- 59 unit tests (status suggestion rules added), typecheck, lint, format, build.
+- Browser (local stack): ticked episode 1, marked up to 5, logged a rewatch of 2 → still 5/28 with
+  "2 times"; Diary listed six viewings with the rewatch marked; title search, type and date filters;
+  a film logged twice with the second dated earlier became the first viewing, the other a rewatch;
+  library card shows the 5/28 bar.
+
+**Owner action** — push the migration to the hosted project: `npx supabase db push --remote`
+(and the catalogue functions deploy, if not done yet).
+
+**Next** — Milestone 6: profiles, collections, friends.
+
 ## 2026-11-28 — Milestone 4 complete
 
 **Done**

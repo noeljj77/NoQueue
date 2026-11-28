@@ -16,6 +16,7 @@ import {
 } from '../queries'
 import { PROVIDER_NAMES } from '../searchFilters'
 import { EpisodeGuide } from './EpisodeGuide'
+import { FilmWatches } from './FilmWatches'
 import { LibraryAction } from './LibraryAction'
 import { YourEntry } from './YourEntry'
 import { TitleSkeleton, TitleView } from './TitleView'
@@ -122,7 +123,17 @@ export function CatalogTitle({ catalogRef }: { catalogRef: CatalogRef }) {
       }
     >
       {membership.data?.entry && <YourEntry entry={membership.data.entry} />}
-      {d.seasons.length > 0 && <EpisodeGuide catalogRef={catalogRef} seasons={d.seasons} />}
+      {d.kind === 'movie' && membership.data?.entry && (
+        <FilmWatches entry={membership.data.entry} title={d.title} />
+      )}
+      {d.seasons.length > 0 && (
+        <EpisodeGuide
+          catalogRef={catalogRef}
+          seasons={d.seasons}
+          entry={membership.data?.entry ?? null}
+          totalEpisodes={d.episodeCount}
+        />
+      )}
     </TitleView>
   )
 }
@@ -190,6 +201,7 @@ export function SavedTitle({ id }: { id: string }) {
       }
     >
       {entry && <YourEntry entry={entry} />}
+      {entry && item.kind === 'movie' && <FilmWatches entry={entry} title={item.title} />}
     </TitleView>
   )
 }
