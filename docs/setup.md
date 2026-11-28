@@ -60,17 +60,18 @@ Open <http://localhost:5173>. Without `.env.local` the app runs in sample-previe
 
 1. Sign in at <https://supabase.com/dashboard> and create a project (choose a region near your
    friends; save the database password in your password manager).
-2. **Project Settings → API**: note the **Project URL** and the **anon / publishable** key. These are
-   the only two values the browser ever gets.
+2. **Project Settings → API Keys**: note the **Project URL** and the **publishable** (or anon) key.
+   These are the only two values the browser ever gets. Use the bare URL
+   (`https://<ref>.supabase.co`) — not the REST URL ending in `/rest/v1/`.
 3. Link the repo and push the migrations:
 
    ```powershell
    npx supabase login
    npx supabase link --project-ref <your-project-ref>
-   npx supabase db push
+   npx supabase db push --remote
    ```
 
-   `db push` applies `supabase/migrations/*`. It never runs `seed.sql`, so no test accounts exist on
+   This CLI version targets the **local** stack unless you pass `--remote`. `db push --remote` applies `supabase/migrations/*`. It never runs `seed.sql`, so no test accounts exist on
    the hosted project.
 
 ## 5. Deploy Edge Functions — pending (Milestone 3)
@@ -79,7 +80,7 @@ The catalogue functions (`catalog-search`, `catalog-details`, `save-catalog-item
 Milestone 3. Deploy them with:
 
 ```powershell
-npx supabase functions deploy
+npx supabase functions deploy --remote
 ```
 
 ## 6. Set Edge Function secrets — pending (Milestone 3)
@@ -87,8 +88,8 @@ npx supabase functions deploy
 Secrets are stored in Supabase, never in `VITE_*` variables or the repository:
 
 ```powershell
-npx supabase secrets set TMDB_READ_ACCESS_TOKEN=<token>
-npx supabase secrets set TENRAI_SERVER_KEY=<key>   # optional
+# Put the values in supabase/functions/.env (git-ignored), then:
+npx supabase secrets set --env-file supabase/functions/.env --remote
 ```
 
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to Edge Functions automatically. Never
