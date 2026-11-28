@@ -1,0 +1,31 @@
+@import 'tailwindcss';
+
+/*
+ * Milestone 0 base only. The real design tokens (palette, type scale, motion)
+ * arrive in Milestone 1 once the visual direction is approved.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply min-h-dvh bg-neutral-950 text-neutral-100 antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-neutral-100;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
