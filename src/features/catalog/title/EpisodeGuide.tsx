@@ -22,7 +22,7 @@ import {
   type ProgressRow,
 } from '@/features/watch/queries'
 import { useStatusSuggestion } from '@/features/watch/useStatusSuggestion'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatDay } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useCatalogEpisodes, type CatalogRef } from '../queries'
 
@@ -116,7 +116,7 @@ function EpisodeRow({
         <p className="text-muted-foreground text-xs tabular-nums">
           {watched
             ? [
-                `Watched ${formatDate(watched.last_watched_at.slice(0, 10)) ?? ''}`.trim(),
+                `Watched ${formatDay(watched.last_watched_at)}`,
                 watched.times_watched > 1 ? `${watched.times_watched} times` : null,
               ]
                 .filter(Boolean)

@@ -39,6 +39,7 @@ export function hueFromString(value: string): number {
 }
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'UTC',
   day: 'numeric',
   month: 'short',
   year: 'numeric',
@@ -68,11 +69,21 @@ const dateTimeFormat = new Intl.DateTimeFormat('en-GB', {
   hour: 'numeric',
   minute: '2-digit',
 })
+const localDayFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
 const timeFormat = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit' })
 
 /** An instant in the viewer's time zone: `2 Dec 2026, 21:30`. */
 export function formatDateTime(iso: string): string {
   return dateTimeFormat.format(new Date(iso))
+}
+
+/** The day of an instant in the viewer's time zone: `2 Dec 2026`. */
+export function formatDay(iso: string): string {
+  return localDayFormat.format(new Date(iso))
 }
 
 /** Just the local time of an instant: `21:30`. */

@@ -3,7 +3,7 @@ import { Wordmark } from '@/components/brand/Wordmark'
 
 export function AboutPage() {
   return (
-    <div className="mx-auto min-h-dvh max-w-2xl px-5 py-10 sm:px-8">
+    <main className="mx-auto min-h-dvh max-w-2xl px-5 py-10 sm:px-8">
       <Link to="/" aria-label="NoQueue home" className="inline-block rounded-lg">
         <Wordmark />
       </Link>
@@ -50,6 +50,6 @@ export function AboutPage() {
 
         <p className="text-sm">Version {__APP_VERSION__}</p>
       </div>
-    </div>
+    </main>
   )
 }

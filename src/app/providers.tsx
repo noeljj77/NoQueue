@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MotionConfig } from 'motion/react'
+import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { ThemeProvider } from '@/app/theme'
 import { Toaster } from '@/components/ui/sonner'
@@ -26,12 +26,14 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <ThemeProvider>
-          <MotionConfig reducedMotion="user">
-            <TooltipProvider delayDuration={300}>
-              {children}
-              <Toaster position="bottom-center" />
-            </TooltipProvider>
-          </MotionConfig>
+          <LazyMotion features={domAnimation} strict>
+            <MotionConfig reducedMotion="user">
+              <TooltipProvider delayDuration={300}>
+                {children}
+                <Toaster position="bottom-center" />
+              </TooltipProvider>
+            </MotionConfig>
+          </LazyMotion>
         </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>

@@ -2,6 +2,7 @@ import { catalogKey, type SaveRequest } from '@catalog/contract'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { saveCatalogItem } from '@/features/catalog/api'
+import { fetchAll } from '@/lib/fetchAll'
 import { requireSupabase } from '@/lib/supabase'
 import type { EpisodeProgress, LibraryEntrySummary, LibraryStatus } from '@/types/media'
 import { today, type EntryRow, type EntryWrite } from './entry'
@@ -113,12 +114,15 @@ export function useMyLibrary() {
     enabled: !!user,
     queryFn: async () => {
       if (!user) throw new Error('Not signed in')
-      const { data, error } = await requireSupabase()
-        .from('library_entries')
-        .select(ENTRY_SELECT)
-        .eq('user_id', user.id)
-        .order('updated_at', { ascending: false })
-      if (error) throw error
+      const data = await fetchAll((from, to) =>
+        requireSupabase()
+          .from('library_entries')
+          .select(ENTRY_SELECT)
+          .eq('user_id', user.id)
+          .order('updated_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      )
       return (data as unknown as Loaded[]).flatMap((row) => toEntry(row) ?? [])
     },
   })

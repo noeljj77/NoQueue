@@ -12,6 +12,7 @@ describe('routes', () => {
     ['/collections', 'Collections'],
     ['/friends', 'Friends'],
     ['/settings', 'Settings'],
+    ['/stats', 'Statistics'],
     ['/profile/sample.viewer', 'Sample Viewer'],
     ['/title/sample-frieren', "Frieren: Beyond Journey's End"],
   ])('renders %s inside the app shell', async (path, heading) => {

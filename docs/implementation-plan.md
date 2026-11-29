@@ -66,8 +66,8 @@ records every assumption made where the spec left a choice open.
 
 ### Milestone 7 — Statistics and polish
 
-- [ ] Stats and charts; estimates labelled; ratings stats only when enabled
-- [ ] Motion, accessibility and performance pass; remove dev fixtures from production paths
+- [x] Stats and charts; estimates labelled; ratings stats only when enabled
+- [x] Motion, accessibility and performance pass; remove dev fixtures from production paths
 
 ### Milestone 8 — QA, deployment, handoff
 

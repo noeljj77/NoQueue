@@ -1,3 +1,4 @@
+import { RedirectIfSignedIn } from '@/features/auth/RedirectIfSignedIn'
 import { Link } from 'react-router'
 import { Wordmark } from '@/components/brand/Wordmark'
 import { SignInButton } from '@/features/auth/SignInButton'
@@ -116,5 +117,14 @@ export function LandingPage() {
         </div>
       </footer>
     </div>
+  )
+}
+
+/** The landing page, skipped for people who are already signed in. */
+export function LandingRoute() {
+  return (
+    <RedirectIfSignedIn>
+      <LandingPage />
+    </RedirectIfSignedIn>
   )
 }

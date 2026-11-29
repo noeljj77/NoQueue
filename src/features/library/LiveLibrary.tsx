@@ -9,7 +9,7 @@ import { PosterCard } from '@/components/media/PosterCard'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { usePreferences } from '@/features/preferences/usePreferences'
 import { languageName } from '@/lib/format'
@@ -379,6 +379,7 @@ export function LiveLibrary() {
       <Tabs
         value={filters.tab}
         onValueChange={(value) => patch({ status: value === 'all' ? undefined : value })}
+        className="gap-8"
       >
         <div className="-mx-4 [scrollbar-width:none] overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <TabsList className="h-11 w-max">
@@ -390,51 +391,52 @@ export function LiveLibrary() {
             ))}
           </TabsList>
         </div>
+
+        {entries.length > 0 && (
+          <div>
+            <FilterBar
+              title="Library filters"
+              description="These narrow your own library."
+              fields={
+                <LibraryFields
+                  filters={filters}
+                  options={filterOptions(entries)}
+                  ratingsEnabled={preferences.ratingsEnabled}
+                  onChange={patch}
+                />
+              }
+              chips={chips}
+              onClear={clearFilters}
+              collapsed
+              leading={
+                <div role="search" aria-label="Your library" className="relative w-full sm:w-80">
+                  <label htmlFor="library-search" className="sr-only">
+                    Search your library
+                  </label>
+                  <Search
+                    aria-hidden
+                    className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2"
+                  />
+                  <input
+                    id="library-search"
+                    type="search"
+                    value={filters.query}
+                    onChange={(e) => patch({ q: e.target.value || undefined })}
+                    placeholder="Search your library"
+                    autoComplete="off"
+                    className="border-input bg-card placeholder:text-muted-foreground focus:border-ring focus:ring-ring/25 h-11 w-full rounded-xl border pr-3 pl-10 text-sm focus:ring-3 focus:outline-none"
+                  />
+                </div>
+              }
+            />
+          </div>
+        )}
+
+        <TabsContent value={filters.tab} aria-busy={library.isFetching}>
+          <h2 className="sr-only">Titles</h2>
+          {body}
+        </TabsContent>
       </Tabs>
-
-      {entries.length > 0 && (
-        <div>
-          <FilterBar
-            title="Library filters"
-            description="These narrow your own library."
-            fields={
-              <LibraryFields
-                filters={filters}
-                options={filterOptions(entries)}
-                ratingsEnabled={preferences.ratingsEnabled}
-                onChange={patch}
-              />
-            }
-            chips={chips}
-            onClear={clearFilters}
-            collapsed
-            leading={
-              <div role="search" className="relative w-full sm:w-80">
-                <label htmlFor="library-search" className="sr-only">
-                  Search your library
-                </label>
-                <Search
-                  aria-hidden
-                  className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2"
-                />
-                <input
-                  id="library-search"
-                  type="search"
-                  value={filters.query}
-                  onChange={(e) => patch({ q: e.target.value || undefined })}
-                  placeholder="Search your library"
-                  autoComplete="off"
-                  className="border-input bg-card placeholder:text-muted-foreground focus:border-ring focus:ring-ring/25 h-11 w-full rounded-xl border pr-3 pl-10 text-sm focus:ring-3 focus:outline-none"
-                />
-              </div>
-            }
-          />
-        </div>
-      )}
-
-      <section aria-label="Library titles" aria-busy={library.isFetching}>
-        {body}
-      </section>
     </div>
   )
 }

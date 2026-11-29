@@ -1,9 +1,10 @@
 import { Ban, Eye, Lock, Pencil, UserRoundX } from 'lucide-react'
-import { useMemo } from 'react'
+import { lazy, useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
+import { NotConnected } from '@/components/feedback/NotConnected'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -21,7 +22,11 @@ import {
   type ProfileCard,
   type ProfileStats,
 } from '@/features/social/queries'
-import { SampleProfile } from '@/features/social/SampleProfile'
+
+// The sample screen exists only in development builds.
+const SampleProfile = import.meta.env.DEV
+  ? lazy(async () => ({ default: (await import('@/dev/SampleProfile')).SampleProfile }))
+  : NotConnected
 
 export function ProfilePage() {
   const { configured } = useAuth()

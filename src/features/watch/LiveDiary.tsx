@@ -286,7 +286,7 @@ export function LiveDiary() {
         chips={chips}
         onClear={clear}
         leading={
-          <div role="search" className="relative w-full sm:w-80">
+          <div role="search" aria-label="Your diary" className="relative w-full sm:w-80">
             <label htmlFor="diary-search" className="sr-only">
               Search your diary by title
             </label>

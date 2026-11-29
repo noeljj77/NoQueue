@@ -10,6 +10,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { fetchAll } from '@/lib/fetchAll'
 import { requireSupabase } from '@/lib/supabase'
 import type { Database } from '@/types/database'
 
@@ -43,14 +44,29 @@ export function useEpisodeProgress(entryId: string | null) {
     queryKey: entryId ? watchKeys.progress(entryId) : ['watch', 'progress', 'none'],
     enabled: !!entryId,
     queryFn: async () => {
-      const { data, error } = await requireSupabase()
-        .from('episode_progress')
-        .select('season_number, episode_number, times_watched, last_watched_at')
-        .eq('library_entry_id', entryId as string)
-      if (error) throw error
+      const data = await fetchAll((from, to) =>
+        requireSupabase()
+          .from('episode_progress')
+          .select('season_number, episode_number, times_watched, last_watched_at')
+          .eq('library_entry_id', entryId as string)
+          .order('season_number')
+          .order('episode_number')
+          .range(from, to),
+      )
       return new Map(data.map((row) => [episodeKey(row.season_number, row.episode_number), row]))
     },
   })
+}
+
+/** Unique episodes watched of one entry, specials excluded. */
+export async function countEpisodesWatched(entryId: string): Promise<number> {
+  const { count, error } = await requireSupabase()
+    .from('episode_progress')
+    .select('id', { count: 'exact', head: true })
+    .eq('library_entry_id', entryId)
+    .gt('season_number', 0)
+  if (error) throw error
+  return count ?? 0
 }
 
 /** Every viewing of one entry, newest first (films show these as their watch list). */

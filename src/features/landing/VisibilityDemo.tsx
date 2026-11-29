@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Poster } from '@/components/media/Poster'
 import { TitlePair } from '@/components/media/TitlePair'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { sampleMedia } from '@/dev/fixtures'
+import { demoMedia } from './demoContent'
 import type { Visibility } from '@/types/media'
 
 const options: Record<Visibility, { label: string; icon: LucideIcon; who: string }> = {
@@ -20,7 +20,7 @@ const options: Record<Visibility, { label: string; icon: LucideIcon; who: string
 export function VisibilityDemo() {
   const [visibility, setVisibility] = useState<Visibility>('private')
   const current = options[visibility]
-  const media = sampleMedia.manjummel
+  const media = demoMedia.manjummel
 
   return (
     <div className="bg-card rounded-2xl border p-5 shadow-[0_24px_48px_-28px_oklch(0.05_0.02_50/0.8)] sm:p-6">

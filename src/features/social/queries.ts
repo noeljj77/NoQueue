@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { useAuth } from '@/features/auth/AuthProvider'
 import { MEDIA_LITE, mediaFromRow, type MediaLiteRow } from '@/features/library/media'
 import { titleRouteId } from '@/features/library/queries'
+import { fetchAll } from '@/lib/fetchAll'
 import { requireSupabase } from '@/lib/supabase'
 import type { Database } from '@/types/database'
 import type { Visibility } from '@/types/media'
@@ -130,11 +131,15 @@ export function useProfileContent(userId: string | null) {
       const db = requireSupabase()
       const id = userId as string
       const [entries, favorites, collections] = await Promise.all([
-        db
-          .from('library_entries')
-          .select(ENTRY_COLUMNS)
-          .eq('user_id', id)
-          .order('updated_at', { ascending: false }),
+        fetchAll((from, to) =>
+          db
+            .from('library_entries')
+            .select(ENTRY_COLUMNS)
+            .eq('user_id', id)
+            .order('updated_at', { ascending: false })
+            .order('id')
+            .range(from, to),
+        ),
         db
           .from('profile_favorites')
           .select('library_entry_id, position')
@@ -146,11 +151,10 @@ export function useProfileContent(userId: string | null) {
           .eq('user_id', id)
           .order('position'),
       ])
-      if (entries.error) throw entries.error
       if (favorites.error) throw favorites.error
       if (collections.error) throw collections.error
       return {
-        entries: (entries.data as unknown as EntryLoaded[]).flatMap((row) =>
+        entries: (entries as unknown as EntryLoaded[]).flatMap((row) =>
           row.media_items
             ? [
                 {

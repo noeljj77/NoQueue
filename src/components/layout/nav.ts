@@ -1,5 +1,6 @@
 import {
   BookMarked,
+  ChartColumn,
   Clapperboard,
   History,
   Home,
@@ -27,6 +28,7 @@ export const primaryNav: NavItem[] = [
 
 /** Secondary destinations: desktop rail foot and the mobile account menu. */
 export const secondaryNav: NavItem[] = [
+  { to: '/stats', label: 'Statistics', icon: ChartColumn },
   { to: '/friends', label: 'Friends', icon: Users },
   { to: '/settings', label: 'Settings', icon: Settings },
   { to: '/about', label: 'About & credits', icon: Clapperboard },

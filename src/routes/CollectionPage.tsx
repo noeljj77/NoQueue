@@ -166,6 +166,7 @@ export function CollectionPage() {
         </p>
       )}
 
+      {collection.items.length > 0 && <h2 className="sr-only">Titles</h2>}
       {collection.items.length === 0 ? (
         <EmptyState
           icon={BookMarked}

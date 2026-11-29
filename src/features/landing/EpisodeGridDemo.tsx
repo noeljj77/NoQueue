@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { TitlePair } from '@/components/media/TitlePair'
-import { sampleMedia } from '@/dev/fixtures'
+import { demoMedia } from './demoContent'
 import { cn } from '@/lib/utils'
 
 const TOTAL = 28
@@ -25,7 +25,7 @@ export function EpisodeGridDemo() {
   return (
     <div className="bg-card rounded-2xl border p-5 shadow-[0_24px_48px_-28px_oklch(0.05_0.02_50/0.8)] sm:p-6">
       <div className="flex items-start justify-between gap-4">
-        <TitlePair media={sampleMedia.frieren} size="md" as="p" />
+        <TitlePair media={demoMedia.frieren} size="md" as="p" />
         <span className="bg-secondary text-muted-foreground shrink-0 rounded-full px-2.5 py-1 text-xs">
           Season 1
         </span>
@@ -39,16 +39,17 @@ export function EpisodeGridDemo() {
               <button
                 type="button"
                 onClick={() => cycle(i)}
-                aria-label={`Episode ${i + 1}, ${state}`}
                 className={cn(
                   'relative grid aspect-square w-full place-items-center rounded-lg text-xs font-medium tabular-nums transition-colors duration-200',
                   t === 0 &&
                     'text-muted-foreground hover:text-foreground border border-dashed hover:border-solid',
                   t > 0 &&
-                    'border-primary/45 bg-primary/16 text-primary hover:bg-primary/24 border',
+                    'border-primary/45 bg-primary/16 dark:text-primary hover:bg-primary/24 border',
                 )}
               >
+                <span className="sr-only">Episode </span>
                 {i + 1}
+                <span className="sr-only">, {state}</span>
                 {t > 1 && (
                   <span
                     aria-hidden

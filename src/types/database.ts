@@ -638,6 +638,7 @@ export type Database = {
           username: string
         }[]
       }
+      get_my_stats: { Args: { for_year?: number; tz?: string }; Returns: Json }
       get_profile_activity: {
         Args: { max_results?: number; target: string }
         Returns: {

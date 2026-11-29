@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CollectionCard } from '@/features/collections/CollectionCover'
-import { formatDate } from '@/lib/format'
+import { formatDay } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { MediaSummary } from '@/types/media'
 import type { ActivityItem, ProfileContent, ProfileEntry } from './audience'
@@ -465,7 +465,7 @@ function ActivityList({ items }: { items: ActivityItem[] }) {
               dateTime={item.watchedAt}
               className="text-muted-foreground shrink-0 text-xs tabular-nums"
             >
-              {formatDate(item.watchedAt)}
+              {formatDay(item.watchedAt)}
             </time>
           </li>
         ))}

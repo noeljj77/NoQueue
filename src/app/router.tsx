@@ -1,57 +1,66 @@
-import { createBrowserRouter, type RouteObject } from 'react-router'
-import { AppShell } from '@/components/layout/AppShell'
-import { RequireAuth } from '@/features/auth/RequireAuth'
-import { RedirectIfSignedIn } from '@/features/auth/RedirectIfSignedIn'
-import { AboutPage } from '@/routes/AboutPage'
-import { AuthCallbackPage } from '@/routes/AuthCallbackPage'
-import { DashboardPage } from '@/routes/DashboardPage'
-import { LandingPage } from '@/routes/LandingPage'
-import { LibraryPage } from '@/routes/LibraryPage'
-import { NotFoundPage } from '@/routes/NotFoundPage'
-import { ProfilePage } from '@/routes/ProfilePage'
-import { SearchPage } from '@/routes/SearchPage'
-import { HistoryPage } from '@/routes/HistoryPage'
-import { CollectionPage } from '@/routes/CollectionPage'
-import { CollectionsPage } from '@/routes/CollectionsPage'
-import { FriendsPage } from '@/routes/FriendsPage'
-import { ProfileEditorPage } from '@/routes/ProfileEditorPage'
-import { SettingsPage } from '@/routes/SettingsPage'
-import { TitlePage } from '@/routes/TitlePage'
+import type { ComponentType } from 'react'
+import { createBrowserRouter, Outlet, type RouteObject } from 'react-router'
+import { FullScreenLoader, RequireAuth } from '@/features/auth/RequireAuth'
+import { RouteError } from '@/routes/RouteError'
+
+/** Loads a page's code when it is first visited; the current page stays up meanwhile. */
+function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
+  return async () => ({ Component: (await load())[name] })
+}
 
 /** Every route from the build spec (§5). App routes sit behind <RequireAuth>. */
 export const routeObjects: RouteObject[] = [
   {
-    path: '/',
-    element: (
-      <RedirectIfSignedIn>
-        <LandingPage />
-      </RedirectIfSignedIn>
-    ),
-  },
-  { path: '/auth/callback', element: <AuthCallbackPage /> },
-  { path: '/about', element: <AboutPage /> },
-  {
-    element: <RequireAuth />,
+    element: <Outlet />,
+    errorElement: <RouteError />,
+    HydrateFallback: FullScreenLoader,
     children: [
+      { path: '/', lazy: page(() => import('@/routes/LandingPage'), 'LandingRoute') },
       {
-        element: <AppShell />,
+        path: '/auth/callback',
+        lazy: page(() => import('@/routes/AuthCallbackPage'), 'AuthCallbackPage'),
+      },
+      { path: '/about', lazy: page(() => import('@/routes/AboutPage'), 'AboutPage') },
+      {
+        element: <RequireAuth />,
         children: [
-          { path: '/app', element: <DashboardPage /> },
-          { path: '/search', element: <SearchPage /> },
-          { path: '/title/:id', element: <TitlePage /> },
-          { path: '/library', element: <LibraryPage /> },
-          { path: '/history', element: <HistoryPage /> },
-          { path: '/collections', element: <CollectionsPage /> },
-          { path: '/collections/:id', element: <CollectionPage /> },
-          { path: '/friends', element: <FriendsPage /> },
-          { path: '/profile/:username', element: <ProfilePage /> },
-          { path: '/settings', element: <SettingsPage /> },
-          { path: '/settings/profile', element: <ProfileEditorPage /> },
+          {
+            lazy: page(() => import('@/components/layout/AppShell'), 'AppShell'),
+            children: [
+              { path: '/app', lazy: page(() => import('@/routes/DashboardPage'), 'DashboardPage') },
+              { path: '/search', lazy: page(() => import('@/routes/SearchPage'), 'SearchPage') },
+              { path: '/title/:id', lazy: page(() => import('@/routes/TitlePage'), 'TitlePage') },
+              { path: '/library', lazy: page(() => import('@/routes/LibraryPage'), 'LibraryPage') },
+              { path: '/history', lazy: page(() => import('@/routes/HistoryPage'), 'HistoryPage') },
+              { path: '/stats', lazy: page(() => import('@/routes/StatsPage'), 'StatsPage') },
+              {
+                path: '/collections',
+                lazy: page(() => import('@/routes/CollectionsPage'), 'CollectionsPage'),
+              },
+              {
+                path: '/collections/:id',
+                lazy: page(() => import('@/routes/CollectionPage'), 'CollectionPage'),
+              },
+              { path: '/friends', lazy: page(() => import('@/routes/FriendsPage'), 'FriendsPage') },
+              {
+                path: '/profile/:username',
+                lazy: page(() => import('@/routes/ProfilePage'), 'ProfilePage'),
+              },
+              {
+                path: '/settings',
+                lazy: page(() => import('@/routes/SettingsPage'), 'SettingsPage'),
+              },
+              {
+                path: '/settings/profile',
+                lazy: page(() => import('@/routes/ProfileEditorPage'), 'ProfileEditorPage'),
+              },
+            ],
+          },
         ],
       },
+      { path: '*', lazy: page(() => import('@/routes/NotFoundPage'), 'NotFoundPage') },
     ],
   },
-  { path: '*', element: <NotFoundPage /> },
 ]
 
 export const router = createBrowserRouter(routeObjects)

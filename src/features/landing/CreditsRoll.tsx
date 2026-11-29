@@ -1,6 +1,6 @@
 import { Pause, Play } from 'lucide-react'
 import { useState } from 'react'
-import { sampleLibrary } from '@/dev/fixtures'
+import { demoDiary } from './demoContent'
 import { episodePosition } from '@/lib/format'
 import { statusMeta } from '@/lib/status'
 import { cn } from '@/lib/utils'
@@ -15,7 +15,7 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'sh
  */
 export function CreditsRoll() {
   const [paused, setPaused] = useState(false)
-  const entries = sampleLibrary
+  const entries = demoDiary
 
   return (
     <div className="relative">

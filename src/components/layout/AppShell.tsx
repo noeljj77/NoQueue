@@ -1,12 +1,13 @@
 import { LogOut, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
-import { motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import * as m from 'motion/react-m'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Wordmark } from '@/components/brand/Wordmark'
 import { GlobalSearchField } from '@/components/layout/GlobalSearchField'
 import { primaryNav, secondaryNav, type NavItem } from '@/components/layout/nav'
 import { UserAvatar, UserMenu, useSignOut } from '@/components/layout/UserMenu'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useIdentity } from '@/features/account/useIdentity'
 import { ThemeSync } from '@/features/preferences/ThemeSync'
@@ -65,7 +66,7 @@ export function AppShell() {
           </div>
         )}
 
-        <motion.main
+        <m.main
           id="main"
           key={location.pathname}
           initial={{ opacity: 0.35, y: 6 }}
@@ -73,8 +74,10 @@ export function AppShell() {
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-16"
         >
-          <Outlet />
-        </motion.main>
+          <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
+            <Outlet />
+          </Suspense>
+        </m.main>
       </div>
 
       <MobileNav />
@@ -220,7 +223,9 @@ function MobileNav() {
               className={({ isActive }) =>
                 cn(
                   'flex h-16 flex-col items-center justify-center gap-1 text-xs transition-colors',
-                  isActive ? 'lamp text-primary font-medium' : 'text-muted-foreground',
+                  isActive
+                    ? 'lamp text-foreground dark:text-primary font-medium'
+                    : 'text-muted-foreground',
                 )
               }
             >

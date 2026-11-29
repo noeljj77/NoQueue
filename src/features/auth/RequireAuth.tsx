@@ -4,14 +4,14 @@ import { useAuth } from '@/features/auth/AuthProvider'
 
 /**
  * Guards the signed-in app. With Supabase configured, visitors without a
- * session go to the landing page. Without configuration the app stays in
- * sample-preview mode so screens remain reviewable during development.
+ * session go to the landing page. In development without configuration the
+ * app stays in sample-preview mode; a production build never does.
  */
 export function RequireAuth() {
   const { configured, ready, session } = useAuth()
   const location = useLocation()
 
-  if (!configured) return <Outlet />
+  if (!configured) return import.meta.env.DEV ? <Outlet /> : <Navigate to="/" replace />
   if (!ready) return <FullScreenLoader />
   if (!session) return <Navigate to="/" replace state={{ from: location.pathname }} />
   return <Outlet />

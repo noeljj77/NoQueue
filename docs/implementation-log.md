@@ -256,3 +256,35 @@ Node 22.14, TypeScript pinned to 6.0 for typescript-eslint).
 when the owner has ratings turned off. The UI never shows them to others.
 
 **Owner action**: run `npx supabase db push --remote` for the cover fix.
+
+## Milestone 7 — Statistics and polish
+
+**Built**
+
+- `get_my_stats` (`20261129140000_statistics.sql`): caller's rights, own rows only, months and years
+  in the viewer's time zone, missing runtimes counted so the estimate can say so.
+- `/stats`: time watched, completion totals, unique episodes versus viewings, rewatches, monthly
+  activity chart (year picker, hover/focus details, table), genres, languages, years, top rated
+  (hidden when ratings are off). Chart colours replaced by pairs that pass the palette validator.
+- Dashboard on real data: at a glance, continue watching with a "Next episode" button that follows
+  the catalogue's season list and never guesses, recent diary, recently added, popular now, manual add.
+- Sample data only exists in development builds; the landing page keeps its own labelled demo.
+- Every page is its own chunk; React and Supabase are split out; smaller animation build; error page
+  for chunks that fail to load.
+- Reads that could pass the API's 1000-row limit (library, episode progress, profiles) are paged.
+
+**Fixed along the way**
+
+- Profile activity never showed its dates, and episode dates used the UTC day instead of the local one.
+- Light-mode contrast, heading order, search landmarks, library tab panels, About landmark.
+
+**Verified**
+
+- `npx supabase test db`: 114/114 (19 new). 80 unit tests, typecheck, lint, format, build.
+- Production build served locally: every route loads; no sample strings, with or without Supabase
+  settings; signed-out landing page sends 284 KB of code (the single bundle was 1.13 MB unzipped).
+- axe-core (WCAG 2 A/AA and best practice): no findings on 13 signed-in pages and the landing page,
+  dark and light, desktop width, with test data. Dialogs and menus were not scanned.
+- Phone width (375 px) emulated: dashboard and statistics, no sideways scrolling. No real phone yet.
+
+**Owner action**: `npx supabase db push --remote` (cover fix and statistics).

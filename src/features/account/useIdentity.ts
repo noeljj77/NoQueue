@@ -1,6 +1,5 @@
 import { useMyProfile } from '@/features/account/queries'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { sampleProfile } from '@/dev/fixtures'
 
 export interface Identity {
   displayName: string
@@ -16,9 +15,10 @@ export function useIdentity(): Identity | null {
   const profile = useMyProfile()
 
   if (!configured) {
+    if (!import.meta.env.DEV) return null
     return {
-      displayName: sampleProfile.displayName,
-      username: sampleProfile.username,
+      displayName: 'Sample Viewer',
+      username: 'sample.viewer',
       avatarUrl: null,
       isSample: true,
     }

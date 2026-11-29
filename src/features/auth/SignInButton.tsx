@@ -83,7 +83,8 @@ export function SignInButton({
             <DialogDescription>
               {blocker === 'google-disabled'
                 ? 'The Supabase project is running, but its Google provider still needs a Google OAuth client (see docs/setup.md).'
-                : 'Google sign-in needs the Supabase project and Google OAuth client set up first (see docs/setup.md). Until then you can look around with sample data.'}
+                : 'Google sign-in needs the Supabase project and Google OAuth client set up first (see docs/setup.md).' +
+                  (import.meta.env.DEV ? ' Until then you can look around with sample data.' : '')}
             </DialogDescription>
           </DialogHeader>
           {blocker === 'google-disabled' && isLocalSupabase && (
@@ -93,7 +94,7 @@ export function SignInButton({
             <Button variant="ghost" onClick={() => setBlocker(null)}>
               Close
             </Button>
-            {blocker === 'not-configured' && (
+            {import.meta.env.DEV && blocker === 'not-configured' && (
               <Button asChild>
                 <Link to="/app">Preview with sample data</Link>
               </Button>

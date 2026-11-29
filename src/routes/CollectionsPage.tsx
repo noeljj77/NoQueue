@@ -100,35 +100,38 @@ function LiveCollections() {
           can be in as many collections as you like.
         </EmptyState>
       ) : (
-        <ul className="grid grid-cols-1 gap-x-6 gap-y-8 min-[420px]:grid-cols-2 lg:grid-cols-3">
-          {collections.data.map((c, index) => (
-            <li key={c.id} className="relative">
-              <CollectionCard collection={c} showVisibility />
-              {arranging && (
-                <div className="bg-background/85 absolute top-2 right-2 z-10 flex rounded-lg border backdrop-blur-sm">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={index === 0 || reorder.isPending}
-                    onClick={() => move(index, -1)}
-                    aria-label={`Move ${c.name} earlier`}
-                  >
-                    <ArrowUp aria-hidden className="min-[420px]:-rotate-90" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={index === collections.data.length - 1 || reorder.isPending}
-                    onClick={() => move(index, 1)}
-                    aria-label={`Move ${c.name} later`}
-                  >
-                    <ArrowDown aria-hidden className="min-[420px]:-rotate-90" />
-                  </Button>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+        <>
+          <h2 className="sr-only">Your collections</h2>
+          <ul className="grid grid-cols-1 gap-x-6 gap-y-8 min-[420px]:grid-cols-2 lg:grid-cols-3">
+            {collections.data.map((c, index) => (
+              <li key={c.id} className="relative">
+                <CollectionCard collection={c} showVisibility />
+                {arranging && (
+                  <div className="bg-background/85 absolute top-2 right-2 z-10 flex rounded-lg border backdrop-blur-sm">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={index === 0 || reorder.isPending}
+                      onClick={() => move(index, -1)}
+                      aria-label={`Move ${c.name} earlier`}
+                    >
+                      <ArrowUp aria-hidden className="min-[420px]:-rotate-90" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={index === collections.data.length - 1 || reorder.isPending}
+                      onClick={() => move(index, 1)}
+                      aria-label={`Move ${c.name} later`}
+                    >
+                      <ArrowDown aria-hidden className="min-[420px]:-rotate-90" />
+                    </Button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {creating && (

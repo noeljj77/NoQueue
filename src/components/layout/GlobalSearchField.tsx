@@ -33,7 +33,12 @@ export function GlobalSearchField({ className }: { className?: string }) {
   }
 
   return (
-    <form role="search" onSubmit={onSubmit} className={cn('relative', className)}>
+    <form
+      role="search"
+      aria-label="Catalogue"
+      onSubmit={onSubmit}
+      className={cn('relative', className)}
+    >
       <label htmlFor="global-search" className="sr-only">
         Search films, series and anime
       </label>
