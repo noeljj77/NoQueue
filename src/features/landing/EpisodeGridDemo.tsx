@@ -39,6 +39,8 @@ export function EpisodeGridDemo() {
               <button
                 type="button"
                 onClick={() => cycle(i)}
+                // Starts with what is printed on the button, so voice control can target it.
+                aria-label={`Episode ${i + 1}${t > 1 ? `×${t}` : ''}, ${state}`}
                 className={cn(
                   'relative grid aspect-square w-full place-items-center rounded-lg text-xs font-medium tabular-nums transition-colors duration-200',
                   t === 0 &&
@@ -47,9 +49,7 @@ export function EpisodeGridDemo() {
                     'border-primary/45 bg-primary/16 dark:text-primary hover:bg-primary/24 border',
                 )}
               >
-                <span className="sr-only">Episode </span>
                 {i + 1}
-                <span className="sr-only">, {state}</span>
                 {t > 1 && (
                   <span
                     aria-hidden

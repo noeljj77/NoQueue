@@ -14,8 +14,11 @@ export default defineConfig({
         // Libraries change rarely: kept apart, browsers keep them across deploys.
         codeSplitting: {
           groups: [
-            { name: 'react', test: /node_modules[\/](react|react-dom|react-router|scheduler)[\/]/ },
-            { name: 'supabase', test: /node_modules[\/]@supabase[\/]/ },
+            {
+              name: 'react',
+              test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
+            },
+            { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ },
           ],
         },
       },
