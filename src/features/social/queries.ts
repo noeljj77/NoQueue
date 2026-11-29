@@ -73,8 +73,8 @@ interface EntryLoaded {
   media_items: MediaLiteRow | null
 }
 
-export const COLLECTION_COLUMNS = `id, user_id, name, description, emoji, visibility, position, cover_media_item_id,
-  collection_items ( media_item_id, position, media_items ( ${MEDIA_LITE} ) )`
+export const COLLECTION_COLUMNS = `id, user_id, name, description, emoji, visibility, position,
+  collection_items ( media_item_id, position, is_cover, media_items ( ${MEDIA_LITE} ) )`
 
 export interface CollectionLoaded {
   id: string
@@ -84,8 +84,12 @@ export interface CollectionLoaded {
   emoji: string | null
   visibility: Visibility
   position: number
-  cover_media_item_id: string | null
-  collection_items: { media_item_id: string; position: number; media_items: MediaLiteRow | null }[]
+  collection_items: {
+    media_item_id: string
+    position: number
+    is_cover: boolean
+    media_items: MediaLiteRow | null
+  }[]
 }
 
 export function toCollection(row: CollectionLoaded): ProfileCollection {
@@ -96,7 +100,7 @@ export function toCollection(row: CollectionLoaded): ProfileCollection {
     emoji: row.emoji,
     visibility: row.visibility,
     position: row.position,
-    coverMediaItemId: row.cover_media_item_id,
+    coverMediaItemId: row.collection_items.find((i) => i.is_cover)?.media_item_id ?? null,
     items: row.collection_items
       .flatMap((i) =>
         i.media_items

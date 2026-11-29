@@ -54,12 +54,12 @@ export function CollectionDialog({
     save.mutate(
       {
         id: collection?.id ?? null,
+        ...(collection && { cover: cover || null }),
         fields: {
           name: trimmed,
           description: description.trim() || null,
           emoji: emoji || null,
           visibility,
-          ...(collection && { cover_media_item_id: cover || null }),
         },
       },
       {

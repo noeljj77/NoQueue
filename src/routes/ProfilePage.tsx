@@ -99,7 +99,6 @@ function OtherProfile({ card }: { card: ProfileCard }) {
 
 /** A private profile the viewer doesn't follow: the card and a request button. */
 function PrivateProfile({ card, preview = false }: { card: ProfileCard; preview?: boolean }) {
-  // In the owner's preview a switcher sits above, so the header can't bleed to the top.
   return (
     <div className="space-y-10">
       <ProfileHero

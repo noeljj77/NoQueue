@@ -3,7 +3,7 @@
 -- Dee (D) owns everything under test; Eli (E) is a follower; Fay (F) a stranger.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(41);
+select plan(46);
 
 create function pg_temp.as_user(uid text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
@@ -126,6 +126,11 @@ select public.reorder_collection_items('c6000000-0000-0000-0000-000000000001',
 select is((select media_item_id::text from public.collection_items where collection_id = 'c6000000-0000-0000-0000-000000000001' and position = 1),
   'a6000000-0000-0000-0000-000000000004', 'the owner reorders collection items');
 
+select lives_ok($$select public.set_collection_cover('c6000000-0000-0000-0000-000000000001', 'a6000000-0000-0000-0000-000000000002')$$, 'the owner picks a cover');
+select lives_ok($$select public.set_collection_cover('c6000000-0000-0000-0000-000000000001', 'a6000000-0000-0000-0000-000000000001')$$, 'the owner changes the cover to a private title');
+select is((select array_agg(media_item_id)::text from public.collection_items where is_cover),
+  '{a6000000-0000-0000-0000-000000000001}', 'a collection has exactly one cover');
+
 update public.profiles set show_stats = true, show_activity = true where id = 'd0000000-0000-0000-0000-000000000000';
 select is((select count(*)::int from public.get_profile_activity('d0000000-0000-0000-0000-000000000000')), 3, 'the owner sees all their activity');
 select is((public.get_profile_stats('d0000000-0000-0000-0000-000000000000') ->> 'hours')::int, 4, 'stats estimate hours from runtimes');
@@ -146,6 +151,17 @@ select is(
   (select array_agg(media_item_id order by media_item_id)::text from public.collection_items where collection_id = 'c6000000-0000-0000-0000-000000000001'),
   '{a6000000-0000-0000-0000-000000000002,a6000000-0000-0000-0000-000000000004}',
   'a public collection never shows a title the owner keeps private');
+-- Every column of everything readable, not just the ones the UI asks for.
+select is(
+  (select count(*)::int from (
+     select to_jsonb(c)::text as row from public.custom_collections c where c.user_id = 'd0000000-0000-0000-0000-000000000000'
+     union all select to_jsonb(i)::text from public.collection_items i
+     union all select to_jsonb(f)::text from public.profile_favorites f
+     union all select to_jsonb(l)::text from public.library_entries l
+   ) x where x.row like '%a6000000-0000-0000-0000-000000000001%' or x.row like '%b6000000-0000-0000-0000-000000000001%'),
+  0, 'no column anywhere reveals a private title, cover included');
+select public.set_collection_cover('c6000000-0000-0000-0000-000000000001', 'a6000000-0000-0000-0000-000000000002');
+select is((select count(*)::int from public.collection_items where is_cover), 0, 'nobody can set someone else''s cover');
 select is(
   (select array_agg(title order by title)::text from public.get_profile_activity('d0000000-0000-0000-0000-000000000000')),
   '{"Friends Show","Shared Film"}', 'activity leaves out private entries');

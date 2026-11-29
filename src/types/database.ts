@@ -52,6 +52,7 @@ export type Database = {
         Row: {
           added_at: string
           collection_id: string
+          is_cover: boolean
           media_item_id: string
           position: number
         }
@@ -59,12 +60,14 @@ export type Database = {
         Insert: {
           added_at?: string
           collection_id: string
+          is_cover?: boolean
           media_item_id: string
           position?: number
         }
         Update: {
           added_at?: string
           collection_id?: string
+          is_cover?: boolean
           media_item_id?: string
           position?: number
         }
@@ -87,7 +90,6 @@ export type Database = {
       }
       custom_collections: {
         Row: {
-          cover_media_item_id: string | null
           created_at: string
           description: string | null
           emoji: string | null
@@ -100,7 +102,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          cover_media_item_id?: string | null
           created_at?: string
           description?: string | null
           emoji?: string | null
@@ -112,7 +113,6 @@ export type Database = {
           visibility?: Database['public']['Enums']['visibility']
         }
         Update: {
-          cover_media_item_id?: string | null
           created_at?: string
           description?: string | null
           emoji?: string | null
@@ -123,15 +123,7 @@ export type Database = {
           user_id?: string
           visibility?: Database['public']['Enums']['visibility']
         }
-        Relationships: [
-          {
-            foreignKeyName: 'custom_collections_cover_media_item_id_fkey'
-            columns: ['cover_media_item_id']
-            isOneToOne: false
-            referencedRelation: 'media_items'
-            referencedColumns: ['id']
-          },
-        ]
+        Relationships: []
       }
       episode_progress: {
         Row: {
@@ -717,6 +709,10 @@ export type Database = {
         Returns: undefined
       }
       reorder_collections: { Args: { collection_ids: string[] }; Returns: undefined }
+      set_collection_cover: {
+        Args: { media_id?: string; target_collection: string }
+        Returns: undefined
+      }
       set_profile_favorites: { Args: { entry_ids: string[] }; Returns: undefined }
     }
     Enums: {

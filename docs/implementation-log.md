@@ -240,4 +240,19 @@ Node 22.14, TypeScript pinned to 6.0 for typescript-eslint).
   add/reorder, collection with a private title hidden from others, follow request → accept →
   follower sees exactly the follower preview, block removes follows and hides everything, unblock.
 
-**Owner action**: run `npx supabase db push --remote` for this migration.
+**Corrected the next day, before pushing**
+
+- Private-title leak: a collection's chosen cover sat on `custom_collections`, readable by anyone who
+  could see the collection, even when the owner tracked that title privately. The choice moved to
+  `collection_items.is_cover` (`20261129120000_collection_cover.sql`), which the existing policy
+  covers. Reproduced first, then tested by scanning every readable column: 95/95 checks.
+- Cached data is now dropped when the account changes in another tab, not only on the sign-out button.
+- Switches in the profile editor no longer discard unsaved name or bio text.
+- The first pass had not exercised these; now checked in the browser: photo picker, rejected file
+  type, library backdrop, taken and reserved usernames, poster wall, cover choice, collection delete,
+  report, cancel request, decline request.
+
+**Known limit**: anyone allowed to see an entry can read its rating and review through the API, even
+when the owner has ratings turned off. The UI never shows them to others.
+
+**Owner action**: run `npx supabase db push --remote` for the cover fix.

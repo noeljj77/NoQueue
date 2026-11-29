@@ -71,19 +71,34 @@ export interface CollectionFields {
   description: string | null
   emoji: string | null
   visibility: Visibility
-  cover_media_item_id?: string | null
 }
 
 export function useSaveCollection() {
   const { user } = useAuth()
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async ({ id, fields }: { id: string | null; fields: CollectionFields }) => {
+    mutationFn: async ({
+      id,
+      fields,
+      cover,
+    }: {
+      id: string | null
+      fields: CollectionFields
+      /** A title in the collection, null for the collage; omit to leave it alone. */
+      cover?: string | null
+    }) => {
       if (!user) throw new Error('Sign in first')
       const db = requireSupabase()
       if (id) {
         const { error } = await db.from('custom_collections').update(fields).eq('id', id)
         if (error) throw error
+        if (cover !== undefined) {
+          const { error: coverError } = await db.rpc('set_collection_cover', {
+            target_collection: id,
+            ...(cover && { media_id: cover }),
+          })
+          if (coverError) throw coverError
+        }
         return id
       }
       const { data, error } = await db

@@ -83,7 +83,7 @@ export function ProfileEditor() {
           </Link>
         </Button>
       </header>
-      <IdentityForm key={row.updated_at} row={row} />
+      <IdentityForm row={row} />
       <ImagesSection row={row} />
       <AccentSection row={row} />
       <LayoutSection row={row} />

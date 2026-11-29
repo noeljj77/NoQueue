@@ -27,6 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!supabase) return
     let active = true
+    let currentUser: string | null = null
     supabase.auth
       .getSession()
       .then(({ data }) => {
@@ -36,6 +37,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (active) setReady(true)
       })
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      const nextUser = next?.user.id ?? null
+      // Covers sign-outs and account switches made in another tab too: nothing
+      // cached for one person may be shown to the next.
+      if (currentUser && nextUser !== currentUser) {
+        if (nextUser) void queryClient.resetQueries()
+        else queryClient.clear()
+      }
+      currentUser = nextUser
       setSession(next)
       setReady(true)
     })
@@ -43,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false
       data.subscription.unsubscribe()
     }
-  }, [])
+  }, [queryClient])
 
   const value = useMemo<AuthContextValue>(
     () => ({
