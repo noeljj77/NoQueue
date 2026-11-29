@@ -57,6 +57,8 @@ export function useMyStats(year?: number) {
     queryKey: ['library', 'stats', user?.id ?? 'anon', tz, year ?? 'now'],
     enabled: !!user,
     placeholderData: keepPreviousData,
+    // Opening a show can fill in its length, so look again on every visit.
+    staleTime: 0,
     queryFn: async () => {
       const { data, error } = await requireSupabase().rpc('get_my_stats', {
         tz,

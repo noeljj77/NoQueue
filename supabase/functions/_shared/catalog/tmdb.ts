@@ -95,6 +95,8 @@ const rawMovieDetails = rawMovie.extend({ ...detailsBase, runtime: num })
 const rawTvDetails = rawTv.extend({
   ...detailsBase,
   episode_run_time: z.array(z.number()).nullish(),
+  /** Appended to the request for its episode lengths; absent when there's no season 1. */
+  'season/1': z.object({ episodes: z.array(z.object({ runtime: num })).nullish() }).nullish(),
   number_of_seasons: num,
   number_of_episodes: num,
   created_by: z.array(z.object({ name: z.string() })).nullish(),
@@ -279,19 +281,38 @@ export function mapTmdbMovieDetails(
   }
 }
 
+/**
+ * A typical episode's length in minutes. TMDB leaves its own figure empty for
+ * most shows, so it comes from season 1: the middle value, because one long
+ * finale (or the latest episode) would speak for a whole show.
+ */
+export function episodeLength(raw: {
+  episode_run_time?: number[] | null
+  'season/1'?: { episodes?: { runtime?: number | null }[] | null } | null
+}): number | null {
+  const stated = raw.episode_run_time?.[0]
+  if (stated && stated > 0) return Math.round(stated)
+  const lengths = (raw['season/1']?.episodes ?? [])
+    .flatMap((e) => (e.runtime && e.runtime > 0 ? [e.runtime] : []))
+    .sort((a, b) => a - b)
+  const middle = lengths.length / 2
+  const low = lengths[Math.ceil(middle) - 1]
+  const high = lengths[Math.floor(middle)]
+  return low === undefined || high === undefined ? null : Math.round((low + high) / 2)
+}
+
 export function mapTmdbTvDetails(
   raw: z.infer<typeof rawTvDetails>,
   ctx: TmdbMappingContext,
 ): CatalogDetails {
   const genreIds = (raw.genres ?? []).map((g) => g.id)
   const item = mapTmdbTv({ ...raw, genre_ids: genreIds }, ctx)
-  const runtime = raw.episode_run_time?.[0]
   return {
     ...item,
     genres: (raw.genres ?? []).map((g) => g.name),
     originCountries: countries(raw),
     episodeCount: raw.number_of_episodes ?? null,
-    runtimeMinutes: runtime ? Math.round(runtime) : null,
+    runtimeMinutes: episodeLength(raw),
     seasonCount: raw.number_of_seasons ?? null,
     status: cleanText(raw.status),
     tagline: cleanText(raw.tagline),
@@ -442,7 +463,15 @@ export function createTmdbAdapter({ token, cached = noCache, http }: TmdbOptions
           ctx,
         )
       if (type === 'tv')
-        return mapTmdbTvDetails(await load(`/tv/${id}`, params, rawTvDetails, 'details'), ctx)
+        return mapTmdbTvDetails(
+          await load(
+            `/tv/${id}`,
+            { append_to_response: 'credits,season/1' },
+            rawTvDetails,
+            'details',
+          ),
+          ctx,
+        )
       throw new ProviderError('tmdb', 'not_found', 'Title not found')
     },
 

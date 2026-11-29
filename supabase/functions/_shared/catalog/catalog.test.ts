@@ -4,7 +4,13 @@ import { catalogKey, parseCatalogKey, type CatalogItem } from './contract.ts'
 import { fetchJson, parseRetryAfter, ProviderError } from './http.ts'
 import { applyLocalFilters, mergeResults, normalizeTitle, runCatalogQuery } from './search.ts'
 import { mapTenraiAnime, parseDuration, tenraiKind } from './tenrai.ts'
-import { mapTmdbResult, pickSize, type TmdbMappingContext } from './tmdb.ts'
+import {
+  createTmdbAdapter,
+  episodeLength,
+  mapTmdbResult,
+  pickSize,
+  type TmdbMappingContext,
+} from './tmdb.ts'
 
 const ctx: TmdbMappingContext = {
   images: {
@@ -162,6 +168,56 @@ describe('TMDB mapping', () => {
     )
     expect(anime).toMatchObject({ kind: 'series', category: 'anime', releaseYear: null })
     expect(mapTmdbResult({ media_type: 'person', id: 1, name: 'Someone' }, 'movie', ctx)).toBeNull()
+  })
+
+  it('takes an episode’s length from season 1 when TMDB gives no figure', () => {
+    const season = (...runtimes: (number | null)[]) => ({
+      episodes: runtimes.map((runtime) => ({ runtime })),
+    })
+    // Most shows: no figure, and a finale too long to stand for the rest.
+    expect(episodeLength({ episode_run_time: [], 'season/1': season(50, 47, 129) })).toBe(50)
+    expect(episodeLength({ 'season/1': season(30, 31) })).toBe(31)
+    // TMDB's own figure wins; unknown and zero lengths don't count.
+    expect(episodeLength({ episode_run_time: [24], 'season/1': season(25) })).toBe(24)
+    expect(episodeLength({ episode_run_time: [0], 'season/1': season(null, 0, 42) })).toBe(42)
+    expect(episodeLength({ episode_run_time: [], 'season/1': season(null) })).toBeNull()
+    expect(episodeLength({})).toBeNull()
+  })
+
+  it('asks for season 1 in the same request as the details', async () => {
+    const asked: string[] = []
+    const adapter = createTmdbAdapter({
+      token: 't',
+      http: {
+        fetchImpl: ((url: URL | string) => {
+          asked.push(String(url))
+          return Promise.resolve(
+            response(
+              200,
+              String(url).includes('/configuration')
+                ? { images: ctx.images }
+                : String(url).includes('/genre/')
+                  ? { genres: [] }
+                  : {
+                      id: 1,
+                      name: 'Show',
+                      episode_run_time: [],
+                      'season/1': {
+                        season_number: 1,
+                        episodes: [{ episode_number: 1, runtime: 50 }],
+                      },
+                    },
+            ),
+          )
+        }) as typeof fetch,
+      },
+    })
+    expect((await adapter.details('tv', '1')).runtimeMinutes).toBe(50)
+    const details = asked.filter((u) => u.includes('/tv/1'))
+    expect(details).toHaveLength(1)
+    expect(new URL(details[0] as string).searchParams.get('append_to_response')).toBe(
+      'credits,season/1',
+    )
   })
 
   it('picks the nearest configured image size', () => {

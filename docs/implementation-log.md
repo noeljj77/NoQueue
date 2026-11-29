@@ -346,3 +346,13 @@ Safari and Firefox, a screen reader by ear.
 
 **Verified**: 159/159 database checks (21 new), 89 unit tests, 20/20 end to end, including a show of
 more than 1,000 episodes. **Owner action**: `npx supabase db push --remote` (`watched_so_far`).
+
+## After release: hours watched for series
+
+- TMDB leaves `episode_run_time` empty for most shows (11 of 13 sampled), so their episodes counted as
+  0 minutes. The length now falls back to the middle value of season 1's episodes, read in the same
+  request. The latest episode's length was rejected: finales run long.
+- Shows saved without a length get it the next time anyone opens them; a known length is never changed.
+
+**Verified**: 91 unit tests, 159 database checks, 21/21 end to end. **Owner action**:
+`npx supabase functions deploy --remote`, then open each show once.
