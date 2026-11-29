@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '@/lib/zod'
 
 const settingsSchema = z.object({
   external: z.record(z.string(), z.boolean()).optional(),

@@ -1,0 +1,485 @@
+/** The spec's acceptance criteria (§22), through the screen. Numbers refer to it. */
+import AxeSource from 'axe-core'
+import type { Page } from '@playwright/test'
+import { expect, removeTitles, seedTitle, serviceDb, test, type Person } from './fixtures.ts'
+
+const seeded: string[] = []
+async function title(fields: Parameters<typeof seedTitle>[0]) {
+  const id = await seedTitle(fields)
+  seeded.push(id)
+  return id
+}
+test.afterEach(async () => {
+  // Runs before the people are deleted, so clear what points at the titles first.
+  const ids = seeded.splice(0)
+  if (ids.length === 0) return
+  await serviceDb().from('collection_items').delete().in('media_item_id', ids)
+  await serviceDb().from('library_entries').delete().in('media_item_id', ids)
+  await removeTitles(ids)
+})
+
+async function track(
+  who: Person,
+  mediaItemId: string,
+  fields: Record<string, unknown> = {},
+): Promise<string> {
+  const { data, error } = await who.db
+    .from('library_entries')
+    .insert({ user_id: who.id, media_item_id: mediaItemId, ...fields })
+    .select('id')
+    .single()
+  if (error) throw error
+  return data.id
+}
+
+async function scan(page: Page) {
+  await page.evaluate(AxeSource.source)
+  return page.evaluate(async () => {
+    const axe = (window as unknown as { axe: typeof import('axe-core') }).axe
+    const result = await axe.run(document, {
+      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
+      resultTypes: ['violations'],
+    })
+    return result.violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 120)}`)
+  })
+}
+
+test.describe('signed out', () => {
+  test('1. landing offers Google, app pages are closed, nothing is sample data', async ({
+    page,
+  }) => {
+    await page.goto('/library')
+    await expect(page).toHaveURL('/')
+    await expect(page.getByRole('button', { name: 'Continue with Google' }).first()).toBeVisible()
+    expect(await scan(page)).toEqual([])
+  })
+
+  test('16. TMDB is credited', async ({ page }) => {
+    await page.goto('/about')
+    await expect(page.getByText(/uses the TMDB API but is not endorsed or certified/)).toBeVisible()
+  })
+
+  test('15. unknown addresses explain themselves', async ({ page }) => {
+    await page.goto('/nope')
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+  })
+})
+
+test('4, 5. a hand-added title goes into the library and changes status', async ({ person }) => {
+  const { page, db } = await person('ana')
+  await page.goto('/app')
+  await page.getByRole('button', { name: 'Add manually' }).click()
+  const dialog = page.getByRole('dialog')
+  const name = `Home Movie ${Date.now()}`
+  await dialog.getByLabel('Title', { exact: true }).fill(name)
+  await dialog.locator('button[type=submit]').click()
+  await expect(dialog).toBeHidden()
+
+  await page.goto('/library')
+  await page.getByRole('link', { name: new RegExp(name) }).click()
+  await page.getByRole('button', { name: 'Edit entry' }).click()
+  await page.getByRole('radio', { name: 'Completed' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Save/ }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  const { data } = await db.from('library_entries').select('status, visibility, media_item_id')
+  expect(data?.[0]).toMatchObject({ status: 'completed', visibility: 'private' })
+  seeded.push(data?.[0]?.media_item_id as string)
+})
+
+test('6. ratings can be switched off without losing them', async ({ person }) => {
+  const { page, db, ...rest } = await person('ben')
+  const id = await title({ title: 'Rated Film' })
+  await track({ page, db, ...rest }, id, { status: 'completed' })
+  await page.goto(`/title/${id}`)
+  await page.getByRole('button', { name: 'Edit entry' }).click()
+  await page.getByRole('radio', { name: '8 out of 10' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Save/ }).click()
+  await expect(page.getByText('8/10')).toBeVisible()
+
+  await page.goto('/settings')
+  await page.getByRole('switch', { name: 'Use ratings' }).click()
+  await expect
+    .poll(
+      async () =>
+        (await db.from('user_preferences').select('ratings_enabled').single()).data
+          ?.ratings_enabled,
+    )
+    .toBe(false)
+  await page.goto(`/title/${id}`)
+  await page.getByRole('button', { name: 'Edit entry' }).click()
+  await expect(page.getByRole('radio', { name: '8 out of 10' })).toHaveCount(0)
+  await page.getByLabel('Notes or review (optional)').fill('Edited while ratings were off')
+  await page.getByRole('dialog').getByRole('button', { name: /^Save/ }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  const { data } = await db.from('library_entries').select('rating, review').single()
+  expect(data).toEqual({ rating: 8, review: 'Edited while ratings were off' })
+})
+
+test('7, 14. a film watched twice shows both dates, in the diary and the statistics', async ({
+  person,
+}) => {
+  const who = await person('cat')
+  const { page, db } = who
+  const id = await title({ title: 'Twice Seen', runtime_minutes: 90 })
+  await track(who, id, { status: 'completed' })
+  await page.goto(`/title/${id}`)
+  for (const [button, when] of [
+    [/^Log a watch/, '2026-01-05T20:00'],
+    [/^Log a rewatch/, '2026-02-06T21:00'],
+  ] as const) {
+    await page.getByRole('button', { name: button }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Watched on').fill(when)
+    await dialog.getByRole('button', { name: 'Log watch' }).click()
+    await expect(dialog).toBeHidden()
+  }
+  await expect(page.getByText('5 Jan 2026, 20:00')).toBeVisible()
+  await expect(page.getByText('6 Feb 2026, 21:00')).toBeVisible()
+  const { data } = await db.from('watch_events').select('is_rewatch').order('watched_at')
+  expect(data).toEqual([{ is_rewatch: false }, { is_rewatch: true }])
+
+  await page.goto('/history')
+  await expect(page.getByText('Twice Seen').first()).toBeVisible()
+  await page.goto('/stats')
+  await expect(page.getByText('3 hours')).toBeVisible()
+  await page.getByRole('combobox', { name: 'Year' }).selectOption('2026')
+  await expect(page.getByRole('img', { name: 'January 2026: 1 film, 0 episodes' })).toBeVisible()
+})
+
+test('3, 8. search finds anime; episodes count once however often they are watched', async ({
+  person,
+}) => {
+  const { page, db } = await person('dev')
+  await page.goto('/search?q=frieren&kind=anime')
+  const hit = page.getByRole('link', { name: /Frieren/ }).first()
+  await expect(hit).toBeVisible({ timeout: 25_000 })
+  await hit.click()
+  await page.getByRole('button', { name: 'Add to library' }).click()
+  await page.getByRole('dialog').locator('button[type=submit]').click()
+  await expect(page.getByRole('dialog')).toBeHidden({ timeout: 20_000 })
+
+  const first = page.getByRole('button', { name: 'Episode 1 watched' })
+  await expect(first).toBeVisible({ timeout: 25_000 })
+  await first.click()
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  // Planned until the suggestion is accepted: the status never changes by itself.
+  expect((await db.from('library_entries').select('status').single()).data?.status).toBe('planned')
+  await page.getByRole('button', { name: 'Mark Watching' }).click()
+  await expect(page.getByText('Marked Watching')).toBeVisible()
+  await page.getByRole('button', { name: 'More for episode 1', exact: true }).click()
+  await page.getByRole('menuitem', { name: /rewatch/i }).click()
+  await expect.poll(async () => (await db.from('watch_events').select('id')).data?.length).toBe(2)
+  const { data } = await db.from('episode_progress').select('episode_number, times_watched')
+  expect(data).toEqual([{ episode_number: 1, times_watched: 2 }])
+
+  await page.goto('/app')
+  await page.getByRole('button', { name: /^Log next episode of Frieren/ }).click()
+  await expect
+    .poll(async () => (await db.from('episode_progress').select('id')).data?.length, {
+      timeout: 25_000,
+    })
+    .toBe(2)
+})
+
+test('3. search finds films in their original script', async ({ person }) => {
+  const { page } = await person('eva')
+  await page.goto(`/search?q=${encodeURIComponent('പ്രേമം')}`)
+  await expect(page.getByRole('link', { name: /Premam/ }).first()).toBeVisible({ timeout: 25_000 })
+})
+
+test('9. the library filters by status, type, language and favourites', async ({ person }) => {
+  const who = await person('fin')
+  const { page } = who
+  await track(who, await title({ title: 'Malayalam Film', original_language: 'ml' }), {
+    status: 'completed',
+    is_favorite: true,
+  })
+  await track(
+    who,
+    await title({
+      title: 'Anime Show',
+      kind: 'series',
+      category: 'anime',
+      original_language: 'ja',
+    }),
+    { status: 'watching' },
+  )
+  const film = page.getByRole('heading', { name: 'Malayalam Film' })
+  const show = page.getByRole('heading', { name: 'Anime Show' })
+  for (const [query, filmShown] of [
+    ['status=completed', true],
+    ['status=watching', false],
+    ['kind=movie', true],
+    ['kind=anime', false],
+    ['lang=ml', true],
+    ['lang=ja', false],
+    ['fav=1', true],
+    ['q=anime', false],
+  ] as const) {
+    await page.goto(`/library?${query}`)
+    await expect(filmShown ? film : show, query).toBeVisible()
+    await expect(filmShown ? show : film, query).toHaveCount(0)
+  }
+})
+
+test('2, 10, 12. private titles stay private everywhere a friend can look', async ({ person }) => {
+  const owner = await person('gil')
+  const friend = await person('hana')
+  const secret = await title({ title: 'Secret Film', is_manual: true, created_by: owner.id })
+  const shared = await title({ title: 'Shared Film' })
+  const secretEntry = await track(owner, secret, {
+    status: 'completed',
+    is_favorite: true,
+    rating: 1,
+    review: 'hidden words',
+  })
+  const sharedEntry = await track(owner, shared, {
+    status: 'completed',
+    is_favorite: true,
+    visibility: 'public',
+    rating: 2,
+    review: 'hidden words',
+  })
+  await owner.db
+    .from('profiles')
+    .update({ profile_visibility: 'public', show_activity: true })
+    .eq('id', owner.id)
+  await owner.db.rpc('set_profile_favorites', { entry_ids: [secretEntry, sharedEntry] })
+  await owner.db.from('watch_events').insert(
+    [secretEntry, sharedEntry].map((library_entry_id) => ({
+      user_id: owner.id,
+      library_entry_id,
+      event_type: 'movie_watch' as const,
+      note: 'hidden words',
+    })),
+  )
+
+  // Make the collection on screen, both titles in it, the secret one as its cover.
+  const { page } = owner
+  await page.goto('/collections')
+  await page.getByRole('button', { name: 'New collection' }).first().click()
+  await page.getByLabel('Name', { exact: true }).fill('Our shelf')
+  await page.getByRole('radio', { name: 'Public' }).click()
+  await page.getByRole('button', { name: 'Create' }).click()
+  await page.waitForURL(/\/collections\/[0-9a-f-]{36}$/)
+  const collectionUrl = page.url()
+  await page.getByRole('button', { name: 'Add titles' }).first().click()
+  for (const name of ['Secret Film', 'Shared Film']) {
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: new RegExp(name) })
+      .click()
+    await expect(page.getByText(`Added “${name}”`)).toBeVisible()
+  }
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await page.getByLabel('Cover').selectOption({ label: 'Secret Film' })
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('1 title is hidden from others')).toBeVisible()
+
+  // Every response the friend's browser receives, not just what it draws.
+  const bodies: string[] = []
+  friend.page.on('response', async (r) => {
+    if (r.url().includes('54321')) bodies.push(await r.text().catch(() => ''))
+  })
+  await friend.page.goto(`/profile/${owner.username}`)
+  await expect(friend.page.getByRole('heading', { name: 'Shared Film' }).first()).toBeVisible()
+  await expect(friend.page.getByRole('heading', { name: 'Recent activity' })).toBeVisible()
+  await expect(friend.page.getByText('Secret Film')).toHaveCount(0)
+  await friend.page.goto(collectionUrl)
+  await expect(friend.page.getByRole('heading', { name: 'Shared Film' })).toBeVisible()
+  await expect(friend.page.getByText('Secret Film')).toHaveCount(0)
+  await friend.page.goto(`/title/${secret}`)
+  await expect(friend.page.getByText('Secret Film')).toHaveCount(0)
+  const everything = bodies.join('\n')
+  expect(everything).toContain('Shared Film')
+  for (const leak of ['Secret Film', secret, secretEntry, 'hidden words'])
+    expect(everything.includes(leak), leak).toBe(false)
+
+  // And asking the API directly.
+  const tables = ['library_entries', 'watch_events', 'episode_progress'] as const
+  for (const table of tables)
+    expect((await friend.db.from(table).select('*')).data, table).toEqual([])
+  expect((await friend.db.from('media_items').select('id').eq('id', secret)).data).toEqual([])
+  // Nor can a friend write as the owner.
+  const write = await friend.db
+    .from('library_entries')
+    .insert({ user_id: owner.id, media_item_id: shared })
+  expect(write.error?.code).toBe('42501')
+})
+
+test('11, 13. a private profile is customised, requested, accepted, and left', async ({
+  person,
+}) => {
+  const owner = await person('ivo')
+  const friend = await person('joy')
+  await track(owner, await title({ title: 'For Followers' }), {
+    status: 'completed',
+    visibility: 'followers',
+  })
+
+  await owner.page.goto('/settings/profile')
+  await owner.page.getByRole('textbox', { name: 'Bio' }).fill('Hello from a test')
+  await owner.page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(owner.page.getByText('Profile saved')).toBeVisible()
+  await owner.page.getByRole('button', { name: 'Add a title' }).click()
+  await owner.page
+    .getByRole('dialog')
+    .getByRole('button', { name: /For Followers/ })
+    .click()
+  await expect(
+    owner.page.getByRole('button', { name: 'Remove For Followers from Top 10' }),
+  ).toBeVisible()
+
+  await friend.page.goto('/friends')
+  await friend.page.getByLabel('Search people by username').fill(owner.username.slice(0, 6))
+  await friend.page.getByRole('button', { name: 'Request to follow' }).click()
+  await friend.page.goto(`/profile/${owner.username}`)
+  await expect(friend.page.getByRole('heading', { name: 'This profile is private' })).toBeVisible()
+  await expect(friend.page.getByText('Hello from a test')).toHaveCount(0)
+
+  await owner.page.goto('/friends')
+  await owner.page.getByRole('button', { name: 'Accept' }).click()
+  await expect(owner.page.getByText('now follows you')).toBeVisible()
+
+  await friend.page.reload()
+  await expect(friend.page.getByText('Hello from a test')).toBeVisible()
+  await expect(friend.page.getByRole('heading', { name: 'Top 1' })).toBeVisible()
+
+  await owner.page.getByRole('tab', { name: 'Followers' }).click()
+  await owner.page.getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(owner.page.getByText('no longer follows you')).toBeVisible()
+  await friend.page.reload()
+  await expect(friend.page.getByRole('heading', { name: 'This profile is private' })).toBeVisible()
+})
+
+test('13. blocking hides both people from each other', async ({ person }) => {
+  const owner = await person('kai')
+  const other = await person('lea')
+  await owner.db.from('profiles').update({ profile_visibility: 'public' }).eq('id', owner.id)
+  await other.db.from('profiles').update({ profile_visibility: 'public' }).eq('id', other.id)
+  await owner.page.goto(`/profile/${other.username}`)
+  await owner.page.getByRole('button', { name: `More for @${other.username}` }).click()
+  await owner.page.getByRole('menuitem', { name: 'Block' }).click()
+  await owner.page.getByRole('dialog').getByRole('button', { name: 'Block' }).click()
+  await expect(
+    owner.page.getByRole('heading', { name: `You blocked @${other.username}` }),
+  ).toBeVisible()
+  await other.page.goto(`/profile/${owner.username}`)
+  await expect(other.page.getByRole('heading', { name: 'Profile not found' })).toBeVisible()
+  const follow = await other.db
+    .from('follows')
+    .insert({ follower_id: other.id, followed_id: owner.id })
+  expect(follow.error?.code).toBe('42501')
+})
+
+test('15. every page fits a phone and passes the accessibility scan, dark and light', async ({
+  person,
+}) => {
+  test.setTimeout(180_000)
+  const who = await person('mia')
+  const { page } = who
+  const id = await title({
+    title: 'An Unusually Long Film Title That Keeps Going: The Return of the Long Title',
+    original_title: 'ഒരു നീണ്ട സിനിമയുടെ പേര്',
+    original_language: 'ml',
+  })
+  const entry = await track(who, id, { status: 'watching', visibility: 'public', rating: 7 })
+  await who.db.from('watch_events').insert({
+    user_id: who.id,
+    library_entry_id: entry,
+    event_type: 'movie_watch',
+  })
+  const { data: collection } = await who.db
+    .from('custom_collections')
+    .insert({ user_id: who.id, name: 'Shelf' })
+    .select('id')
+    .single()
+  await who.db
+    .from('collection_items')
+    .insert({ collection_id: collection?.id as string, media_item_id: id })
+
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.setViewportSize({ width: 360, height: 780 })
+  const problems: Record<string, unknown> = {}
+  for (const path of [
+    '/app',
+    '/search',
+    '/library',
+    '/history',
+    '/stats',
+    '/collections',
+    `/collections/${collection?.id}`,
+    '/friends',
+    `/profile/${who.username}`,
+    '/settings',
+    '/settings/profile',
+    `/title/${id}`,
+    '/about',
+  ]) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    if (overflow > 0) problems[`${path} overflow`] = overflow
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(
+        (t) => document.documentElement.classList.toggle('dark', t === 'dark'),
+        theme,
+      )
+      await page.waitForTimeout(400)
+      const found = await scan(page)
+      if (found.length) problems[`${path} ${theme}`] = found
+    }
+  }
+  expect(problems).toEqual({})
+  expect(errors).toEqual([])
+})
+
+test('15. dialogs and menus pass the accessibility scan too', async ({ person }) => {
+  const who = await person('noa')
+  const { page } = who
+  const id = await title({ title: 'Dialog Film' })
+  await track(who, id, { status: 'watching' })
+  const problems: Record<string, unknown> = {}
+  const check = async (name: string) => {
+    await page.waitForTimeout(400)
+    const found = await scan(page)
+    if (found.length) problems[name] = found
+  }
+  for (const theme of ['dark', 'light']) {
+    await page.goto(`/title/${id}`)
+    const set = () =>
+      page.evaluate((t) => document.documentElement.classList.toggle('dark', t === 'dark'), theme)
+    for (const button of [/^Edit entry/, /^Log a watch/, /^Add to collection/]) {
+      await page.getByRole('button', { name: button }).click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await set()
+      await check(`${button} ${theme}`)
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toBeHidden()
+    }
+    await page.goto('/app')
+    await page.getByRole('button', { name: 'Add manually' }).click()
+    await set()
+    await check(`Add manually ${theme}`)
+    await page.keyboard.press('Escape')
+    await page.goto('/collections')
+    await page.getByRole('button', { name: 'New collection' }).click()
+    await set()
+    await check(`New collection ${theme}`)
+  }
+  expect(problems).toEqual({})
+})
+
+test('1. signing out returns to the landing page and closes the app', async ({ person }) => {
+  const { page } = await person('oli')
+  await page.goto('/settings')
+  await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL('/')
+  await page.goto('/app')
+  await expect(page).toHaveURL('/')
+})

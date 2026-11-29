@@ -25,11 +25,9 @@ export function UserMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label="Account menu"
-        className="grid size-11 place-items-center rounded-full"
-      >
+      <DropdownMenuTrigger className="grid size-11 place-items-center rounded-full">
         <UserAvatar name={identity.displayName} src={identity.avatarUrl} />
+        <span className="sr-only">Account menu</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="font-normal">

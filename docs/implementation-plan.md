@@ -43,7 +43,7 @@ records every assumption made where the spec left a choice open.
 - [x] Server-side cache with configurable TTL, bounded retries, `Retry-After`
 - [x] Debounced/cancellable search, cautious merge, filters, pagination, partial-failure notes
 - [x] Manual add fallback; TMDB attribution on `/about`, search and title pages
-- [ ] Owner: deploy the three functions to the hosted project (`docs/setup.md` step 5)
+- [x] Owner: deploy the three functions to the hosted project (`docs/setup.md` step 5)
 
 ### Milestone 4 — Library and title detail
 
@@ -56,7 +56,7 @@ records every assumption made where the spec left a choice open.
 - [x] Season/episode browser, mark (un)watched, bulk mark, date edit
 - [x] Transactional watch-event + episode-progress triggers; rewatches never inflate unique counts
 - [x] Movie watch events and rewatches; history page with filters
-- [ ] Owner: push the new migration to the hosted project (`npx supabase db push --remote`)
+- [x] Owner: push the new migration to the hosted project (`npx supabase db push --remote`)
 
 ### Milestone 6 — Profiles, collections, friends
 
@@ -71,8 +71,8 @@ records every assumption made where the spec left a choice open.
 
 ### Milestone 8 — QA, deployment, handoff
 
-- [ ] All checks green, Playwright flows, secrets absent from the bundle
-- [ ] Deployment guide, final README, handoff summary
+- [x] All checks green, Playwright flows, secrets absent from the bundle
+- [x] Deployment guide, final README, handoff summary
 
 ## Assumptions and decisions
 

@@ -1,0 +1,111 @@
+import { randomUUID } from 'node:crypto'
+import { test as base, expect, type Browser, type Page } from '@playwright/test'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '../src/types/database.ts'
+import { localStack } from './stack.ts'
+
+type Db = SupabaseClient<Database>
+
+export interface Person {
+  id: string
+  username: string
+  /** The person's own API access, for checking what the database really answers. */
+  db: Db
+  page: Page
+}
+
+const options = { auth: { persistSession: false, autoRefreshToken: false } }
+
+export function serviceDb(): Db {
+  const { url, serviceKey } = localStack()
+  return createClient<Database>(url, serviceKey, options)
+}
+
+async function createPerson(browser: Browser, name: string, baseURL: string) {
+  const { url, anonKey } = localStack()
+  const admin = serviceDb()
+  const username = `${name}${randomUUID().slice(0, 8)}`
+  const email = `${username}@e2e.test`
+  const password = randomUUID()
+  const created = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: `${name[0]?.toUpperCase()}${name.slice(1)} Tester` },
+  })
+  if (created.error) throw created.error
+  const db = createClient<Database>(url, anonKey, options)
+  const signedIn = await db.auth.signInWithPassword({ email, password })
+  if (signedIn.error) throw signedIn.error
+
+  const context = await browser.newContext({
+    baseURL,
+    reducedMotion: 'reduce',
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: new URL(baseURL).origin,
+          localStorage: [
+            { name: 'sb-127-auth-token', value: JSON.stringify(signedIn.data.session) },
+          ],
+        },
+      ],
+    },
+  })
+  // A blocked script or request would otherwise fail silently.
+  const violations: string[] = []
+  await context.exposeFunction('reportViolation', (v: string) => violations.push(v))
+  await context.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => {
+      const report = (window as unknown as { reportViolation: (v: string) => void }).reportViolation
+      report(`${e.violatedDirective} ${e.blockedURI} on ${location.pathname}`)
+    })
+  })
+  const page = await context.newPage()
+  const person: Person = { id: created.data.user.id, username, db, page }
+  return {
+    person,
+    async dispose() {
+      await context.close()
+      const removed = await admin.auth.admin.deleteUser(person.id)
+      if (removed.error) throw removed.error
+      expect(violations, 'blocked by the security policy').toEqual([])
+    },
+  }
+}
+
+/** `people` makes signed-in accounts on demand and deletes them afterwards. */
+export const test = base.extend<{
+  person: (name: string) => Promise<Person>
+}>({
+  person: async ({ browser, baseURL }, use) => {
+    const made: Awaited<ReturnType<typeof createPerson>>[] = []
+    await use(async (name) => {
+      const one = await createPerson(browser, name, baseURL as string)
+      made.push(one)
+      return one.person
+    })
+    for (const one of made) await one.dispose()
+  },
+})
+
+export { expect }
+
+/** A catalogue row straight in the database, for tests that aren't about adding. */
+export async function seedTitle(
+  fields: Partial<Database['public']['Tables']['media_items']['Insert']> & { title: string },
+) {
+  const { data, error } = await serviceDb()
+    .from('media_items')
+    .insert({ kind: 'movie', ...fields })
+    .select('id')
+    .single()
+  if (error) throw error
+  return data.id
+}
+
+export async function removeTitles(ids: string[]) {
+  const { error } = await serviceDb().from('media_items').delete().in('id', ids)
+  if (error) throw error
+}

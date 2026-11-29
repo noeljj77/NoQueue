@@ -50,16 +50,13 @@ export function LiveDashboard() {
       <header className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
         <div className="flex items-center gap-4">
           {identity && (
-            <Link
-              to={`/profile/${identity.username}`}
-              aria-label="Your profile"
-              className="rounded-full"
-            >
+            <Link to={`/profile/${identity.username}`} className="rounded-full">
               <UserAvatar
                 name={identity.displayName}
                 src={identity.avatarUrl}
                 className="size-14 sm:size-16"
               />
+              <span className="sr-only">Your profile</span>
             </Link>
           )}
           <h1 className="font-display min-w-0 text-4xl leading-tight [overflow-wrap:anywhere] sm:text-5xl">

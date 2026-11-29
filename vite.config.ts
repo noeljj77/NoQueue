@@ -2,12 +2,23 @@ import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import vercel from './vercel.json' with { type: 'json' }
+
+/** `vite preview` sends the production headers, so the end-to-end tests cover them. */
+const headers = Object.fromEntries(
+  (vercel.headers[0]?.headers ?? []).map(({ key, value }) => [
+    key,
+    // The tests' backend is the local stack.
+    value.replace('connect-src', 'connect-src http://127.0.0.1:54321'),
+  ]),
+)
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   define: {
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.0'),
   },
+  preview: { headers },
   build: {
     rolldownOptions: {
       output: {
@@ -39,6 +50,6 @@ export default defineConfig({
     env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' },
     // The catalogue adapters are runtime-neutral, so their tests run here too.
     // pgTAP tests (supabase/tests) run with `npx supabase test db`.
-    exclude: ['node_modules', 'dist', 'supabase/tests/**'],
+    exclude: ['node_modules', 'dist', 'supabase/tests/**', 'e2e/**', 'test-results/**'],
   },
 })

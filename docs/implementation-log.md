@@ -305,3 +305,29 @@ The app never showed these, but the API answered them. Each was reproduced as a 
 This resolves the "known limit" noted under Milestone 6.
 
 **Owner action**: `npx supabase db push --remote` (`20261129180000_api_privacy`).
+
+## Milestone 8 — QA, deployment, handoff
+
+**Built**
+
+- Playwright suite (`e2e/`): 15 tests mapped to the acceptance criteria, on the production build with
+  the production security headers, against the local stack only, with accounts made and deleted per
+  test. Uses the installed Edge or Chrome.
+- `vercel.json`: page addresses, content security policy and related headers, asset caching.
+- `docs/deploy.md`, `docs/handoff.md`, final README.
+
+**Found and fixed by the suite**
+
+- The security policy would have blocked inlined fonts and zod's eval attempt (now jitless, enforced
+  by a lint rule), and the inline theme script (now its own file).
+- Account menu and dashboard profile link names did not match their visible initials.
+
+**Verified**
+
+- 138/138 database checks, 80 unit tests, 15/15 end to end in Edge and in Chrome, typecheck, lint,
+  format, build, Deno check of all three functions.
+- The privacy test was checked by reopening two leaks on purpose: it failed both times.
+- No secret values in the git history or the bundle. The hosted functions refuse signed-out calls.
+
+**Not verified here**: deployment itself, Google sign-in on the production address, a real phone,
+Safari and Firefox, a screen reader by ear.

@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { z } from 'zod'
+import { z } from '@/lib/zod'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { requireSupabase } from '@/lib/supabase'
 

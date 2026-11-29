@@ -6,13 +6,13 @@ share a customisable profile. Private by default.
 
 NoQueue is a catalogue and diary. It does not host, embed or link to streams.
 
-> **Status:** Milestone 7 (statistics, a live dashboard and polish, on top of profiles, friends, collections, the library, watch diary and live search). See [`docs/implementation-plan.md`](docs/implementation-plan.md).
+> **Status:** first release complete, ready to deploy. Start with [`docs/handoff.md`](docs/handoff.md); deploy with [`docs/deploy.md`](docs/deploy.md).
 
 ## Stack
 
 React 19 · Vite · TypeScript (strict) · Tailwind CSS v4 · shadcn/ui · React Router · TanStack Query ·
-Supabase (Postgres, Google auth, Row Level Security) · Vitest + Testing Library · pgTAP · ESLint +
-Prettier. Coming next: TMDB and Tenrai catalogue adapters in Edge Functions.
+Supabase (Postgres, Google auth, Row Level Security, Edge Functions for TMDB and Tenrai) · Vitest +
+Testing Library · Playwright + axe · pgTAP · ESLint + Prettier.
 
 ## Getting started
 
@@ -35,6 +35,8 @@ npm run dev        # http://localhost:5173
 | `npm run format` / `format:check` | Prettier write / check                           |
 | `npm test` / `test:watch`         | Vitest once / watch                              |
 | `npm run check`                   | Typecheck, lint, format check and tests together |
+| `npm run test:db`                 | Database privacy and integrity tests             |
+| `npm run test:e2e`                | Browser tests against the local stack            |
 
 ## Environment
 

@@ -7,6 +7,9 @@
  */
 import { z } from 'zod'
 
+// The site's security policy forbids eval, which zod would otherwise try.
+z.config({ jitless: true })
+
 export const PROVIDERS = ['tmdb', 'tenrai'] as const
 export const providerSchema = z.enum(PROVIDERS)
 export type Provider = z.infer<typeof providerSchema>

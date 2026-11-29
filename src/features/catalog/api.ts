@@ -11,7 +11,7 @@ import {
   type SearchRequest,
 } from '@catalog/contract'
 import { FunctionsHttpError } from '@supabase/supabase-js'
-import type { z } from 'zod'
+import type { z } from '@/lib/zod'
 import { requireSupabase } from '@/lib/supabase'
 
 export class CatalogError extends Error {

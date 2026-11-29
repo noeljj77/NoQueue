@@ -81,7 +81,7 @@ Open <http://localhost:5173>. Without `.env.local` the app runs in sample-previe
    This CLI version targets the **local** stack unless you pass `--remote`. `db push --remote` applies `supabase/migrations/*`. It never runs `seed.sql`, so no test accounts exist on
    the hosted project.
 
-## 5. Deploy Edge Functions — to do
+## 5. Deploy Edge Functions — done
 
 The catalogue functions are `catalog-search`, `catalog-details` and `save-catalog-item`
 (`supabase/functions/`). Each one checks the caller's session itself, so `verify_jwt` is off for
@@ -172,9 +172,6 @@ Tenrai (anime supplement): no key needed. Public access allows 120 requests a mi
 app caches results. A server key (offered to Tenrai supporters) raises that; store it as
 `TENRAI_SERVER_KEY`. Tenrai is in beta: when it is down, search carries on with TMDB alone.
 
-## 11. Deploy the frontend — pending (Milestone 8)
+## 11. Deploy the frontend
 
-Any static host works (Vercel, Netlify, Cloudflare Pages). Build command `npm run build`, output
-`dist/`, and set only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the host's environment.
-Configure the host to serve `index.html` for unknown paths (SPA fallback) so `/auth/callback` works.
-Full deployment notes arrive in Milestone 8.
+Follow [`deploy.md`](deploy.md).

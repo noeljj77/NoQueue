@@ -6,15 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="NoQueue — your film, series and anime diary." />
     <title>NoQueue</title>
-    <script>
-      // Apply the stored theme before first paint (see src/app/theme.tsx).
-      try {
-        var t = localStorage.getItem('noqueue-theme') || 'dark'
-        var dark =
-          t === 'dark' || (t === 'system' && !matchMedia('(prefers-color-scheme: light)').matches)
-        document.documentElement.classList.toggle('dark', dark)
-      } catch (e) {}
-    </script>
+    <!-- Separate file, not inline: the security policy allows no inline scripts. -->
+    <script src="/theme.js"></script>
   </head>
   <body>
     <div id="root"></div>
