@@ -120,6 +120,12 @@ export function useLibraryEntryForSource(ref: CatalogRef | null) {
   })
 }
 
+/** Named, not `*`: who added a title isn't readable. */
+const ITEM_COLUMNS = `id, kind, category, title, original_title, overview, release_date, release_year,
+  original_language, origin_countries, genres, poster_url, backdrop_url, runtime_minutes,
+  known_season_count, known_episode_count, is_manual,
+  media_sources(provider, provider_item_id, provider_media_type)`
+
 /** A saved catalogue row (manual titles have no provider source). */
 export function useMediaItem(id: string | null) {
   const { user } = useAuth()
@@ -130,7 +136,7 @@ export function useMediaItem(id: string | null) {
       const db = requireSupabase()
       const { data, error } = await db
         .from('media_items')
-        .select('*, media_sources(provider, provider_item_id, provider_media_type)')
+        .select(ITEM_COLUMNS)
         .eq('id', id as string)
         .maybeSingle()
       if (error) throw error

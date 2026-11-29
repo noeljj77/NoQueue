@@ -52,7 +52,7 @@ select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-1111111
 
 select is((select count(*)::int from public.profiles where id = '11111111-1111-1111-1111-111111111111'), 1, 'a user reads their own profile');
 select is((select count(*)::int from public.profiles where id = '22222222-2222-2222-2222-222222222222'), 0, 'a private profile is hidden from non-followers');
-select is((select count(*)::int from public.library_entries where user_id = '22222222-2222-2222-2222-222222222222'), 0, 'no entries of a private profile are visible to non-followers');
+select is((select count(*)::int from public.get_shared_entries('22222222-2222-2222-2222-222222222222')), 0, 'no entries of a private profile are visible to non-followers');
 select throws_ok(
   $$insert into public.library_entries (user_id, media_item_id) values ('22222222-2222-2222-2222-222222222222', 'aaaaaaaa-0000-0000-0000-000000000002')$$,
   '42501', null, 'a user cannot create entries for someone else');
@@ -97,8 +97,8 @@ select throws_ok(
 -- ---------------------------------------------------------------- Alice, accepted follower
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
 select is((select count(*)::int from public.profiles where id = '22222222-2222-2222-2222-222222222222'), 1, 'an accepted follower sees a private profile');
-select is((select count(*)::int from public.library_entries where user_id = '22222222-2222-2222-2222-222222222222'), 2, 'a follower sees public and followers-only entries');
-select is((select count(*)::int from public.library_entries where id = 'bbbbbbbb-0000-0000-0000-000000000001'), 0, 'a follower never sees a private entry');
+select is((select count(*)::int from public.get_shared_entries('22222222-2222-2222-2222-222222222222')), 2, 'a follower sees public and followers-only entries');
+select is((select count(*)::int from public.get_shared_entries('22222222-2222-2222-2222-222222222222') where id = 'bbbbbbbb-0000-0000-0000-000000000001'), 0, 'a follower never sees a private entry');
 select is(
   (select count(*)::int from public.collection_items where collection_id = 'cccccccc-0000-0000-0000-000000000001'),
   1, 'a shared collection hides titles whose library entry is private');
@@ -110,7 +110,7 @@ update public.profiles set profile_visibility = 'public' where id = '22222222-22
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}', true);
 
-select is((select count(*)::int from public.library_entries where user_id = '22222222-2222-2222-2222-222222222222'), 1, 'a public profile shows only public entries to non-followers');
+select is((select count(*)::int from public.get_shared_entries('22222222-2222-2222-2222-222222222222')), 1, 'a public profile shows only public entries to non-followers');
 insert into public.follows (follower_id, followed_id) values ('33333333-3333-3333-3333-333333333333', '22222222-2222-2222-2222-222222222222');
 select is(
   (select status::text from public.follows where follower_id = '33333333-3333-3333-3333-333333333333'),

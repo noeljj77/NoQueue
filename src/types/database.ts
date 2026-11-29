@@ -586,15 +586,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      can_view_profile: { Args: { owner: string; viewer: string }; Returns: boolean }
-      can_view_record: {
-        Args: {
-          owner: string
-          record_visibility: Database['public']['Enums']['visibility']
-          viewer: string
-        }
-        Returns: boolean
-      }
       find_profiles: {
         Args: { max_results?: number; search: string }
         Returns: {
@@ -686,13 +677,31 @@ export type Database = {
         }[]
       }
       get_profile_stats: { Args: { target: string }; Returns: Json }
-      is_accepted_follower: { Args: { owner: string; viewer: string }; Returns: boolean }
-      is_blocked_between: { Args: { a: string; b: string }; Returns: boolean }
-      is_safe_image_url: { Args: { url: string }; Returns: boolean }
-      is_title_hidden_from: {
-        Args: { owner: string; title_id: string; viewer: string }
-        Returns: boolean
+      get_shared_entries: {
+        Args: { target: string }
+        Returns: {
+          backdrop_url: string
+          category: Database['public']['Enums']['media_category']
+          completed_at: string
+          current_episode_number: number
+          current_season_number: number
+          id: string
+          is_favorite: boolean
+          kind: Database['public']['Enums']['media_kind']
+          known_episode_count: number
+          media_item_id: string
+          media_sources: Json
+          original_language: string
+          original_title: string
+          poster_url: string
+          release_year: number
+          status: Database['public']['Enums']['library_status']
+          title: string
+          updated_at: string
+          visibility: Database['public']['Enums']['visibility']
+        }[]
       }
+      is_safe_image_url: { Args: { url: string }; Returns: boolean }
       jsonb_text_set_ok: { Args: { allowed: string[]; value: Json }; Returns: boolean }
       profile_layout_is_valid: { Args: { layout: Json }; Returns: boolean }
       refresh_watch_group: {

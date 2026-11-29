@@ -288,3 +288,20 @@ when the owner has ratings turned off. The UI never shows them to others.
 - Phone width (375 px) emulated: dashboard and statistics, no sideways scrolling. No real phone yet.
 
 **Owner action**: `npx supabase db push --remote` (cover fix and statistics).
+
+## API privacy audit (before Milestone 8)
+
+The app never showed these, but the API answered them. Each was reproduced as a stranger first.
+
+- Ratings and notes of shared entries: entry rows are now owner-only; others use `get_shared_entries`.
+- "Does X privately track this title?" and "did X block me?": the privacy helpers took any viewer and
+  were callable. They moved to a `private` schema the API doesn't expose.
+- `media_items.created_by` (set on hand-added titles) is unreadable; hand-added titles are visible
+  only to their creator, people tracking them, and people they were shared with.
+- `find_profiles` no longer accepts wildcards.
+- `api_privacy.test.sql` (24 checks) pins the API surface: a new elevated function that isn't on the
+  reviewed list fails the suite. 138/138 database checks pass.
+
+This resolves the "known limit" noted under Milestone 6.
+
+**Owner action**: `npx supabase db push --remote` (`20261129180000_api_privacy`).

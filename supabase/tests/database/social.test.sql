@@ -72,7 +72,7 @@ select is(
   (select row(can_view, bio, profile_layout, followers_count)::text from public.get_profile_card('dee')),
   row(false, null::text, null::jsonb, null::int)::text,
   'a private profile card shows only name and avatar to strangers');
-select is((select count(*)::int from public.library_entries where user_id = 'd0000000-0000-0000-0000-000000000000'), 0,
+select is((select count(*)::int from public.get_shared_entries('d0000000-0000-0000-0000-000000000000')), 0,
   'no entries of a private profile are visible to non-followers');
 select is(public.get_profile_stats('d0000000-0000-0000-0000-000000000000'), null, 'stats are hidden from non-followers');
 select is((select count(*)::int from public.get_follow_list('d0000000-0000-0000-0000-000000000000', 'followers')), 0,
@@ -138,7 +138,7 @@ select is((public.get_profile_stats('d0000000-0000-0000-0000-000000000000') ->> 
 -- ---------------------------------------------------------------- Eli, accepted follower of public Dee
 select pg_temp.as_user('e0000000-0000-0000-0000-000000000000');
 select is(
-  (select array_agg(media_item_id order by media_item_id)::text from public.library_entries where user_id = 'd0000000-0000-0000-0000-000000000000'),
+  (select array_agg(media_item_id order by media_item_id)::text from public.get_shared_entries('d0000000-0000-0000-0000-000000000000')),
   '{a6000000-0000-0000-0000-000000000002,a6000000-0000-0000-0000-000000000003}',
   'followers see public and followers entries, never private ones');
 select is(
@@ -158,6 +158,7 @@ select is(
      union all select to_jsonb(i)::text from public.collection_items i
      union all select to_jsonb(f)::text from public.profile_favorites f
      union all select to_jsonb(l)::text from public.library_entries l
+     union all select to_jsonb(e)::text from public.get_shared_entries('d0000000-0000-0000-0000-000000000000') e
    ) x where x.row like '%a6000000-0000-0000-0000-000000000001%' or x.row like '%b6000000-0000-0000-0000-000000000001%'),
   0, 'no column anywhere reveals a private title, cover included');
 select public.set_collection_cover('c6000000-0000-0000-0000-000000000001', 'a6000000-0000-0000-0000-000000000002');
@@ -176,7 +177,7 @@ select is((select position from public.custom_collections where id = 'c6000000-0
 -- ---------------------------------------------------------------- Fay, a stranger
 select pg_temp.as_user('f0000000-0000-0000-0000-000000000000');
 select is(
-  (select array_agg(media_item_id)::text from public.library_entries where user_id = 'd0000000-0000-0000-0000-000000000000'),
+  (select array_agg(media_item_id)::text from public.get_shared_entries('d0000000-0000-0000-0000-000000000000')),
   '{a6000000-0000-0000-0000-000000000002}', 'strangers see only public entries of a public profile');
 select is(
   (select array_agg(name)::text from public.custom_collections where user_id = 'd0000000-0000-0000-0000-000000000000'),
@@ -189,7 +190,7 @@ select is((select username from public.get_my_blocks()), 'fay', 'the blocker see
 
 select pg_temp.as_user('f0000000-0000-0000-0000-000000000000');
 select is((select count(*)::int from public.get_profile_card('dee')), 0, 'a blocked user cannot find the blocker''s profile');
-select is((select count(*)::int from public.library_entries where user_id = 'd0000000-0000-0000-0000-000000000000'), 0,
+select is((select count(*)::int from public.get_shared_entries('d0000000-0000-0000-0000-000000000000')), 0,
   'a blocked user sees none of the blocker''s entries');
 insert into public.user_reports (reporter_id, reported_user_id, content_type, reason, status)
 values ('f0000000-0000-0000-0000-000000000000', 'd0000000-0000-0000-0000-000000000000', 'profile', 'test', 'dismissed');

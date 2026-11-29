@@ -11,7 +11,7 @@ import { fetchAll } from '@/lib/fetchAll'
 import { requireSupabase } from '@/lib/supabase'
 import type { Database } from '@/types/database'
 import type { Visibility } from '@/types/media'
-import type { ActivityItem, ProfileCollection, ProfileContent, ProfileEntry } from './audience'
+import type { ActivityItem, ProfileCollection, ProfileContent } from './audience'
 import type { StatKey } from './layout'
 
 type Fns = Database['public']['Functions']
@@ -55,23 +55,6 @@ export function useProfileCard(username: string) {
       return data[0] ?? null
     },
   })
-}
-
-const ENTRY_COLUMNS = `id, media_item_id, status, is_favorite, visibility, completed_at, updated_at,
-  current_season_number, current_episode_number,
-  media_items ( ${MEDIA_LITE} )`
-
-interface EntryLoaded {
-  id: string
-  media_item_id: string
-  status: ProfileEntry['status']
-  is_favorite: boolean
-  visibility: Visibility
-  completed_at: string | null
-  updated_at: string
-  current_season_number: number | null
-  current_episode_number: number | null
-  media_items: MediaLiteRow | null
 }
 
 export const COLLECTION_COLUMNS = `id, user_id, name, description, emoji, visibility, position,
@@ -119,9 +102,10 @@ export function toCollection(row: CollectionLoaded): ProfileCollection {
 }
 
 /**
- * A profile's entries, Top 10 and collections. Ratings and reviews are never
- * selected: profiles don't show them. RLS trims everything to what the viewer
- * may see (the owner gets it all, which powers the "view as" preview).
+ * A profile's entries, Top 10 and collections, as the database lets this viewer
+ * see them. Entry rows are readable only by their owner; `get_shared_entries`
+ * hands others the shared columns, without ratings or notes. The owner gets
+ * everything, which powers the "view as" preview.
  */
 export function useProfileContent(userId: string | null) {
   return useQuery({
@@ -133,9 +117,7 @@ export function useProfileContent(userId: string | null) {
       const [entries, favorites, collections] = await Promise.all([
         fetchAll((from, to) =>
           db
-            .from('library_entries')
-            .select(ENTRY_COLUMNS)
-            .eq('user_id', id)
+            .rpc('get_shared_entries', { target: id })
             .order('updated_at', { ascending: false })
             .order('id')
             .range(from, to),
@@ -154,24 +136,22 @@ export function useProfileContent(userId: string | null) {
       if (favorites.error) throw favorites.error
       if (collections.error) throw collections.error
       return {
-        entries: (entries as unknown as EntryLoaded[]).flatMap((row) =>
-          row.media_items
-            ? [
-                {
-                  id: row.id,
-                  mediaItemId: row.media_item_id,
-                  media: mediaFromRow(row.media_items),
-                  status: row.status,
-                  isFavorite: row.is_favorite,
-                  visibility: row.visibility,
-                  completedAt: row.completed_at,
-                  updatedAt: row.updated_at,
-                  season: row.current_season_number,
-                  episode: row.current_episode_number,
-                },
-              ]
-            : [],
-        ),
+        entries: entries.map((row) => ({
+          id: row.id,
+          mediaItemId: row.media_item_id,
+          media: mediaFromRow({
+            ...row,
+            id: row.media_item_id,
+            media_sources: row.media_sources as unknown as MediaLiteRow['media_sources'],
+          }),
+          status: row.status,
+          isFavorite: row.is_favorite,
+          visibility: row.visibility,
+          completedAt: row.completed_at,
+          updatedAt: row.updated_at,
+          season: row.current_season_number,
+          episode: row.current_episode_number,
+        })),
         favorites: favorites.data.map((f) => f.library_entry_id),
         collections: (collections.data as unknown as CollectionLoaded[]).map(toCollection),
       }
