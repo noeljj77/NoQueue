@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Globe, Heart, LoaderCircle, Lock, Trash2, UsersRound, type LucideIcon } from 'lucide-react'
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -11,11 +12,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { loadCatalogEpisodes } from '@/features/catalog/api'
 import { usePreferences } from '@/features/preferences/usePreferences'
+import { useEpisodeProgress, useSetWatchedSoFar } from '@/features/watch/queries'
+import {
+  episodesSoFar,
+  regularSeasons,
+  SoFarError,
+  type EpisodeSource,
+  type SoFar,
+} from '@/features/watch/soFar'
+import { SoFarField, type SoFarForm } from '@/features/watch/SoFarField'
 import { statusMeta } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import {
@@ -29,7 +39,6 @@ import {
   rowFromForm,
   today,
   validateEntry,
-  withStatus,
   type EntryErrors,
   type EntryForm,
   type EntryRow,
@@ -40,6 +49,8 @@ export interface EntryDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   media: { title: string; kind: MediaKind }
+  /** A series' episodes, so the dialog can ask how far the user has watched. */
+  source?: EpisodeSource
   /** What to save when there's no entry yet. */
   target: EntryTarget
   entry: EntryRow | null
@@ -91,18 +102,45 @@ const errorProps = (id: string, error?: string) =>
   error ? { 'aria-invalid': true, 'aria-describedby': `${id}-error` } : {}
 
 /** Add a title to the library, or edit its entry. Remount (via `key`) for each opening. */
-export function EntryDialog({ open, onOpenChange, media, target, entry }: EntryDialogProps) {
+export function EntryDialog({
+  open,
+  onOpenChange,
+  media,
+  source,
+  target,
+  entry,
+}: EntryDialogProps) {
   const [preferences] = usePreferences()
   const [form, setForm] = useState<EntryForm>(() =>
     formFromRow(entry, preferences.defaultEntryVisibility),
   )
   const [errors, setErrors] = useState<EntryErrors>({})
   const [confirmRemove, setConfirmRemove] = useState(false)
+  const queryClient = useQueryClient()
   const save = useSaveEntry()
   const remove = useRemoveEntry()
+  const markSoFar = useSetWatchedSoFar()
+  const progress = useEpisodeProgress(source && entry ? entry.id : null)
+  const [chosen, setChosen] = useState<SoFarForm | null>(null)
+  const [soFarError, setSoFarError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   const id = useId()
   const field = (name: keyof EntryForm) => `${id}-${name}`
   const isNew = !entry
+
+  const asksHowFar = !!source && form.status !== 'planned'
+  const watched = [...(progress.data?.keys() ?? [])].filter((k) => !k.startsWith('0:')).length
+  // Completed means all of it unless told otherwise; an entry with marks is left alone.
+  const soFar: SoFarForm = chosen ?? {
+    type:
+      form.status === 'completed' && (isNew || (progress.isSuccess && watched === 0))
+        ? 'all'
+        : isNew
+          ? 'upTo'
+          : 'keep',
+    season: entry?.current_season_number || (source ? (regularSeasons(source)[0]?.number ?? 1) : 1),
+    episode: entry?.current_episode_number ? String(entry.current_episode_number) : '',
+  }
 
   const set = <K extends keyof EntryForm>(key: K, value: EntryForm[K]) =>
     setForm((current) => ({ ...current, [key]: value }))
@@ -112,20 +150,56 @@ export function EntryDialog({ open, onOpenChange, media, target, entry }: EntryD
     const found = validateEntry(form)
     setErrors(found)
     if (Object.keys(found).length > 0) return
+    setSoFarError(null)
+
+    let answer: SoFar = { type: 'keep' }
+    if (asksHowFar) {
+      if (soFar.type !== 'upTo') answer = { type: soFar.type }
+      else if (/^[1-9]\d{0,5}$/.test(soFar.episode.trim()))
+        answer = { type: 'upTo', season: soFar.season, episode: Number(soFar.episode) }
+      else {
+        setSoFarError('Which episode did you last watch?')
+        return
+      }
+    }
+
+    setBusy(true)
     try {
-      await save.mutateAsync({
+      // Worked out before anything is saved, so a bad answer changes nothing.
+      const episodes =
+        source && answer.type !== 'keep'
+          ? await episodesSoFar(
+              source,
+              answer,
+              (ref, season, page) =>
+                queryClient.fetchQuery({
+                  queryKey: ['catalog', 'episodes-page', ref, season, page],
+                  queryFn: ({ signal }) => loadCatalogEpisodes({ ...ref, season, page }, signal),
+                  staleTime: 30 * 60_000,
+                }),
+              today(),
+            )
+          : null
+      const saved = await save.mutateAsync({
         target,
         entryId: entry?.id ?? null,
-        values: rowFromForm(form, { ratingsEnabled: preferences.ratingsEnabled, kind: media.kind }),
+        values: rowFromForm(form, { ratingsEnabled: preferences.ratingsEnabled, row: entry }),
       })
+      // Nothing marked and nothing to mark: skip a pointless write.
+      if (episodes && (episodes.length > 0 || !isNew))
+        await markSoFar.mutateAsync({ entryId: saved.entryId, episodes })
       toast.success(isNew ? 'Added to your library' : 'Saved', {
         description: `${media.title} · ${statusMeta[form.status].label}`,
       })
       onOpenChange(false)
     } catch (error) {
-      toast.error('Couldn’t save', {
-        description: error instanceof Error ? error.message : String(error),
-      })
+      if (error instanceof SoFarError) setSoFarError(error.message)
+      else
+        toast.error('Couldn’t save', {
+          description: error instanceof Error ? error.message : String(error),
+        })
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -144,7 +218,6 @@ export function EntryDialog({ open, onOpenChange, media, target, entry }: EntryD
   }
 
   const visibility = VISIBILITY.find((v) => v.value === form.visibility) ?? VISIBILITY[0]
-  const max = today()
 
   return (
     <>
@@ -162,9 +235,7 @@ export function EntryDialog({ open, onOpenChange, media, target, entry }: EntryD
                 type="single"
                 aria-label="Status"
                 value={form.status}
-                onValueChange={(value) =>
-                  value && setForm((f) => withStatus(f, value as LibraryStatus))
-                }
+                onValueChange={(value) => value && set('status', value as LibraryStatus)}
                 className="grid w-full grid-cols-2 gap-2 sm:grid-cols-5"
               >
                 {LIBRARY_STATUSES.map((status) => {
@@ -186,61 +257,18 @@ export function EntryDialog({ open, onOpenChange, media, target, entry }: EntryD
               </ToggleGroup>
             </fieldset>
 
-            <div className="grid gap-4 min-[420px]:grid-cols-2">
-              <Field id={field('startedAt')} label="Started" error={errors.startedAt}>
-                <Input
-                  id={field('startedAt')}
-                  type="date"
-                  max={max}
-                  value={form.startedAt}
-                  onChange={(e) => set('startedAt', e.target.value)}
-                  {...errorProps(field('startedAt'), errors.startedAt)}
-                />
-              </Field>
-              <Field id={field('completedAt')} label="Finished" error={errors.completedAt}>
-                <Input
-                  id={field('completedAt')}
-                  type="date"
-                  min={form.startedAt || undefined}
-                  max={max}
-                  value={form.completedAt}
-                  onChange={(e) => set('completedAt', e.target.value)}
-                  {...errorProps(field('completedAt'), errors.completedAt)}
-                />
-              </Field>
-            </div>
-
-            {media.kind === 'series' && (
-              <div className="grid grid-cols-2 gap-4">
-                <Field
-                  id={field('currentSeason')}
-                  label="Current season"
-                  error={errors.currentSeason}
-                >
-                  <Input
-                    id={field('currentSeason')}
-                    inputMode="numeric"
-                    placeholder="e.g. 1"
-                    value={form.currentSeason}
-                    onChange={(e) => set('currentSeason', e.target.value)}
-                    {...errorProps(field('currentSeason'), errors.currentSeason)}
-                  />
-                </Field>
-                <Field
-                  id={field('currentEpisode')}
-                  label="Current episode"
-                  error={errors.currentEpisode}
-                >
-                  <Input
-                    id={field('currentEpisode')}
-                    inputMode="numeric"
-                    placeholder="e.g. 4"
-                    value={form.currentEpisode}
-                    onChange={(e) => set('currentEpisode', e.target.value)}
-                    {...errorProps(field('currentEpisode'), errors.currentEpisode)}
-                  />
-                </Field>
-              </div>
+            {asksHowFar && source && (
+              <SoFarField
+                source={source}
+                value={soFar}
+                onChange={(value) => {
+                  setChosen(value)
+                  setSoFarError(null)
+                }}
+                watched={watched}
+                isNew={isNew}
+                error={soFarError}
+              />
             )}
 
             {preferences.ratingsEnabled && (
@@ -367,8 +395,12 @@ export function EntryDialog({ open, onOpenChange, media, target, entry }: EntryD
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit" form={field('status')} disabled={save.isPending}>
-                {save.isPending && (
+              <Button
+                type="submit"
+                form={field('status')}
+                disabled={busy || (!!entry && !!source && progress.isPending)}
+              >
+                {busy && (
                   <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />
                 )}
                 {isNew ? 'Add to library' : 'Save'}
@@ -382,7 +414,7 @@ export function EntryDialog({ open, onOpenChange, media, target, entry }: EntryD
         open={confirmRemove}
         onOpenChange={setConfirmRemove}
         title={`Remove ${media.title}?`}
-        description="This deletes its status, dates, rating, notes and any watch history for it. It can’t be undone."
+        description="This deletes its status, rating, notes and any watch history for it. It can’t be undone."
         confirmLabel={remove.isPending ? 'Removing' : 'Remove from library'}
         onConfirm={() => void confirmRemoval()}
       />

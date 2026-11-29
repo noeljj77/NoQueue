@@ -5,7 +5,7 @@ import { saveCatalogItem } from '@/features/catalog/api'
 import { fetchAll } from '@/lib/fetchAll'
 import { requireSupabase } from '@/lib/supabase'
 import type { EpisodeProgress, LibraryEntrySummary, LibraryStatus } from '@/types/media'
-import { today, type EntryRow, type EntryWrite } from './entry'
+import { completionPatch, type EntryRow, type EntryWrite } from './entry'
 
 const UNIQUE_VIOLATION = '23505'
 
@@ -195,19 +195,12 @@ function invalidateLibrary(queryClient: ReturnType<typeof useQueryClient>) {
   ])
 }
 
-/**
- * One-tap status change from a suggestion ("Mark completed?"). Fills the dates
- * the new status implies when they're empty, like the dialog does.
- */
+/** One-tap status change from a suggestion ("Mark completed?"). */
 export function useQuickStatus() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({ entry, status }: { entry: EntryRow; status: LibraryStatus }) => {
-      const on = today()
-      const patch: EntryWrite = { status }
-      if ((status === 'watching' || status === 'completed') && !entry.started_at)
-        patch.started_at = on
-      if (status === 'completed' && !entry.completed_at) patch.completed_at = on
+      const patch: EntryWrite = { status, ...completionPatch(status, entry) }
       const { error } = await requireSupabase()
         .from('library_entries')
         .update(patch)

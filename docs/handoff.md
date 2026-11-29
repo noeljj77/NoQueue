@@ -6,7 +6,7 @@ A private-by-default diary for films, series and anime, for a small group of fri
 
 - **Sign-in** with Google; profile and preferences are created on first sign-in.
 - **Search** across TMDB (films, series) and Tenrai (anime), any script, with filters; add by hand.
-- **Library**: status, dates, position, optional 1–10 rating, notes with spoiler cover, favourites,
+- **Library**: status, how far you've watched, optional 1–10 rating, notes with spoiler cover, favourites,
   per-entry visibility, filters and sorting.
 - **Watching**: episodes, seasons, rewatches (never inflate unique counts), film viewings, diary.
 - **Collections**: covers, ordering, visibility.
@@ -48,7 +48,7 @@ a new elevated function appears without review.
 
 ## Tests
 
-- 138 database checks, 80 unit tests, 15 end-to-end tests mapped to the spec's acceptance criteria.
+- 159 database checks, 89 unit tests, 20 end-to-end tests mapped to the spec's acceptance criteria.
 - The privacy end-to-end test reads every response a friend's browser receives. It was checked by
   reopening two leaks on purpose: it caught both.
 - Accessibility scan (axe, WCAG 2.1 A/AA) on every page at phone width and on the main dialogs, dark

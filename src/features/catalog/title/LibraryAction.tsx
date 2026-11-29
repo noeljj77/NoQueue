@@ -8,6 +8,7 @@ import type { EntryRow } from '@/features/library/entry'
 import { EntryDialog } from '@/features/library/EntryDialog'
 import type { EntryTarget } from '@/features/library/queries'
 import { usePreferences } from '@/features/preferences/usePreferences'
+import type { EpisodeSource } from '@/features/watch/soFar'
 import type { MediaKind } from '@/types/media'
 
 interface LibraryActionProps {
@@ -15,10 +16,11 @@ interface LibraryActionProps {
   entry: EntryRow | null | undefined
   loading: boolean
   target: EntryTarget
+  source?: EpisodeSource
 }
 
 /** "Add to library" until the title is in it; then its status, rating and an edit button. */
-export function LibraryAction({ media, entry, loading, target }: LibraryActionProps) {
+export function LibraryAction({ media, entry, loading, target, source }: LibraryActionProps) {
   const [open, setOpen] = useState(false)
   // A fresh form each time the dialog opens.
   const [opening, setOpening] = useState(0)
@@ -67,6 +69,7 @@ export function LibraryAction({ media, entry, loading, target }: LibraryActionPr
         onOpenChange={setOpen}
         media={media}
         target={target}
+        source={source}
         entry={entry ?? null}
       />
     </>

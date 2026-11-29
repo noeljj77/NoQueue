@@ -92,6 +92,11 @@ export function CatalogTitle({ catalogRef }: { catalogRef: CatalogRef }) {
           media={d}
           entry={membership.data?.entry}
           loading={membership.isPending}
+          source={
+            d.kind === 'series'
+              ? { ref: catalogRef, seasons: d.seasons, total: d.episodeCount }
+              : undefined
+          }
           target={{
             type: 'catalog',
             provider: catalogRef.provider,
@@ -189,6 +194,11 @@ export function SavedTitle({ id }: { id: string }) {
           media={item}
           entry={entry}
           loading={false}
+          source={
+            item.kind === 'series'
+              ? { ref: null, seasons: [], total: item.known_episode_count }
+              : undefined
+          }
           target={{ type: 'existing', mediaItemId: item.id }}
         />
       }
@@ -200,6 +210,12 @@ export function SavedTitle({ id }: { id: string }) {
         </p>
       }
     >
+      {entry && item.kind === 'series' && entry.current_episode_number != null && (
+        <p className="text-muted-foreground tabular-nums">
+          Watched up to episode {entry.current_episode_number}
+          {item.known_episode_count ? ` of ${item.known_episode_count}` : ''}
+        </p>
+      )}
       {entry && <YourEntry entry={entry} />}
       {entry && item.kind === 'movie' && <FilmWatches entry={entry} title={item.title} />}
     </TitleView>

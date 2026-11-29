@@ -22,7 +22,7 @@ import {
   type ProgressRow,
 } from '@/features/watch/queries'
 import { useStatusSuggestion } from '@/features/watch/useStatusSuggestion'
-import { formatDate, formatDay } from '@/lib/format'
+import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useCatalogEpisodes, type CatalogRef } from '../queries'
 
@@ -114,14 +114,12 @@ function EpisodeRow({
           {ep.recap && <span className="text-muted-foreground"> · recap</span>}
         </p>
         <p className="text-muted-foreground text-xs tabular-nums">
-          {watched
-            ? [
-                `Watched ${formatDay(watched.last_watched_at)}`,
-                watched.times_watched > 1 ? `${watched.times_watched} times` : null,
-              ]
-                .filter(Boolean)
-                .join(' · ')
-            : facts.filter(Boolean).join(' · ')}
+          {[
+            ...facts,
+            watched && watched.times_watched > 1 && `watched ${watched.times_watched} times`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
       </div>
       {tracking && (

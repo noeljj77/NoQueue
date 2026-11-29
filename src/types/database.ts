@@ -543,6 +543,7 @@ export type Database = {
           library_entry_id: string
           note: string | null
           season_number: number | null
+          undated: boolean
           user_id: string
           watched_at: string
         }
@@ -556,6 +557,7 @@ export type Database = {
           library_entry_id: string
           note?: string | null
           season_number?: number | null
+          undated?: boolean
           user_id: string
           watched_at?: string
         }
@@ -568,6 +570,7 @@ export type Database = {
           library_entry_id?: string
           note?: string | null
           season_number?: number | null
+          undated?: boolean
           user_id?: string
           watched_at?: string
         }
@@ -724,6 +727,10 @@ export type Database = {
         Returns: undefined
       }
       set_profile_favorites: { Args: { entry_ids: string[] }; Returns: undefined }
+      set_watched_so_far: {
+        Args: { episodes: number[]; seasons: number[]; target_entry: string }
+        Returns: undefined
+      }
     }
     Enums: {
       follow_status: 'pending' | 'accepted'

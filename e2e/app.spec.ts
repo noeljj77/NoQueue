@@ -1,7 +1,5 @@
 /** The spec's acceptance criteria (§22), through the screen. Numbers refer to it. */
-import AxeSource from 'axe-core'
-import type { Page } from '@playwright/test'
-import { expect, removeTitles, seedTitle, serviceDb, test, type Person } from './fixtures.ts'
+import { expect, removeTitles, scan, seedTitle, serviceDb, test, type Person } from './fixtures.ts'
 
 const seeded: string[] = []
 async function title(fields: Parameters<typeof seedTitle>[0]) {
@@ -30,18 +28,6 @@ async function track(
     .single()
   if (error) throw error
   return data.id
-}
-
-async function scan(page: Page) {
-  await page.evaluate(AxeSource.source)
-  return page.evaluate(async () => {
-    const axe = (window as unknown as { axe: typeof import('axe-core') }).axe
-    const result = await axe.run(document, {
-      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
-      resultTypes: ['violations'],
-    })
-    return result.violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 120)}`)
-  })
 }
 
 test.describe('signed out', () => {

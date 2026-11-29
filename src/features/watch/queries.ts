@@ -30,12 +30,14 @@ export const watchKeys = {
   diary: (filters: DiaryFilters) => ['watch', 'diary', filters] as const,
 }
 
-function invalidateWatches(queryClient: QueryClient) {
-  return Promise.all([
-    queryClient.invalidateQueries({ queryKey: ['watch'] }),
-    queryClient.invalidateQueries({ queryKey: ['library'] }),
-    queryClient.invalidateQueries({ queryKey: ['media-item'] }),
-  ])
+/**
+ * Refreshes everything a watch change affects. A first load already on its way
+ * may predate the change, and invalidating doesn't restart one, so stop it first.
+ */
+async function invalidateWatches(queryClient: QueryClient) {
+  const keys = [['watch'], ['library'], ['media-item'], ['social']]
+  await Promise.all(keys.map((queryKey) => queryClient.cancelQueries({ queryKey })))
+  await Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
 }
 
 /** Unique watched episodes for one entry, keyed `season:episode`. */
@@ -143,6 +145,25 @@ export function useLogEpisodes() {
           .eq('id', entryId)
         if (moveError) throw moveError
       }
+    },
+    onSuccess: () => invalidateWatches(queryClient),
+  })
+}
+
+/**
+ * Makes the watched episodes match "how far have you watched?". Marks carry no
+ * date, so they count towards progress but stay out of the diary and charts.
+ */
+export function useSetWatchedSoFar() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ entryId, episodes }: { entryId: string; episodes: EpisodeRef[] }) => {
+      const { error } = await requireSupabase().rpc('set_watched_so_far', {
+        target_entry: entryId,
+        seasons: episodes.map((e) => e.season),
+        episodes: episodes.map((e) => e.episode),
+      })
+      if (error) throw error
     },
     onSuccess: () => invalidateWatches(queryClient),
   })
@@ -299,6 +320,7 @@ export function useDiary(filters: DiaryFilters) {
         .from('watch_events')
         .select(DIARY_SELECT)
         .eq('user_id', user.id)
+        .eq('undated', false)
         .order('watched_at', { ascending: false })
         .order('id', { ascending: false })
         .range(pageParam, pageParam + DIARY_PAGE - 1)

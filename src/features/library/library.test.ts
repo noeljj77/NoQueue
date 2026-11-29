@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MediaSummary } from '@/types/media'
-import { formFromRow, rowFromForm, validateEntry, withStatus, type EntryForm } from './entry'
+import { completionPatch, formFromRow, rowFromForm, validateEntry, type EntryRow } from './entry'
 import {
   applyLibraryFilters,
   filterOptions,
@@ -45,61 +45,44 @@ describe('entry form', () => {
     expect(blank).toMatchObject({ status: 'planned', visibility: 'followers', rating: null })
   })
 
-  it('fills implied dates without overwriting entered ones', () => {
-    const watching = withStatus(blank, 'watching', '2026-11-28')
-    expect(watching).toMatchObject({ startedAt: '2026-11-28', completedAt: '' })
-    const done = withStatus({ ...blank, startedAt: '2026-01-02' }, 'completed', '2026-11-28')
-    expect(done).toMatchObject({ startedAt: '2026-01-02', completedAt: '2026-11-28' })
-    expect(withStatus(blank, 'dropped', '2026-11-28').startedAt).toBe('')
-  })
-
-  it('rejects out-of-order and future dates, bad numbers and ratings', () => {
-    const form: EntryForm = {
-      ...blank,
-      startedAt: '2026-05-01',
-      completedAt: '2026-04-01',
-      currentEpisode: '3.5',
-      rating: 0,
-    }
-    expect(validateEntry(form, '2026-11-28')).toEqual({
-      completedAt: 'Can’t be before you started.',
-      currentEpisode: 'A whole number.',
-      rating: 'Pick 1 to 10.',
-    })
-    expect(validateEntry({ ...blank, startedAt: '2026-12-01' }, '2026-11-28').startedAt).toMatch(
-      /future/,
-    )
-    expect(validateEntry(blank, '2026-11-28')).toEqual({})
+  it('rejects bad ratings', () => {
+    expect(validateEntry({ ...blank, rating: 0 })).toEqual({ rating: 'Pick 1 to 10.' })
+    expect(validateEntry({ ...blank, rating: 7.5 })).toEqual({ rating: 'Pick 1 to 10.' })
+    expect(validateEntry(blank)).toEqual({})
   })
 
   it('never writes the rating while ratings are off', () => {
     const form = { ...blank, rating: 8 }
-    expect(rowFromForm(form, { ratingsEnabled: true, kind: 'movie' })).toHaveProperty('rating', 8)
-    expect(rowFromForm(form, { ratingsEnabled: false, kind: 'movie' })).not.toHaveProperty('rating')
+    expect(rowFromForm(form, { ratingsEnabled: true })).toHaveProperty('rating', 8)
+    expect(rowFromForm(form, { ratingsEnabled: false })).not.toHaveProperty('rating')
   })
 
-  it('stores blanks as null, drops the spoiler flag without a review, keeps episode position for series', () => {
+  it('stores blanks as null and drops the spoiler flag without a review', () => {
     const row = rowFromForm(
-      {
-        ...blank,
-        review: '   ',
-        reviewHasSpoilers: true,
-        currentSeason: '0',
-        currentEpisode: '12',
-      },
-      { ratingsEnabled: true, kind: 'series' },
+      { ...blank, review: '   ', reviewHasSpoilers: true },
+      { ratingsEnabled: true },
     )
-    expect(row).toMatchObject({
-      review: null,
-      review_has_spoilers: false,
-      started_at: null,
-      current_season_number: 0,
-      current_episode_number: 12,
-      rating: null,
-    })
-    expect(rowFromForm(blank, { ratingsEnabled: true, kind: 'movie' })).not.toHaveProperty(
+    expect(row).toMatchObject({ review: null, review_has_spoilers: false, rating: null })
+  })
+
+  it('never writes start dates or the episode position', () => {
+    const row = rowFromForm({ ...blank, status: 'watching' }, { ratingsEnabled: true })
+    for (const key of [
+      'started_at',
+      'completed_at',
+      'current_season_number',
       'current_episode_number',
+    ])
+      expect(row).not.toHaveProperty(key)
+  })
+
+  it('notes when a title was finished once, for ordering only', () => {
+    const had = (fields: Partial<EntryRow>) => fields as EntryRow
+    expect(completionPatch('completed', null, '2026-11-28')).toEqual({ completed_at: '2026-11-28' })
+    expect(completionPatch('completed', had({ completed_at: '2020-01-01' }), '2026-11-28')).toEqual(
+      {},
     )
+    expect(completionPatch('watching', null, '2026-11-28')).toEqual({})
   })
 })
 

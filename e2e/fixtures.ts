@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { test as base, expect, type Browser, type Page } from '@playwright/test'
+import AxeSource from 'axe-core'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../src/types/database.ts'
 import { localStack } from './stack.ts'
@@ -108,4 +109,17 @@ export async function seedTitle(
 export async function removeTitles(ids: string[]) {
   const { error } = await serviceDb().from('media_items').delete().in('id', ids)
   if (error) throw error
+}
+
+/** Accessibility problems on the page as it is now (WCAG 2.1 A and AA). */
+export async function scan(page: Page) {
+  await page.evaluate(AxeSource.source)
+  return page.evaluate(async () => {
+    const axe = (window as unknown as { axe: typeof import('axe-core') }).axe
+    const result = await axe.run(document, {
+      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
+      resultTypes: ['violations'],
+    })
+    return result.violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 120)}`)
+  })
 }

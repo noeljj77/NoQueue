@@ -331,3 +331,18 @@ This resolves the "known limit" noted under Milestone 6.
 
 **Not verified here**: deployment itself, Google sign-in on the production address, a real phone,
 Safari and Firefox, a screen reader by ear.
+
+## After release: how far have you watched, and no dates
+
+- Adding or editing a series asks "How far have you watched?" (not started, up to an episode, all of
+  it). Completed preselects "All of it". Numbers come from the catalogue's lists; unaired episodes are
+  skipped; a bad answer saves nothing.
+- Episodes marked this way carry no date (`watch_events.undated`): they count towards progress, totals
+  and hours, and stay out of the diary, activity and the charts by month and year. Going back on an
+  answer removes marks only, never a logged viewing.
+- Started and Finished dates, and the date on each watched episode, are gone from the screens. Stored
+  values are kept; the finish date only orders "Recently finished".
+- Fixed: after a watch change, a page load already under way could keep showing the old progress.
+
+**Verified**: 159/159 database checks (21 new), 89 unit tests, 20/20 end to end, including a show of
+more than 1,000 episodes. **Owner action**: `npx supabase db push --remote` (`watched_so_far`).
