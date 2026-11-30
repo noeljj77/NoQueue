@@ -396,6 +396,6 @@ approval.
   character needs them.
 - Fixed on the way: a very long word in an original title ran off a phone's title page.
 
-**Verified**: 91 unit tests, 24/24 end to end (accessibility scan, dark and light, 360px), and a pixel
+**Verified**: 91 unit tests, 25/25 end to end (accessibility scan, dark and light, 360px), and a pixel
 check for cut-off letters in five scripts at 360 and 1280px, in Edge on Windows. **Not tested**: Safari,
 Android, a real phone. No database change.

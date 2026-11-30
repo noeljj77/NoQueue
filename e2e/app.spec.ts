@@ -40,6 +40,21 @@ test.describe('signed out', () => {
     expect(await scan(page)).toEqual([])
   })
 
+  test('the typefaces load by themselves, without the Japanese list', async ({ page }) => {
+    await page.route('**/fonts-japanese*', (route) => route.abort())
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    const loaded = await page.evaluate(async () => {
+      const faces = ['400 1em "Dela Gothic One"']
+      for (const weight of [400, 500, 700]) faces.push(`${weight} 1em "Zen Kaku Gothic New"`)
+      const found = await Promise.all(
+        faces.map((face) => document.fonts.load(face, 'Film').catch(() => [])),
+      )
+      return found.map((list) => list.length)
+    })
+    expect(loaded).toEqual([1, 1, 1, 1])
+  })
+
   test('16. TMDB is credited', async ({ page }) => {
     await page.goto('/about')
     await expect(page.getByText(/uses the TMDB API but is not endorsed or certified/)).toBeVisible()
