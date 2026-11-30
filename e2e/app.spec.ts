@@ -43,6 +43,18 @@ test.describe('signed out', () => {
   test('16. TMDB is credited', async ({ page }) => {
     await page.goto('/about')
     await expect(page.getByText(/uses the TMDB API but is not endorsed or certified/)).toBeVisible()
+    // Their rules: the approved logo, undistorted, less prominent than our own mark.
+    const logo = page.getByRole('img', { name: 'TMDB', exact: true })
+    await expect(logo).toBeVisible()
+    const drawn = await logo.evaluate((el) => {
+      const img = el as HTMLImageElement
+      return { loaded: img.naturalWidth > 0, width: img.clientWidth, height: img.clientHeight }
+    })
+    expect(drawn.loaded).toBe(true)
+    expect(drawn.width / drawn.height).toBeCloseTo(273.42 / 35.52, 0)
+    const ours = await page.getByRole('link', { name: 'NoQueue home' }).boundingBox()
+    expect(drawn.width).toBeLessThan(ours?.width ?? 0)
+    expect(drawn.height).toBeLessThan(ours?.height ?? 0)
   })
 
   test('15. unknown addresses explain themselves', async ({ page }) => {

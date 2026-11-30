@@ -378,3 +378,10 @@ and the friend's API answer for dates. **Owner action**: `npx supabase db push -
   language. Nothing private shows, not even as a count or a language.
 
 **Verified**: 91 unit tests, 24/24 end to end. No database change.
+
+## TMDB logo
+
+The About page carries TMDB's "Primary short" logo inside the existing notice, as their FAQ asks:
+unmodified (SHA-256 matches their file), in the credits, smaller than NoQueue's own mark. A browser test
+covers the size and proportions. Downloaded from themoviedb.org/about/logos-attribution with the owner's
+approval.

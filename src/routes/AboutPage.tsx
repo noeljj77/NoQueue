@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import tmdbLogo from '@/assets/tmdb.svg'
 import { Wordmark } from '@/components/brand/Wordmark'
 
 export function AboutPage() {
@@ -30,9 +31,11 @@ export function AboutPage() {
             </a>
             .
           </p>
-          <p className="bg-card text-foreground rounded-xl border p-4">
-            This product uses the TMDB API but is not endorsed or certified by TMDB.
-          </p>
+          <div className="bg-card text-foreground space-y-3 rounded-xl border p-4">
+            {/* TMDB's own file, unmodified, and kept smaller than NoQueue's mark, as they ask. */}
+            <img src={tmdbLogo} alt="TMDB" width={108} height={14} />
+            <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+          </div>
           <p>
             Additional anime information may come from{' '}
             <a
