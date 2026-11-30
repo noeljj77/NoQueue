@@ -369,3 +369,12 @@ more than 1,000 episodes. **Owner action**: `npx supabase db push --remote` (`wa
 
 **Verified**: 150 database checks, 89 unit tests, 22/22 end to end, one of which searches every screen
 and the friend's API answer for dates. **Owner action**: `npx supabase db push --remote`.
+
+## Watched or not, and a library to show
+
+- Search results carry your status and episode count. When the other catalogue lists a title you have,
+  it says "Looks like one you have" and never merges the two.
+- A profile's Completed row is now its Library: every completed title the viewer may see, by type and
+  language. Nothing private shows, not even as a count or a language.
+
+**Verified**: 91 unit tests, 24/24 end to end. No database change.

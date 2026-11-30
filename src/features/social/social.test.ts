@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MediaSummary } from '@/types/media'
 import { asSeenBy, reaches, type ProfileContent, type ProfileEntry } from './audience'
+import { buildShelf } from './shelf'
 import { moveItem, readLayout, SECTION_IDS, writeLayout } from './layout'
 
 const media = (id: string): MediaSummary => ({ id, title: id, kind: 'movie', category: 'general' })
@@ -118,5 +119,44 @@ describe('profile layout', () => {
     expect(moveItem(['a', 'b', 'c'], 2, -1)).toEqual(['a', 'c', 'b'])
     expect(moveItem(['a', 'b'], 0, -1)).toEqual(['a', 'b'])
     expect(moveItem(['a', 'b'], 1, 1)).toEqual(['a', 'b'])
+  })
+})
+
+describe('profile library', () => {
+  const on = (
+    id: string,
+    m: Partial<MediaSummary>,
+    status: ProfileEntry['status'] = 'completed',
+  ) => ({
+    ...entry(id, 'public'),
+    status,
+    media: { ...media(id), ...m },
+  })
+  const all = [
+    on('film', { originalLanguage: 'ml' }),
+    on('series', { kind: 'series', originalLanguage: 'en' }),
+    on('anime', { kind: 'series', category: 'anime', originalLanguage: 'ja' }),
+    on('anime film', { category: 'anime', originalLanguage: 'ja' }),
+    on('watching', { originalLanguage: 'ta' }, 'watching'),
+    on('planned', { originalLanguage: 'ta' }, 'planned'),
+  ]
+
+  it('holds completed titles only, counted by type', () => {
+    const shelf = buildShelf(all, 'all', null)
+    expect(shelf.counts).toEqual({ all: 4, movie: 1, series: 1, anime: 2 })
+    expect(shelf.languages.map((l) => `${l.name} ${l.count}`)).toEqual([
+      'Japanese 2',
+      'English 1',
+      'Malayalam 1',
+    ])
+  })
+
+  it('narrows by type and language together', () => {
+    expect(buildShelf(all, 'anime', null).entries.map((e) => e.id)).toEqual(['anime', 'anime film'])
+    expect(buildShelf(all, 'all', 'ml').entries.map((e) => e.id)).toEqual(['film'])
+    const none = buildShelf(all, 'movie', 'ja')
+    expect(none.entries).toEqual([])
+    // The languages stay put, so a filter can always be undone.
+    expect(none.languages).toHaveLength(3)
   })
 })

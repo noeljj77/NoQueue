@@ -1,0 +1,72 @@
+/** The two jobs: have I watched this, and showing friends the library. */
+import { expect, removeTitles, seedTitle, serviceDb, test } from './fixtures.ts'
+
+const seeded: string[] = []
+test.afterEach(async () => {
+  const ids = seeded.splice(0)
+  if (ids.length === 0) return
+  await serviceDb().from('library_entries').delete().in('media_item_id', ids)
+  await removeTitles(ids)
+})
+
+test('search says what has been watched', async ({ person }) => {
+  const { page } = await person('wes')
+  await page.goto('/title/tenrai-anime-52991')
+  await page.getByRole('button', { name: 'Add to library' }).click({ timeout: 30_000 })
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('radio', { name: 'Completed' }).click()
+  await dialog.locator('button[type=submit]').click()
+  await expect(dialog).toBeHidden({ timeout: 30_000 })
+
+  await page.goto('/search?q=frieren')
+  const results = page.locator('#main article')
+  const exact = results.filter({ has: page.locator('a[href="/title/tenrai-anime-52991"]') })
+  await expect(exact.getByText('Completed', { exact: true })).toBeVisible({ timeout: 30_000 })
+  await expect(exact.getByText('28 of 28 episodes')).toBeVisible()
+  // TMDB lists the same show: it says so without claiming they're one title.
+  await expect(page.getByText('Looks like one you have: Completed')).toBeVisible()
+
+  // Something never added carries no status.
+  await page.goto('/search?q=severance')
+  await expect(page.locator('a[href="/title/tmdb-tv-95396"]')).toBeVisible({ timeout: 30_000 })
+  await expect(results.getByText(/^(Completed|Watching|Planned)$/)).toHaveCount(0)
+})
+
+test('a friend can browse everything shared, and nothing else', async ({ person }) => {
+  const owner = await person('xan')
+  const friend = await person('yara')
+  await owner.db.from('profiles').update({ profile_visibility: 'public' }).eq('id', owner.id)
+  const add = async (
+    fields: Parameters<typeof seedTitle>[0],
+    visibility: 'public' | 'private' = 'public',
+  ) => {
+    const id = await seedTitle(fields)
+    seeded.push(id)
+    const { error } = await owner.db
+      .from('library_entries')
+      .insert({ user_id: owner.id, media_item_id: id, status: 'completed', visibility })
+    if (error) throw error
+  }
+  const anime = { kind: 'series', category: 'anime' } as const
+  for (let i = 1; i <= 26; i++)
+    await add({ title: `Shelf Film ${String(i).padStart(2, '0')}`, original_language: 'ml' })
+  await add({ ...anime, title: 'Shelf Anime', original_language: 'ja' })
+  await add({ ...anime, title: 'Hidden Anime', original_language: 'ko' }, 'private')
+
+  const { page } = friend
+  await page.goto(`/profile/${owner.username}`)
+  const shelf = page.getByRole('region', { name: 'Library' })
+  await expect(shelf.getByRole('radio', { name: 'All 27' })).toBeVisible()
+  await expect(shelf.getByRole('listitem')).toHaveCount(24)
+  await shelf.getByRole('button', { name: 'Show all 27' }).click()
+  await expect(shelf.getByRole('listitem')).toHaveCount(27)
+  await shelf.getByRole('radio', { name: 'Anime 1' }).click()
+  await expect(shelf.getByRole('listitem')).toHaveCount(1)
+  await shelf.getByRole('radio', { name: /^All/ }).click()
+  await shelf.getByLabel('Language').selectOption('ja')
+  await expect(shelf.getByRole('heading', { name: 'Shelf Anime' })).toBeVisible()
+  await expect(shelf.getByRole('listitem')).toHaveCount(1)
+  // Not even its language gives the private one away.
+  await expect(shelf.getByText('Korean')).toHaveCount(0)
+  await expect(page.getByText('Hidden Anime')).toHaveCount(0)
+})

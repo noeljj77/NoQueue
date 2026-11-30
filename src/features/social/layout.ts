@@ -22,7 +22,7 @@ export const SECTION_LABELS: Record<SectionId, string> = {
   hero: 'Header',
   top10: 'Top 10',
   currently_watching: 'Currently watching',
-  recently_completed: 'Completed',
+  recently_completed: 'Library',
   favourite_anime: 'Favourite anime',
   favourite_movies: 'Favourite films',
   collections: 'Collections',

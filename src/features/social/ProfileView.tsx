@@ -26,6 +26,7 @@ import {
   type ProfileLayout,
   type SectionId,
 } from './layout'
+import { LibraryShelf } from './LibraryShelf'
 import { PersonRow } from './ProfileActions'
 import { useFollowList, type ProfileStats } from './queries'
 
@@ -298,10 +299,12 @@ function Section({
       )
     case 'recently_completed':
       return (
-        <EntryShelf
-          title={SECTION_LABELS.recently_completed}
-          entries={content.entries.filter((e) => e.status === 'completed').slice(0, 18)}
+        <LibraryShelf
+          entries={content.entries}
           wall={wall}
+          renderTitle={(media) =>
+            wall ? <WallPoster media={media} /> : <PosterCard media={media} />
+          }
         />
       )
     case 'favourite_anime':

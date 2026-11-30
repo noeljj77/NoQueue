@@ -48,7 +48,7 @@ a new elevated function appears without review.
 
 ## Tests
 
-- 150 database checks, 89 unit tests, 22 end-to-end tests mapped to the spec's acceptance criteria.
+- 150 database checks, 91 unit tests, 24 end-to-end tests mapped to the spec's acceptance criteria.
 - The privacy end-to-end test reads every response a friend's browser receives. It was checked by
   reopening two leaks on purpose: it caught both.
 - Accessibility scan (axe, WCAG 2.1 A/AA) on every page at phone width and on the main dialogs, dark

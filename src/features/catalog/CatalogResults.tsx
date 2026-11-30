@@ -6,6 +6,8 @@ import { ErrorState } from '@/components/feedback/ErrorState'
 import { PosterCard } from '@/components/media/PosterCard'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useMyLibrary } from '@/features/library/queries'
+import { statusMeta } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { toMediaSummary } from './queries'
 import { PROVIDER_NAMES } from './searchFilters'
@@ -82,6 +84,8 @@ export function CatalogResults({
   onManualAdd,
 }: CatalogResultsProps) {
   const pages = search.data?.pages ?? []
+  const library = useMyLibrary()
+  const mine = new Map((library.data ?? []).map((entry) => [entry.media.id, entry]))
   const items = uniqueResults(pages)
   const statuses = pages[0]?.providers ?? []
   const localFilters = [...new Set(pages.flatMap((p) => p.localFilters))]
@@ -140,15 +144,33 @@ export function CatalogResults({
     body = (
       <>
         <ul className={cn(GRID, search.isPlaceholderData && 'opacity-60 transition-opacity')}>
-          {items.map((item, index) => (
-            <li key={item.key}>
-              <PosterCard
-                media={toMediaSummary(item)}
-                priority={index < 5}
-                note={<SourceNote item={item} />}
-              />
-            </li>
-          ))}
+          {items.map((item, index) => {
+            const entry = mine.get(item.key)
+            // The other catalogue's listing of a title that's already in the library.
+            const twin = entry
+              ? undefined
+              : item.possibleDuplicateOf.map((key) => mine.get(key)).find(Boolean)
+            return (
+              <li key={item.key}>
+                <PosterCard
+                  media={toMediaSummary(item)}
+                  priority={index < 5}
+                  status={entry?.status}
+                  progress={entry?.progress}
+                  note={
+                    <>
+                      <SourceNote item={item} />
+                      {twin && (
+                        <p className="text-muted-foreground text-xs">
+                          Looks like one you have: {statusMeta[twin.status].label}
+                        </p>
+                      )}
+                    </>
+                  }
+                />
+              </li>
+            )
+          })}
         </ul>
         {search.hasNextPage && (
           <div className="mt-10 flex justify-center">
