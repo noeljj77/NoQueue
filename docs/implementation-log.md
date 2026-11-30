@@ -385,3 +385,17 @@ The About page carries TMDB's "Primary short" logo inside the existing notice, a
 unmodified (SHA-256 matches their file), in the credits, smaller than NoQueue's own mark. A browser test
 covers the size and proportions. Downloaded from themoviedb.org/about/logos-attribution with the owner's
 approval.
+
+## New fonts: Dela Gothic One and Zen Kaku Gothic New (owner's choice, 2026-11-30)
+
+- Six directions were compared across the real app on `design/fonts` (Arima, Manjari, Yatra One,
+  Truculenta, Dela, Federo); the owner chose Dela. Colours, layout and components are unchanged.
+- Dela is very wide, so `font-size-adjust` draws it to a size that fits. Japanese is drawn by Dela and
+  Zen Kaku; Malayalam, Tamil and Hindi by the system faces, as before.
+- The Japanese font list loads after the page (69 kB compressed); the font files load only when a
+  character needs them.
+- Fixed on the way: a very long word in an original title ran off a phone's title page.
+
+**Verified**: 91 unit tests, 24/24 end to end (accessibility scan, dark and light, 360px), and a pixel
+check for cut-off letters in five scripts at 360 and 1280px, in Edge on Windows. **Not tested**: Safari,
+Android, a real phone. No database change.

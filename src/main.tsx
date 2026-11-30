@@ -15,3 +15,6 @@ createRoot(rootElement).render(
     </AppProviders>
   </StrictMode>,
 )
+
+// Until this arrives (or if it never does) Japanese shows in the system's own face.
+import('@/styles/fonts-japanese.css').catch(() => undefined)

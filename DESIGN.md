@@ -33,47 +33,44 @@ colors:
   daylight-marquee-red: 'oklch(0.56 0.19 20)'
 typography:
   display:
-    fontFamily: 'Gloock, Nirmala UI, Noto Serif Malayalam, Noto Serif Tamil, Noto Serif Devanagari, Yu Mincho, Hiragino Mincho ProN, Noto Serif JP, Georgia, serif'
+    fontFamily: 'Dela Gothic One, Nirmala UI, Noto Sans Malayalam, Noto Sans Tamil, Noto Sans Devanagari, Yu Gothic UI, Hiragino Sans, Noto Sans JP, system-ui, sans-serif'
     fontSize: 'clamp(2.6rem, 7.2vw, 5.25rem)'
     fontWeight: 400
     lineHeight: 1.02
     letterSpacing: '-0.02em'
   headline:
-    fontFamily: 'Gloock, Georgia, serif'
+    fontFamily: 'Dela Gothic One, system-ui, sans-serif'
     fontSize: '3rem'
     fontWeight: 400
     lineHeight: 1.25
-    letterSpacing: '-0.01em'
+    letterSpacing: 'normal'
   title:
-    fontFamily: 'Gloock, Georgia, serif'
+    fontFamily: 'Dela Gothic One, system-ui, sans-serif'
     fontSize: '1.5rem'
     fontWeight: 400
     lineHeight: 1.33
-    letterSpacing: '-0.01em'
+    letterSpacing: 'normal'
   credit-title:
-    fontFamily: 'Gloock, Georgia, serif'
+    fontFamily: 'Dela Gothic One, system-ui, sans-serif'
     fontSize: '0.9375rem'
     fontWeight: 400
     lineHeight: 1.375
-    letterSpacing: '-0.01em'
+    letterSpacing: 'normal'
   body:
-    fontFamily: 'Schibsted Grotesk Variable, Nirmala UI, Noto Sans Malayalam, Noto Sans Tamil, Noto Sans Devanagari, Yu Gothic UI, Hiragino Sans, Noto Sans JP, system-ui, sans-serif'
+    fontFamily: 'Zen Kaku Gothic New, Nirmala UI, Noto Sans Malayalam, Noto Sans Tamil, Noto Sans Devanagari, Yu Gothic UI, Hiragino Sans, Noto Sans JP, system-ui, sans-serif'
     fontSize: '1rem'
     fontWeight: 400
     lineHeight: 1.5
-    fontFeature: "'ss01'"
   ui:
-    fontFamily: 'Schibsted Grotesk Variable, system-ui, sans-serif'
+    fontFamily: 'Zen Kaku Gothic New, system-ui, sans-serif'
     fontSize: '0.875rem'
     fontWeight: 500
     lineHeight: 1.43
-    fontFeature: "'ss01'"
   label:
-    fontFamily: 'Schibsted Grotesk Variable, system-ui, sans-serif'
+    fontFamily: 'Zen Kaku Gothic New, system-ui, sans-serif'
     fontSize: '0.75rem'
     fontWeight: 500
     lineHeight: 1.33
-    fontFeature: "'ss01', 'tnum'"
 rounded:
   sm: '6px'
   md: '9px'
@@ -174,7 +171,7 @@ components:
 
 NoQueue is a film diary read by the light of a single tungsten bulb. The interface is warm darkness, a brown-black ink that never drifts toward blue, and the posters are the only saturated colour in the room. Everything the interface itself adds is either ink, parchment-coloured text, or the amber of the filament. Light is used as a material: the active or hovered item is lit by a warm falloff from above (the lamp), and that light is the system's second signature after the typography.
 
-Typography carries the identity. Every title is set as a film-credit pair: the title in Gloock, a high-contrast display serif, over its original-script title (Malayalam, Tamil, Devanagari, Japanese) in small grotesk type. Every language is treated as an equal; the original script is never a footnote or a tooltip. The UI voice is Schibsted Grotesk, warm and plain, so controls stay quiet beside the serif.
+Typography carries the identity. Every title is set as a film-credit pair: the title in Dela Gothic One, heavy Japanese poster lettering, over its original-script title (Malayalam, Tamil, Devanagari, Japanese) in small grotesk type. Every language is treated as an equal; the original script is never a footnote or a tooltip. The UI voice is Zen Kaku Gothic New, plain and light, so controls stay quiet beside it.
 
 Density is calm. Screens show a short greeting or a page title, then a few whole groups of posters or rows with generous gaps. It refuses the streaming-app default of edge-to-edge glowing carousels and the admin-dashboard default of stat cards and tables; counts appear as a single line of prose with tabular numerals. Tungsten (dark) is the default; Daylight is an opt-in light preference with the same roles on warm paper.
 
@@ -183,7 +180,7 @@ Density is calm. Screens show a short greeting or a page title, then a few whole
 - Warm brown-black ink ground, surfaces stepped a little warmer and lighter as they rise.
 - One amber accent (the filament) for actions, selection, focus and progress.
 - Marquee red appears only on favourites.
-- Gloock credit-pair titles over original-script titles in grotesk.
+- Dela credit-pair titles over original-script titles in grotesk.
 - The lamp: a radial amber falloff from above marks the lit (active or hovered) item.
 - Posters at 2:3 with a soft, directional, warm-black shadow; a typeset fallback when the image is missing.
 - Hairline borders, 12px base radius, generous whitespace.
@@ -230,26 +227,26 @@ Five muted tones, each paired with an icon and a label (see Status Badge): **Pla
 
 ## Typography
 
-**Display Font:** Gloock 400 (fallbacks: Nirmala UI and Noto Serif Malayalam / Tamil / Devanagari, Yu Mincho, Hiragino Mincho ProN, Noto Serif JP, Georgia, serif)
-**Body Font:** Schibsted Grotesk Variable (fallbacks: Nirmala UI and Noto Sans Malayalam / Tamil / Devanagari, Yu Gothic UI, Hiragino Sans, Noto Sans JP, system-ui, sans-serif)
+**Display Font:** Dela Gothic One 400, kana and kanji included, `font-size-adjust: 0.47` because it is so wide (fallbacks: Nirmala UI and Noto Sans Malayalam / Tamil / Devanagari, Yu Gothic UI, Hiragino Sans, Noto Sans JP, system-ui)
+**Body Font:** Zen Kaku Gothic New 400, 500 and 700, kana and kanji included (fallbacks: Nirmala UI and Noto Sans Malayalam / Tamil / Devanagari, Yu Gothic UI, Hiragino Sans, Noto Sans JP, system-ui, sans-serif)
 
-**Character:** A film-credit serif with sharp contrast against a warm, slightly squarish grotesk. The serif names things (titles, pages, sections); the grotesk does everything else. Stylistic set `ss01` is on for the whole document. The Indic and Japanese fallbacks are part of the stack so original titles render in a matching serif or sans.
+**Character:** Japanese poster lettering against a plain, light gothic. Dela names things (titles, pages, sections); Zen Kaku does everything else. Both draw Japanese themselves; Malayalam, Tamil and Devanagari come from the system faces in the stack. Japanese faces load after the page (`fonts-japanese.css`); until then the system's show.
 
 ### Hierarchy
 
-- **Display** (Gloock 400, `clamp(2.6rem, 7.2vw, 5.25rem)`, line-height 1.02, -0.02em): the landing-page headline only.
-- **Headline** (Gloock 400, 2.25rem rising to 3rem at sm, about 1.25): page titles (greeting, Library, Search, Settings) and landing section headings (up to 3.75rem for the closing call). Title detail pages use the credit pair at `xl`: 2.25rem / 3rem / 3.75rem, line-height 1.05.
-- **Title** (Gloock 400, 1.5rem): section headings ("Continue watching", rails, dialog and drawer titles, empty-state titles).
-- **Credit Title** (Gloock 400, 0.9375rem, snug): titles on poster cards and rows; `md` is 1.125rem on Continue Watching cards.
-- **Body** (Schibsted 400, 1rem, 1.5): prose; overviews at 1.125rem, relaxed leading, max 65ch.
-- **UI** (Schibsted 500, 0.875rem): buttons, inputs, tabs; rail links at 0.9375rem.
-- **Label** (Schibsted 500, 0.75rem): status badges, metadata lines (joined with " · "), counts. Numbers are always `tabular-nums`. Mobile nav labels drop to 0.6875rem.
+- **Display** (Dela 400, `clamp(2.6rem, 7.2vw, 5.25rem)`, line-height 1.02, -0.02em): the landing-page headline only.
+- **Headline** (Dela 400, 2.25rem rising to 3rem at sm, about 1.25): page titles (greeting, Library, Search, Settings) and landing section headings (up to 3.75rem for the closing call). Title detail pages use the credit pair at `xl`: 2.25rem / 3rem / 3.75rem, line-height 1.05.
+- **Title** (Dela 400, 1.5rem): section headings ("Continue watching", rails, dialog and drawer titles, empty-state titles).
+- **Credit Title** (Dela 400, 0.9375rem, snug): titles on poster cards and rows; `md` is 1.125rem on Continue Watching cards.
+- **Body** (Zen Kaku 400, 1rem, 1.5): prose; overviews at 1.125rem, relaxed leading, max 65ch.
+- **UI** (Zen Kaku 500, 0.875rem): buttons, inputs, tabs; rail links at 0.9375rem.
+- **Label** (Zen Kaku 500, 0.75rem): status badges, metadata lines (joined with " · "), counts. Numbers are always `tabular-nums` (Zen Kaku has no tabular figures, so for now they stay proportional). Mobile nav labels drop to 0.6875rem.
 
 ### Named Rules
 
-**The Credit Pair Rule.** Every title is set as a pair: display-serif title, then the original-script title beneath in grotesk at the next size down in muted parchment, tagged with its `lang`. The second line appears only when the original differs from the title. Both lines truncate together on cards.
+**The Credit Pair Rule.** Every title is set as a pair: display title, then the original-script title beneath in grotesk at the next size down in muted parchment, tagged with its `lang`. The second line appears only when the original differs from the title. Both lines truncate together on cards.
 
-**The Serif Names, Sans Works Rule.** Gloock is for names and headings only, always weight 400. Never set buttons, labels, metadata or body text in the serif, and never bold it.
+**The Dela Names, Zen Works Rule.** Dela is for names and headings only, always weight 400. Never set buttons, labels, metadata or body text in it, and never bold it.
 
 ## Layout
 
@@ -336,7 +333,7 @@ The sample diary set as film end credits: a right-aligned role column (status in
 
 ### Dialogs and Drawers
 
-Popover ink, 20px radius, a hairline ring at 10% parchment, floating-panel shadow, 24px padding, Title-size Gloock heading. The overlay is warm black `oklch(0.08 0.01 50 / 0.62)` with a 2px backdrop blur. They open with a 150ms fade and a zoom from 95%. The footer sits on muted ink at 40% with a hairline top border. Drawers (mobile) use the same type with a 100px grab handle.
+Popover ink, 20px radius, a hairline ring at 10% parchment, floating-panel shadow, 24px padding, Title-size Dela heading. The overlay is warm black `oklch(0.08 0.01 50 / 0.62)` with a 2px backdrop blur. They open with a 150ms fade and a zoom from 95%. The footer sits on muted ink at 40% with a hairline top border. Drawers (mobile) use the same type with a 100px grab handle.
 
 ### Motion
 
@@ -364,7 +361,7 @@ One easing for everything that moves: ease-out-expo `cubic-bezier(0.16, 1, 0.3, 
 - **Don't** put horizontal carousels on the dashboard or let any row clip a card mid-poster; rails belong on profile-style browsing and must snap to whole items.
 - **Don't** print a title twice: no titled fallback poster next to a printed credit pair.
 - **Don't** use blue-black or pure-grey neutrals, or opaque grey borders.
-- **Don't** set the UI, buttons or metadata in Gloock, and don't bold Gloock.
+- **Don't** set the UI, buttons or metadata in Dela, and don't bold Dela.
 - **Don't** build stat-card grids or dashboard tables; counts are one line of prose.
 - **Don't** add uppercase tracked eyebrows above headings; that letter style lives only in the credits roll's role column.
 - **Don't** imitate Netflix, Letterboxd or MyAnimeList: no edge-to-edge glowing tile walls.

@@ -20,6 +20,8 @@ export default defineConfig({
   },
   preview: { headers },
   build: {
+    // Fonts stay files: inlined, every visit would download scripts it doesn't show.
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
     rolldownOptions: {
       output: {
         // Libraries change rarely: kept apart, browsers keep them across deploys.

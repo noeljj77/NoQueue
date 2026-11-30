@@ -27,7 +27,7 @@ interface TitlePairProps {
 }
 
 /**
- * The "credit pair": the title in the display serif, its original-script title
+ * The "credit pair": the title in the display face, its original-script title
  * beneath in UI type — every language set as an equal.
  */
 export function TitlePair({
@@ -57,7 +57,11 @@ export function TitlePair({
       {showOriginal && (
         <p
           lang={media.originalLanguage ?? undefined}
-          className={cn('text-muted-foreground mt-0.5', originalSize[size], truncate && 'truncate')}
+          className={cn(
+            'text-muted-foreground mt-0.5',
+            originalSize[size],
+            truncate ? 'truncate' : '[overflow-wrap:anywhere]',
+          )}
         >
           {media.originalTitle}
         </p>

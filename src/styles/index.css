@@ -1,8 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import '@fontsource/gloock/400.css';
-@import '@fontsource-variable/schibsted-grotesk';
+@import './fonts.css';
 
 /*
  * NoQueue — "Tungsten".
@@ -15,11 +14,11 @@
 @theme inline {
   /* Type. Indic and Japanese system faces follow so original titles render. */
   --font-sans:
-    'Schibsted Grotesk Variable', 'Nirmala UI', 'Noto Sans Malayalam', 'Noto Sans Tamil',
+    'Zen Kaku Gothic New', 'Nirmala UI', 'Noto Sans Malayalam', 'Noto Sans Tamil',
     'Noto Sans Devanagari', 'Yu Gothic UI', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
   --font-display:
-    'Gloock', 'Nirmala UI', 'Noto Serif Malayalam', 'Noto Serif Tamil', 'Noto Serif Devanagari',
-    'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif JP', Georgia, serif;
+    'Dela Gothic One', 'Nirmala UI', 'Noto Sans Malayalam', 'Noto Sans Tamil',
+    'Noto Sans Devanagari', 'Yu Gothic UI', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
   --font-heading: var(--font-display);
 
   /* shadcn semantic colours */
@@ -182,7 +181,6 @@
 
   body {
     @apply bg-background text-foreground min-h-dvh antialiased;
-    font-feature-settings: 'ss01';
     caret-color: var(--primary);
   }
 
@@ -240,7 +238,8 @@
 @utility font-display {
   font-family: var(--font-display);
   font-weight: 400;
-  letter-spacing: -0.01em;
+  /* Dela is very wide: drawn at a matching size, it fits the space a title has. */
+  font-size-adjust: 0.47;
 }
 
 /* Horizontal rails: native touch scroll with snap, no visible bar on touch. */
