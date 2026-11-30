@@ -36,9 +36,10 @@ export type LoadEpisodes = (
 /** A problem to show next to the question, in plain words. */
 export class SoFarError extends Error {}
 
-interface Listed {
+export interface Listed {
   number: number
   airDate: string | null
+  title?: string | null
 }
 
 /** Drops what hasn't aired: future dates, and undated episodes listed after one. */
@@ -79,6 +80,20 @@ async function listSeason(source: EpisodeSource, season: SoFarSeason | null, loa
   if (count && ref?.provider !== 'tmdb')
     return Array.from({ length: count }, (_, i) => ({ number: i + 1, airDate: null }))
   return null
+}
+
+/** The aired episodes of one season, to choose from. Null when there is nothing to list. */
+export async function availableEpisodes(
+  source: EpisodeSource,
+  seasonNumber: number,
+  load: LoadEpisodes,
+  today: string,
+): Promise<Listed[] | null> {
+  const seasons = regularSeasons(source)
+  const season = seasons.find((s) => s.number === seasonNumber) ?? null
+  if (seasons.length > 0 && !season) return null
+  const list = await listSeason(source, season, load)
+  return list && aired(list, today)
 }
 
 const plural = (n: number) => `${n} ${n === 1 ? 'episode' : 'episodes'}`

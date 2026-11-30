@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   aired,
+  availableEpisodes,
   episodesSoFar,
   SoFarError,
   type EpisodeSource,
@@ -55,6 +56,28 @@ const text = async (
   l: LoadEpisodes = load,
 ) =>
   (await episodesSoFar(source, answer, l, TODAY)).map((e) => `${e.season}:${e.episode}`).join(' ')
+
+describe('availableEpisodes', () => {
+  const numbers = async (source: EpisodeSource, n: number, l: LoadEpisodes = load) =>
+    (await availableEpisodes(source, n, l, TODAY))?.map((e) => e.number)
+
+  it('lists the chosen season only, across pages', async () => {
+    expect(await numbers(show, 1)).toEqual([1, 2, 3])
+    expect(await numbers(show, 2)).toEqual([1, 2])
+  })
+
+  it('leaves out what has not aired', async () => {
+    const l = lists({ 2: [...run(1, 1), ...run(2, 2, '2026-12-06')] })
+    expect(await numbers(show, 2, l)).toEqual([1])
+  })
+
+  it('counts for a hand-added title, and lists nothing it would have to guess', async () => {
+    expect(await numbers({ ref: null, seasons: [], total: 3 }, 1)).toEqual([1, 2, 3])
+    expect(await numbers({ ref: null, seasons: [], total: null }, 1)).toBeUndefined()
+    expect(await numbers(show, 9)).toBeUndefined()
+    expect(await numbers(show, 1, lists({}))).toBeUndefined()
+  })
+})
 
 describe('episodesSoFar', () => {
   it('means every regular episode, across pages and seasons, without specials', async () => {

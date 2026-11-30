@@ -399,3 +399,12 @@ approval.
 **Verified**: 91 unit tests, 25/25 end to end (accessibility scan, dark and light, 360px), and a pixel
 check for cut-off letters in five scripts at 360 and 1280px, in Edge on Windows. **Not tested**: Safari,
 Android, a real phone. No database change.
+
+## Last episode watched is a dropdown (owner's request, 2026-11-30)
+
+"Up to…" lists the chosen season's aired episodes, number and name, instead of asking for a number.
+Choosing another season clears the episode. A hand-added title without a total, or a list that can't be
+reached, still takes a typed number.
+
+**Verified**: 94 unit tests, 26/26 end to end, and One Piece's 1180 episodes checked once by script. No database
+change.

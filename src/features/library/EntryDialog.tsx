@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Globe, Heart, LoaderCircle, Lock, Trash2, UsersRound, type LucideIcon } from 'lucide-react'
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -19,10 +19,12 @@ import { loadCatalogEpisodes } from '@/features/catalog/api'
 import { usePreferences } from '@/features/preferences/usePreferences'
 import { useEpisodeProgress, useSetWatchedSoFar } from '@/features/watch/queries'
 import {
+  availableEpisodes,
   episodesSoFar,
   regularSeasons,
   SoFarError,
   type EpisodeSource,
+  type LoadEpisodes,
   type SoFar,
 } from '@/features/watch/soFar'
 import { SoFarField, type SoFarForm } from '@/features/watch/SoFarField'
@@ -142,6 +144,21 @@ export function EntryDialog({
     episode: entry?.current_episode_number ? String(entry.current_episode_number) : '',
   }
 
+  const loadPage: LoadEpisodes = (ref, season, page) =>
+    queryClient.fetchQuery({
+      queryKey: ['catalog', 'episodes-page', ref, season, page],
+      queryFn: ({ signal }) => loadCatalogEpisodes({ ...ref, season, page }, signal),
+      staleTime: 30 * 60_000,
+    })
+  const choices = useQuery({
+    queryKey: ['catalog', 'episode-choices', source, soFar.season],
+    queryFn: () => (source ? availableEpisodes(source, soFar.season, loadPage, today()) : null),
+    enabled: open && asksHowFar && soFar.type === 'upTo',
+    staleTime: 30 * 60_000,
+    // Typing the number is the way out, so don't keep anyone waiting for it.
+    retry: false,
+  })
+
   const set = <K extends keyof EntryForm>(key: K, value: EntryForm[K]) =>
     setForm((current) => ({ ...current, [key]: value }))
 
@@ -168,17 +185,7 @@ export function EntryDialog({
       // Worked out before anything is saved, so a bad answer changes nothing.
       const episodes =
         source && answer.type !== 'keep'
-          ? await episodesSoFar(
-              source,
-              answer,
-              (ref, season, page) =>
-                queryClient.fetchQuery({
-                  queryKey: ['catalog', 'episodes-page', ref, season, page],
-                  queryFn: ({ signal }) => loadCatalogEpisodes({ ...ref, season, page }, signal),
-                  staleTime: 30 * 60_000,
-                }),
-              today(),
-            )
+          ? await episodesSoFar(source, answer, loadPage, today())
           : null
       const saved = await save.mutateAsync({
         target,
@@ -261,6 +268,8 @@ export function EntryDialog({
               <SoFarField
                 source={source}
                 value={soFar}
+                episodes={choices.data}
+                episodesFailed={choices.isError}
                 onChange={(value) => {
                   setChosen(value)
                   setSoFarError(null)

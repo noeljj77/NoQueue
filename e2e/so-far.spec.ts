@@ -67,14 +67,20 @@ test('“up to” on a show with seasons marks the earlier ones too, and can be 
   await dialogOf(who).locator('button[type=submit]').click()
   await expect(dialogOf(who).getByText('Which episode did you last watch?')).toBeVisible()
   await dialogOf(who).getByLabel('Season', { exact: true }).selectOption('2')
-  await dialogOf(who).getByLabel('Last episode watched').fill('99')
+  // The season's own episodes to choose from, and choosing another season starts again.
+  const episode = dialogOf(who).getByLabel('Last episode watched')
+  await expect(episode.locator('option:enabled')).toHaveCount(10, { timeout: 30_000 })
+  await expect(episode.locator('option:enabled').first()).toHaveText(/^1\. ./)
+  await episode.selectOption('10')
+  await dialogOf(who).getByLabel('Season', { exact: true }).selectOption('1')
+  await expect(episode.locator('option:enabled')).toHaveCount(9, { timeout: 30_000 })
+  await expect(episode).toHaveValue('')
   await dialogOf(who).locator('button[type=submit]').click()
-  await expect(dialogOf(who).getByText('That season has 10 episodes so far.')).toBeVisible({
-    timeout: 30_000,
-  })
+  await expect(dialogOf(who).getByText('Which episode did you last watch?')).toBeVisible()
   expect((await who.db.from('library_entries').select('id')).data).toEqual([])
 
-  await dialogOf(who).getByLabel('Last episode watched').fill('3')
+  await dialogOf(who).getByLabel('Season', { exact: true }).selectOption('2')
+  await episode.selectOption('3')
   await save(who)
   expect(await marked(who)).toEqual([
     ...Array.from({ length: 9 }, (_, i) => `1:${i + 1}`),
@@ -105,7 +111,7 @@ test('“up to” on a show with seasons marks the earlier ones too, and can be 
   await page.getByRole('button', { name: 'Edit entry' }).click()
   await pick(who, 'Up to…')
   await dialogOf(who).getByLabel('Season', { exact: true }).selectOption('1')
-  await dialogOf(who).getByLabel('Last episode watched').fill('2')
+  await dialogOf(who).getByLabel('Last episode watched').selectOption('2')
   await save(who)
   expect(await marked(who)).toEqual(['1:1', '1:2', '2:4'])
 })
@@ -127,6 +133,27 @@ test('a title already marked Completed with nothing ticked is fixed by opening a
   await save(who)
   await expect(page.getByText('Watched up to episode 6 of 6')).toBeVisible()
   expect(await marked(who)).toHaveLength(6)
+})
+
+test('a hand-added show lists its episodes, or asks for the number without a total', async ({
+  person,
+}) => {
+  const who = await person('uma')
+  const { page } = who
+  for (const total of [6, null]) {
+    const id = await seedTitle({ title: 'By Hand', kind: 'series', known_episode_count: total })
+    seeded.push(id)
+    await page.goto(`/title/${id}`)
+    await page.getByRole('button', { name: 'Add to library' }).click()
+    await pick(who, 'Watching')
+    const episode = dialogOf(who).getByLabel('Last episode watched')
+    if (total) {
+      await expect(episode.locator('option:enabled')).toHaveCount(6)
+      await episode.selectOption('4')
+    } else await episode.fill('4')
+    await save(who)
+    await expect.poll(() => marked(who)).toHaveLength(total ? 4 : 8)
+  }
 })
 
 test('a very long show is marked whole, skipping what has not aired', async ({ person }) => {
@@ -157,6 +184,13 @@ test('the question passes the accessibility scan, dark and light, on a phone', a
   await pick(who, 'Watching')
   await dialogOf(who).locator('button[type=submit]').click()
   await expect(dialogOf(who).getByRole('alert')).toBeVisible()
+  // Long episode names must not push the list past the edge of a phone.
+  const list = dialogOf(who).getByLabel('Last episode watched')
+  await expect(list).toBeEnabled({ timeout: 30_000 })
+  await list.selectOption('9')
+  const [box, dialog] = [await list.boundingBox(), await dialogOf(who).boundingBox()]
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThan((dialog?.x ?? 0) + (dialog?.width ?? 0))
+  await page.screenshot({ path: 'test-results/so-far-phone.png' })
   for (const theme of ['dark', 'light']) {
     await page.evaluate(
       (t) => document.documentElement.classList.toggle('dark', t === 'dark'),
