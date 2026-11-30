@@ -38,7 +38,7 @@ select is(
    where p.pronamespace = 'public'::regnamespace and p.prosecdef
      and has_function_privilege('authenticated', p.oid, 'execute')),
   array['find_profiles', 'get_follow_list', 'get_my_blocks', 'get_my_follow_requests',
-    'get_profile_activity', 'get_profile_card', 'get_profile_stats', 'get_shared_entries'],
+    'get_profile_card', 'get_profile_stats', 'get_shared_entries'],
   'only the reviewed elevated functions are callable');
 select is(
   (select count(*)::int from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
@@ -71,8 +71,8 @@ select is(
   array['Manual Shared'], 'the shared entry itself still shows');
 select is(
   (select count(*)::int from public.get_shared_entries('81000000-0000-0000-0000-000000000000') e
-   where to_jsonb(e)::text ~ 'my own words|rating|review|started'),
-  0, 'no rating, note or start date comes with it');
+   where to_jsonb(e)::text ~ 'my own words|rating|review|started|completed_at|updated_at|[0-9]{4}-[0-9]{2}-[0-9]{2}T'),
+  0, 'no rating, note or date comes with it');
 select is(
   (select array_agg(library_entry_id::text) from public.profile_favorites),
   array['85000000-0000-0000-0000-000000000003'], 'the Top 10 shows the shared title only');

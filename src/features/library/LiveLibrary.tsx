@@ -17,6 +17,7 @@ import { statusMeta } from '@/lib/status'
 import { LIBRARY_STATUSES } from '@/types/media'
 import {
   applyLibraryFilters,
+  completedSummary,
   filterOptions,
   readLibraryFilters,
   SORT_LABELS,
@@ -228,7 +229,7 @@ function Entries({
             status={tab === 'all' ? entry.status : undefined}
             isFavorite={entry.isFavorite}
             rating={ratingsEnabled ? entry.rating : undefined}
-            progress={entry.status === 'watching' ? entry.progress : null}
+            progress={entry.progress}
           />
         </li>
       ))}
@@ -351,7 +352,12 @@ export function LiveLibrary() {
   return (
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-4xl sm:text-5xl">Library</h1>
+        <div>
+          <h1 className="font-display text-4xl sm:text-5xl">Library</h1>
+          {library.data && library.data.length > 0 && (
+            <p className="text-muted-foreground mt-2">{completedSummary(library.data)}</p>
+          )}
+        </div>
         <ToggleGroup
           type="single"
           aria-label="Layout"

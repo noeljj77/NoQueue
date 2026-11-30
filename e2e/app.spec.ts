@@ -101,35 +101,76 @@ test('6. ratings can be switched off without losing them', async ({ person }) =>
   expect(data).toEqual({ rating: 8, review: 'Edited while ratings were off' })
 })
 
-test('7, 14. a film watched twice shows both dates, in the diary and the statistics', async ({
-  person,
-}) => {
+test('a completed film counts as watched, with no dates to fill in', async ({ person }) => {
   const who = await person('cat')
-  const { page, db } = who
-  const id = await title({ title: 'Twice Seen', runtime_minutes: 90 })
-  await track(who, id, { status: 'completed' })
-  await page.goto(`/title/${id}`)
-  for (const [button, when] of [
-    [/^Log a watch/, '2026-01-05T20:00'],
-    [/^Log a rewatch/, '2026-02-06T21:00'],
-  ] as const) {
-    await page.getByRole('button', { name: button }).click()
-    const dialog = page.getByRole('dialog')
-    await dialog.getByLabel('Watched on').fill(when)
-    await dialog.getByRole('button', { name: 'Log watch' }).click()
-    await expect(dialog).toBeHidden()
-  }
-  await expect(page.getByText('5 Jan 2026, 20:00')).toBeVisible()
-  await expect(page.getByText('6 Feb 2026, 21:00')).toBeVisible()
-  const { data } = await db.from('watch_events').select('is_rewatch').order('watched_at')
-  expect(data).toEqual([{ is_rewatch: false }, { is_rewatch: true }])
-
-  await page.goto('/history')
-  await expect(page.getByText('Twice Seen').first()).toBeVisible()
+  const { page } = who
+  const id = await title({ title: 'Seen Once', runtime_minutes: 120 })
+  await track(who, id)
   await page.goto('/stats')
-  await expect(page.getByText('3 hours')).toBeVisible()
-  await page.getByRole('combobox', { name: 'Year' }).selectOption('2026')
-  await expect(page.getByRole('img', { name: 'January 2026: 1 film, 0 episodes' })).toBeVisible()
+  await expect(page.getByText('0 minutes')).toBeVisible()
+
+  await page.goto(`/title/${id}`)
+  await page.getByRole('button', { name: 'Edit entry' }).click()
+  await page.getByRole('radio', { name: 'Completed' }).click()
+  await expect(page.getByRole('dialog').locator('input[type^=date]')).toHaveCount(0)
+  await page.getByRole('dialog').getByRole('button', { name: /^Save/ }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  await page.goto('/stats')
+  await expect(page.getByText('2 hours')).toBeVisible()
+  await page.goto('/library')
+  await expect(page.getByText('Completed 1 film', { exact: true })).toBeVisible()
+})
+
+test('no screen says when anything was watched, and the diary is gone', async ({ person }) => {
+  test.setTimeout(120_000)
+  const who = await person('dot')
+  const { page } = who
+  await who.db
+    .from('profiles')
+    .update({ profile_visibility: 'public', show_stats: true, show_activity: true })
+    .eq('id', who.id)
+  const id = await title({ title: 'Dated Film' })
+  const entry = await track(who, id, {
+    status: 'completed',
+    visibility: 'public',
+    started_at: '2026-01-05',
+    completed_at: '2026-02-06',
+  })
+  // As stored by the old diary.
+  await who.db.from('watch_events').insert({
+    user_id: who.id,
+    library_entry_id: entry,
+    event_type: 'movie_watch',
+    watched_at: '2026-02-06T21:00:00Z',
+  })
+  await page.goto('/history')
+  await expect(page).toHaveURL('/library')
+  for (const path of [
+    '/app',
+    '/library',
+    '/stats',
+    '/collections',
+    `/profile/${who.username}`,
+    `/title/${id}`,
+    '/settings',
+    '/settings/profile',
+  ]) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    const text = await page.locator('body').innerText()
+    expect(text, path).not.toMatch(
+      /diary|\b(5 Jan|6 Feb|Jan 2026|Feb 2026)\b|\d{1,2}:\d{2}|recent activity|watch activity/i,
+    )
+    await expect(page.locator('input[type^=date], time'), path).toHaveCount(0)
+  }
+  // Nor does the API hand a friend any of it.
+  const friend = await person('eli')
+  const { data } = await friend.db.rpc('get_shared_entries', { target: who.id })
+  expect(data).toHaveLength(1)
+  expect(JSON.stringify(data)).not.toMatch(/\d{4}-\d{2}-\d{2}|_at"/)
+  expect((await friend.db.from('watch_events').select('id')).data).toEqual([])
 })
 
 test('3, 8. search finds anime; episodes count once however often they are watched', async ({
@@ -226,10 +267,7 @@ test('2, 10, 12. private titles stay private everywhere a friend can look', asyn
     rating: 2,
     review: 'hidden words',
   })
-  await owner.db
-    .from('profiles')
-    .update({ profile_visibility: 'public', show_activity: true })
-    .eq('id', owner.id)
+  await owner.db.from('profiles').update({ profile_visibility: 'public' }).eq('id', owner.id)
   await owner.db.rpc('set_profile_favorites', { entry_ids: [secretEntry, sharedEntry] })
   await owner.db.from('watch_events').insert(
     [secretEntry, sharedEntry].map((library_entry_id) => ({
@@ -270,7 +308,6 @@ test('2, 10, 12. private titles stay private everywhere a friend can look', asyn
   })
   await friend.page.goto(`/profile/${owner.username}`)
   await expect(friend.page.getByRole('heading', { name: 'Shared Film' }).first()).toBeVisible()
-  await expect(friend.page.getByRole('heading', { name: 'Recent activity' })).toBeVisible()
   await expect(friend.page.getByText('Secret Film')).toHaveCount(0)
   await friend.page.goto(collectionUrl)
   await expect(friend.page.getByRole('heading', { name: 'Shared Film' })).toBeVisible()
@@ -393,7 +430,6 @@ test('15. every page fits a phone and passes the accessibility scan, dark and li
     '/app',
     '/search',
     '/library',
-    '/history',
     '/stats',
     '/collections',
     `/collections/${collection?.id}`,
@@ -440,7 +476,7 @@ test('15. dialogs and menus pass the accessibility scan too', async ({ person })
     await page.goto(`/title/${id}`)
     const set = () =>
       page.evaluate((t) => document.documentElement.classList.toggle('dark', t === 'dark'), theme)
-    for (const button of [/^Edit entry/, /^Log a watch/, /^Add to collection/]) {
+    for (const button of [/^Edit entry/, /^Add to collection/]) {
       await page.getByRole('button', { name: button }).click()
       await expect(page.getByRole('dialog')).toBeVisible()
       await set()

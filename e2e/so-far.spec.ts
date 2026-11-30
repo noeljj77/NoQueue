@@ -27,9 +27,7 @@ async function marked(who: Person) {
   return (data ?? []).map((e) => `${e.season_number}:${e.episode_number}`)
 }
 
-test('adding a finished anime marks every episode, without filling the diary or charts', async ({
-  person,
-}) => {
+test('adding a finished anime marks every episode', async ({ person }) => {
   const who = await person('pam')
   const { page } = who
   await page.goto('/title/tenrai-anime-52991')
@@ -51,21 +49,10 @@ test('adding a finished anime marks every episode, without filling the diary or 
   expect(await marked(who)).toHaveLength(28)
 
   await page.goto('/library')
-  await expect(page.getByText('28 of 28 episodes')).toHaveCount(0) // only shown while watching
-  await page.goto('/history')
-  await expect(page.getByText('No watches logged yet')).toBeVisible()
+  await expect(page.getByText('Completed 1 anime · 28 episodes watched')).toBeVisible()
+  await expect(page.getByText('28 of 28 episodes')).toBeVisible()
   await page.goto('/stats')
-  await expect(page.getByText('Nothing logged in')).toBeVisible()
   await expect(page.getByText('28', { exact: true }).first()).toBeVisible()
-
-  // Watching one again afterwards is a rewatch, and that does reach the diary.
-  await page.goto('/title/tenrai-anime-52991')
-  await page.getByRole('button', { name: 'More for episode 1', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Log a rewatch' }).click()
-  await expect(page.getByText(/watched 2 times/)).toBeVisible()
-  await page.goto('/history')
-  await expect(page.getByText(/Frieren/).first()).toBeVisible()
-  expect(await marked(who)).toHaveLength(28)
 })
 
 test('“up to” on a show with seasons marks the earlier ones too, and can be changed', async ({

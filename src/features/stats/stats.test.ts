@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { nextEpisode } from '@/features/dashboard/nextEpisode'
 import { fetchAll } from '@/lib/fetchAll'
-import { formatDate, formatDay } from '@/lib/format'
-import { foldTail, niceMax, watchTime } from './scale'
+import { foldTail, watchTime } from './scale'
 
 describe('nextEpisode', () => {
   const seasons = [
@@ -39,10 +38,6 @@ describe('nextEpisode', () => {
 })
 
 describe('chart scale', () => {
-  it('rounds the axis up to an even whole number', () => {
-    expect([0, 1, 2, 3, 7, 11, 25, 99, 101].map(niceMax)).toEqual([2, 2, 2, 4, 8, 12, 30, 100, 120])
-  })
-
   it('folds the tail into Other without losing anything', () => {
     const rows = ['a', 'b', 'c', 'd'].map((label) => ({ label, count: 2 }))
     expect(foldTail(rows, 2)).toEqual([
@@ -73,12 +68,5 @@ describe('fetchAll', () => {
     await expect(
       fetchAll(() => Promise.resolve({ data: null, error: new Error('nope') })),
     ).rejects.toThrow('nope')
-  })
-})
-
-describe('dates', () => {
-  it('formats instants and calendar days', () => {
-    expect(formatDay('2026-11-28T12:00:00+00:00')).toBe('28 Nov 2026')
-    expect(formatDate('2026-11-28')).toBe('28 Nov 2026')
   })
 })

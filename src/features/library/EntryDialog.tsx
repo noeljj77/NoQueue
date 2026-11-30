@@ -414,7 +414,7 @@ export function EntryDialog({
         open={confirmRemove}
         onOpenChange={setConfirmRemove}
         title={`Remove ${media.title}?`}
-        description="This deletes its status, rating, notes and any watch history for it. It can’t be undone."
+        description="This deletes its status, rating, notes and watched episodes. It can’t be undone."
         confirmLabel={remove.isPending ? 'Removing' : 'Remove from library'}
         onConfirm={() => void confirmRemoval()}
       />

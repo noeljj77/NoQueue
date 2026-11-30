@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MediaSummary } from '@/types/media'
-import {
-  activitySeenBy,
-  asSeenBy,
-  reaches,
-  type ActivityItem,
-  type ProfileContent,
-  type ProfileEntry,
-} from './audience'
+import { asSeenBy, reaches, type ProfileContent, type ProfileEntry } from './audience'
 import { moveItem, readLayout, SECTION_IDS, writeLayout } from './layout'
 
 const media = (id: string): MediaSummary => ({ id, title: id, kind: 'movie', category: 'general' })
@@ -19,8 +12,6 @@ const entry = (id: string, visibility: ProfileEntry['visibility']): ProfileEntry
   status: 'completed',
   isFavorite: true,
   visibility,
-  completedAt: null,
-  updatedAt: '2026-11-01T00:00:00Z',
   season: null,
   episode: null,
 })
@@ -92,37 +83,6 @@ describe('asSeenBy', () => {
       favorites: [],
       collections: [],
     })
-  })
-})
-
-describe('activitySeenBy', () => {
-  const items: ActivityItem[] = [
-    {
-      id: '1',
-      eventType: 'movie_watch',
-      season: null,
-      episode: null,
-      watchedAt: '2026-11-01T00:00:00Z',
-      isRewatch: false,
-      entryVisibility: 'private',
-      media: media('a'),
-    },
-    {
-      id: '2',
-      eventType: 'movie_watch',
-      season: null,
-      episode: null,
-      watchedAt: '2026-11-02T00:00:00Z',
-      isRewatch: true,
-      entryVisibility: 'public',
-      media: media('b'),
-    },
-  ]
-
-  it('is empty for others unless activity is shared', () => {
-    expect(activitySeenBy(items, 'follower', 'public', false)).toEqual([])
-    expect(activitySeenBy(items, 'follower', 'public', true).map((i) => i.id)).toEqual(['2'])
-    expect(activitySeenBy(items, 'owner', 'public', false)).toHaveLength(2)
   })
 })
 

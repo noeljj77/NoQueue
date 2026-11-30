@@ -27,7 +27,7 @@ import { cn } from '@/lib/utils'
 import { useCatalogEpisodes, type CatalogRef } from '../queries'
 
 type Season = CatalogDetails['seasons'][number]
-type Progress = Map<string, Pick<ProgressRow, 'times_watched' | 'last_watched_at'>>
+type Progress = Map<string, Pick<ProgressRow, 'times_watched'>>
 
 interface Confirmation {
   title: string
@@ -69,7 +69,7 @@ function EpisodeRow({
     } else if (watched.times_watched > 1) {
       tracking.confirm({
         title: `Unmark episode ${ep.number}?`,
-        description: `This removes all ${watched.times_watched} viewings of “${title}” from your diary.`,
+        description: `This removes all ${watched.times_watched} viewings of “${title}”.`,
         confirmLabel: 'Unmark episode',
         onConfirm: () => tracking.unmark(season, ep.number),
       })
@@ -266,7 +266,7 @@ function SeasonRow({
                       onClick={() =>
                         tracking.confirm({
                           title: `Unmark ${season.name}?`,
-                          description: `This removes every logged viewing of its ${watchedCount} watched ${watchedCount === 1 ? 'episode' : 'episodes'} from your diary.`,
+                          description: `This removes every logged viewing of its ${watchedCount} watched ${watchedCount === 1 ? 'episode' : 'episodes'}.`,
                           confirmLabel: 'Unmark season',
                           onConfirm: () => tracking.unmark(season.number),
                         })

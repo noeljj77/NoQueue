@@ -9,12 +9,11 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { activitySeenBy, asSeenBy, type Audience } from '@/features/social/audience'
+import { asSeenBy, type Audience } from '@/features/social/audience'
 import { readLayout, STAT_KEYS } from '@/features/social/layout'
 import { FollowButton, ProfileMenu } from '@/features/social/ProfileActions'
 import { ProfileHero, ProfileView, type ProfileHeader } from '@/features/social/ProfileView'
 import {
-  useProfileActivity,
   useProfileCard,
   useProfileContent,
   useProfileStats,
@@ -80,7 +79,6 @@ function AccountProfile() {
 function OtherProfile({ card }: { card: ProfileCard }) {
   const content = useProfileContent(card.id)
   const stats = useProfileStats(card.id, card.show_stats)
-  const activity = useProfileActivity(card.id, card.show_activity)
 
   if (content.isError)
     return <ErrorState message={content.error.message} onRetry={() => void content.refetch()} />
@@ -91,7 +89,6 @@ function OtherProfile({ card }: { card: ProfileCard }) {
       layout={readLayout(card.profile_layout)}
       content={content.data}
       stats={card.show_stats ? stats.data : null}
-      activity={card.show_activity ? activity.data : undefined}
       actions={
         <>
           <FollowButton person={card} status={card.follow_status} />
@@ -173,19 +170,14 @@ function OwnProfile({ card }: { card: ProfileCard }) {
   const audience: Audience = raw === 'follower' || raw === 'visitor' ? raw : 'owner'
   const content = useProfileContent(card.id)
   const stats = useProfileStats(card.id, true)
-  const activity = useProfileActivity(card.id, true)
   const layout = readLayout(card.profile_layout)
 
   const showStats = card.show_stats
-  const showActivity = card.show_activity
 
   const seen = useMemo(
     () => (content.data ? asSeenBy(content.data, audience, card.profile_visibility) : undefined),
     [content.data, audience, card.profile_visibility],
   )
-  const seenActivity = activity.data
-    ? activitySeenBy(activity.data, audience, card.profile_visibility, showActivity)
-    : undefined
   let seenStats: ProfileStats | null | undefined = stats.data
   if (audience !== 'owner' && stats.data) {
     seenStats = showStats
@@ -253,7 +245,6 @@ function OwnProfile({ card }: { card: ProfileCard }) {
         layout={layout}
         content={seen}
         stats={seenStats}
-        activity={seenActivity}
         flush={false}
         actions={
           <Button asChild variant="outline">

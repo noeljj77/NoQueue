@@ -1,4 +1,4 @@
-import { Lock, Repeat2 } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { UserAvatar } from '@/components/layout/UserMenu'
@@ -6,7 +6,6 @@ import { BackdropHero } from '@/components/media/BackdropHero'
 import { Poster } from '@/components/media/Poster'
 import { PosterCard } from '@/components/media/PosterCard'
 import { PosterRail, RailItem } from '@/components/media/PosterRail'
-import { TitlePair } from '@/components/media/TitlePair'
 import {
   Dialog,
   DialogContent,
@@ -16,10 +15,9 @@ import {
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CollectionCard } from '@/features/collections/CollectionCover'
-import { formatDay } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { MediaSummary } from '@/types/media'
-import type { ActivityItem, ProfileContent, ProfileEntry } from './audience'
+import type { ProfileContent, ProfileEntry } from './audience'
 import {
   accentStyle,
   SECTION_LABELS,
@@ -49,7 +47,6 @@ interface ProfileViewProps {
   layout: ProfileLayout
   content: ProfileContent | undefined
   stats: ProfileStats | null | undefined
-  activity: ActivityItem[] | undefined
   /** Buttons at the header's end (follow, menu, edit). */
   actions?: ReactNode
   /** Above the header, e.g. the owner's "viewing as" switcher. */
@@ -66,7 +63,6 @@ export function ProfileView({
   layout,
   content,
   stats,
-  activity,
   actions,
   banner,
   listsOpen = true,
@@ -76,14 +72,7 @@ export function ProfileView({
   const order = layout.sections.filter((id) => id !== 'hero' && !hidden.has(id))
   const rendered = content
     ? order.map((id) => (
-        <Section
-          key={id}
-          id={id}
-          content={content}
-          stats={stats}
-          activity={activity}
-          layout={layout}
-        />
+        <Section key={id} id={id} content={content} stats={stats} layout={layout} />
       ))
     : null
 
@@ -256,13 +245,11 @@ function Section({
   id,
   content,
   stats,
-  activity,
   layout,
 }: {
   id: SectionId
   content: ProfileContent
   stats: ProfileStats | null | undefined
-  activity: ActivityItem[] | undefined
   layout: ProfileLayout
 }) {
   const wall = layout.posterWall
@@ -313,12 +300,7 @@ function Section({
       return (
         <EntryShelf
           title={SECTION_LABELS.recently_completed}
-          entries={content.entries
-            .filter((e) => e.status === 'completed')
-            .sort((a, b) =>
-              (b.completedAt ?? b.updatedAt).localeCompare(a.completedAt ?? a.updatedAt),
-            )
-            .slice(0, 18)}
+          entries={content.entries.filter((e) => e.status === 'completed').slice(0, 18)}
           wall={wall}
         />
       )
@@ -356,9 +338,6 @@ function Section({
         </section>
       )
     }
-    case 'activity':
-      if (!activity || activity.length === 0) return null
-      return <ActivityList items={activity} />
     case 'stats':
       if (!stats || Object.keys(stats).length === 0) return null
       return <StatsTiles stats={stats} />
@@ -430,47 +409,6 @@ function WallPoster({ media }: { media: MediaSummary }) {
       <Poster media={media} />
       <span className="sr-only">{media.title}</span>
     </Link>
-  )
-}
-
-function ActivityList({ items }: { items: ActivityItem[] }) {
-  return (
-    <section aria-labelledby="sec-activity">
-      <h2 id="sec-activity" className="font-display mb-5 text-2xl">
-        Recent activity
-      </h2>
-      <ol className="bg-card divide-y rounded-2xl border">
-        {items.map((item) => (
-          <li key={item.id} className="relative flex items-center gap-4 p-3 sm:p-4">
-            <Poster media={item.media} fallbackTitle={false} className="w-10 shrink-0" />
-            <div className="min-w-0 flex-1">
-              <Link
-                to={`/title/${item.media.id}`}
-                className="block rounded-sm outline-offset-4 after:absolute after:inset-0 after:content-['']"
-              >
-                <TitlePair media={item.media} size="sm" as="h3" truncate />
-              </Link>
-              <p className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-xs">
-                {item.eventType === 'episode_watch'
-                  ? `Watched S${item.season} E${item.episode}`
-                  : 'Watched'}
-                {item.isRewatch && (
-                  <span className="inline-flex items-center gap-1">
-                    · <Repeat2 aria-hidden className="size-3" /> rewatch
-                  </span>
-                )}
-              </p>
-            </div>
-            <time
-              dateTime={item.watchedAt}
-              className="text-muted-foreground shrink-0 text-xs tabular-nums"
-            >
-              {formatDay(item.watchedAt)}
-            </time>
-          </li>
-        ))}
-      </ol>
-    </section>
   )
 }
 

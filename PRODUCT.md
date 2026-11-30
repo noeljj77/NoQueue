@@ -27,9 +27,9 @@ unique counts), and the profile feels like a curated entertainment identity the 
 
 ## Positioning
 
-One diary that treats Malayalam, Tamil and Hindi cinema, English film/TV and anime as equals, with
+One library that treats Malayalam, Tamil and Hindi cinema, English film/TV and anime as equals, with
 episode-exact tracking and privacy decided per entry and per collection — a public profile never makes
-a private entry public. It is a catalogue and diary, never a streaming site.
+a private entry public. It is a catalogue and a library, never a streaming site.
 
 ## Operating Context
 
@@ -75,3 +75,9 @@ comes from TMDB/Tenrai at runtime; development fixtures must be clearly labelled
 Full keyboard navigation, visible focus, labelled icon buttons, modal focus trap and restore, AA
 contrast, reduced-motion support, never colour alone for meaning, comfortable touch targets on mobile.
 Non-Latin titles (Malayalam, Tamil, Devanagari, Japanese) must render correctly.
+
+## What it is for (owner, 2026-11-30)
+
+Two jobs: knowing whether you've watched something instead of guessing, and showing friends how varied
+your library is. It shows what and how much is completed, never when: no diary, dates or activity feed.
+Keep screens minimal.

@@ -37,11 +37,11 @@ export function LandingPage() {
       <main>
         <section className="relative mx-auto max-w-4xl px-5 pt-10 text-center sm:px-8 sm:pt-16">
           <h1 className="font-display text-[clamp(2.6rem,7.2vw,5.25rem)] leading-[1.02] tracking-[-0.02em]">
-            Every film, series and anime you watch, in one diary.
+            Every film, series and anime you’ve watched, in one library.
           </h1>
           <p className="text-muted-foreground mx-auto mt-6 max-w-2xl text-base leading-relaxed sm:text-lg">
-            Log what you’ve seen in Malayalam, Tamil, Hindi, English, Japanese — any language. Track
-            every episode, keep it private, and share only what you choose.
+            Know what you’ve seen in Malayalam, Tamil, Hindi, English, Japanese — any language.
+            Track every episode, keep it private, and share only what you choose.
           </p>
           <div className="mt-9 flex flex-col items-center gap-3">
             <SignInButton />
@@ -62,8 +62,8 @@ export function LandingPage() {
               Every episode, exactly.
             </h2>
             <p className="text-muted-foreground mt-5 max-w-md leading-relaxed">
-              Mark one episode or a whole season. Rewatch one and it’s logged again without counting
-              twice. Shows that are still airing get a count, never a guessed percentage.
+              Mark one episode, a whole season, or say how far you got when you add a show. Shows
+              that are still airing get a count, never a guessed percentage.
             </p>
           </div>
           <EpisodeGridDemo />
@@ -98,7 +98,7 @@ export function LandingPage() {
           />
           <div className="relative mx-auto flex max-w-3xl flex-col items-center px-5 py-24 text-center sm:py-28">
             <h2 className="font-display text-4xl leading-tight sm:text-6xl">
-              Start your diary tonight.
+              Start your library tonight.
             </h2>
             <p className="text-muted-foreground mt-4">
               One Google account. Your first entry takes a few seconds.

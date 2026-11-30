@@ -1,7 +1,7 @@
 -- "How far have you watched?" Run with: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(18);
 
 insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000000', '91000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'lou@example.test', '{}'),
@@ -30,12 +30,9 @@ select is((select count(*)::int from public.watch_events where is_rewatch), 0, '
 select lives_ok($$select public.set_watched_so_far('94000000-0000-0000-0000-000000000001', '{1,1,1,2}', '{1,2,3,1}')$$, 'answering the same again is harmless');
 select is((select count(*)::int from public.watch_events), 5, 'and adds nothing');
 
-create temp table s as select public.get_my_stats('UTC') as j;
+create temp table s as select public.get_my_stats() as j;
 select is((select j ->> 'uniqueEpisodes' from s), '4', 'totals include them');
-select is((select j ->> 'minutes' from s), '150', 'so does time watched');
-select is((select j -> 'years' from s), '[{"year":2020,"watches":2}]'::jsonb, 'the yearly chart does not');
-select is((select sum((m ->> 'episodes')::int)::int from s, jsonb_array_elements(j -> 'months') m), 0, 'nor does this year''s monthly chart');
-select is((select count(*)::int from public.get_profile_activity('91000000-0000-0000-0000-000000000000')), 2, 'nor does activity');
+select is((select j ->> 'minutes' from s), '240', 'so does time watched, with the completed film');
 
 -- A viewing logged later is the rewatch, even when dated in the past.
 insert into public.watch_events (user_id, library_entry_id, event_type, season_number, episode_number, watched_at)

@@ -14,7 +14,6 @@ export const SECTION_IDS = [
   'favourite_anime',
   'favourite_movies',
   'collections',
-  'activity',
   'stats',
 ] as const
 export type SectionId = (typeof SECTION_IDS)[number]
@@ -23,11 +22,10 @@ export const SECTION_LABELS: Record<SectionId, string> = {
   hero: 'Header',
   top10: 'Top 10',
   currently_watching: 'Currently watching',
-  recently_completed: 'Recently finished',
+  recently_completed: 'Completed',
   favourite_anime: 'Favourite anime',
   favourite_movies: 'Favourite films',
   collections: 'Collections',
-  activity: 'Recent activity',
   stats: 'Statistics',
 }
 
@@ -36,9 +34,9 @@ export type StatKey = (typeof STAT_KEYS)[number]
 
 export const STAT_LABELS: Record<StatKey, string> = {
   titles: 'Titles tracked',
-  completed: 'Finished',
+  completed: 'Completed',
   episodes: 'Episodes watched',
-  films: 'Film viewings',
+  films: 'Films completed',
   hours: 'Hours watched (estimate)',
 }
 

@@ -15,8 +15,6 @@ export interface ProfileEntry {
   status: 'planned' | 'watching' | 'completed' | 'on_hold' | 'dropped'
   isFavorite: boolean
   visibility: Visibility
-  completedAt: string | null
-  updatedAt: string
   season: number | null
   episode: number | null
 }
@@ -36,17 +34,6 @@ export interface ProfileCollection {
   position: number
   coverMediaItemId: string | null
   items: CollectionItem[]
-}
-
-export interface ActivityItem {
-  id: string
-  eventType: 'movie_watch' | 'episode_watch'
-  season: number | null
-  episode: number | null
-  watchedAt: string
-  isRewatch: boolean
-  entryVisibility: Visibility
-  media: MediaSummary
 }
 
 export interface ProfileContent {
@@ -92,15 +79,4 @@ export function asSeenBy(
       .filter((c) => ok(c.visibility))
       .map((c) => ({ ...c, items: c.items.filter((i) => !hiddenTitles.has(i.mediaItemId)) })),
   }
-}
-
-export function activitySeenBy(
-  items: ActivityItem[],
-  audience: Audience,
-  profileVisibility: 'private' | 'public',
-  showActivity: boolean,
-): ActivityItem[] {
-  if (audience === 'owner') return items
-  if (!showActivity) return []
-  return items.filter((i) => reaches(i.entryVisibility, audience, profileVisibility))
 }

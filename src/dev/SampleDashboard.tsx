@@ -106,13 +106,13 @@ export function SampleDashboard() {
       <section aria-labelledby="recent-heading">
         <div className="mb-5 flex items-baseline justify-between gap-4">
           <h2 id="recent-heading" className="font-display text-2xl">
-            Recently in your diary
+            Recently added
           </h2>
           <Link
-            to="/history"
+            to="/library"
             className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-1 text-sm"
           >
-            Diary <ArrowRight aria-hidden className="size-3.5" />
+            Library <ArrowRight aria-hidden className="size-3.5" />
           </Link>
         </div>
         {/* Whole cards only: the row count follows the width, nothing is cut off. */}

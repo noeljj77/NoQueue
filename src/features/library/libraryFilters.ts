@@ -148,3 +148,27 @@ export function filterOptions(entries: LibraryEntry[]) {
     genres: [...genres].sort((a, b) => a.localeCompare(b)),
   }
 }
+
+const plural = (n: number, one: string, many = `${one}s`) =>
+  `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`
+
+/** How much is completed, and of what: "Completed 4 films, 2 series and 1 anime · 214 episodes watched". */
+export function completedSummary(entries: LibraryEntry[]): string {
+  const done = entries.filter((e) => e.status === 'completed')
+  const anime = done.filter((e) => e.media.category === 'anime').length
+  const films = done.filter((e) => e.media.category !== 'anime' && e.media.kind === 'movie').length
+  const series = done.length - anime - films
+  const parts = [
+    films && plural(films, 'film'),
+    series && plural(series, 'series', 'series'),
+    anime && plural(anime, 'anime', 'anime'),
+  ].filter(Boolean)
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]
+  const episodes = entries.reduce((sum, e) => sum + (e.progress?.watched ?? 0), 0)
+  return [
+    list ? `Completed ${list}` : 'Nothing completed yet',
+    episodes > 0 && `${plural(episodes, 'episode')} watched`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}

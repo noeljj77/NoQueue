@@ -1,21 +1,19 @@
 import { Pause, Play } from 'lucide-react'
 import { useState } from 'react'
-import { demoDiary } from './demoContent'
-import { episodePosition } from '@/lib/format'
+import { demoLibrary } from './demoContent'
+import { episodePosition, kindLabel } from '@/lib/format'
 import { statusMeta } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import type { LibraryEntrySummary } from '@/types/media'
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
-
 /**
- * A watch diary set as film end credits: role column (status, date) right-
+ * A library set as film end credits: role column (status, how far) right-
  * aligned against a centre gutter, names (credit pairs) left-aligned. Rolls
  * slowly upward; pausable, and static under reduced motion.
  */
 export function CreditsRoll() {
   const [paused, setPaused] = useState(false)
-  const entries = demoDiary
+  const entries = demoLibrary
 
   return (
     <div className="relative">
@@ -38,7 +36,7 @@ export function CreditsRoll() {
       </div>
 
       <div className="text-muted-foreground mt-4 flex items-center justify-center gap-3 text-xs">
-        <span>A sample diary</span>
+        <span>A sample library</span>
         <span aria-hidden className="motion-reduce:hidden">
           ·
         </span>
@@ -61,11 +59,11 @@ export function CreditsRoll() {
 
 function CreditsList({ entries, hidden }: { entries: LibraryEntrySummary[]; hidden?: boolean }) {
   return (
-    <ol aria-hidden={hidden || undefined} aria-label={hidden ? undefined : 'Sample watch diary'}>
+    <ol aria-hidden={hidden || undefined} aria-label={hidden ? undefined : 'Sample library'}>
       {entries.map((entry) => {
         const { label, tone } = statusMeta[entry.status]
-        const position = entry.status === 'watching' ? episodePosition(entry.progress) : null
         const { media } = entry
+        const position = entry.status === 'watching' ? episodePosition(entry.progress) : null
         const showOriginal = media.originalTitle && media.originalTitle !== media.title
         return (
           <li
@@ -77,7 +75,7 @@ function CreditsList({ entries, hidden }: { entries: LibraryEntrySummary[]; hidd
                 {label}
               </p>
               <p className="text-muted-foreground mt-1 text-xs tabular-nums">
-                {position ?? dateFormat.format(new Date(entry.updatedAt))}
+                {position ?? kindLabel(media)}
               </p>
             </div>
             <span aria-hidden className="text-muted-foreground/50 justify-self-center">

@@ -1,20 +1,18 @@
 import { ChartColumn, Search } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { PosterCard } from '@/components/media/PosterCard'
 import { Button } from '@/components/ui/button'
-import { NativeSelect } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { titleRouteId } from '@/features/library/queries'
 import { usePreferences } from '@/features/preferences/usePreferences'
-import { ActivityChart, BarList } from '@/features/stats/charts'
+import { BarList } from '@/features/stats/charts'
 import { useMyStats, type Stats } from '@/features/stats/queries'
 import { foldTail, watchTime } from '@/features/stats/scale'
 import { languageName } from '@/lib/format'
-import { cn } from '@/lib/utils'
 
 export function StatsPage() {
   const { configured } = useAuth()
@@ -38,8 +36,7 @@ export function StatsPage() {
 }
 
 function LiveStats() {
-  const [year, setYear] = useState<number>()
-  const stats = useMyStats(year)
+  const stats = useMyStats()
 
   if (stats.isPending) {
     return (
@@ -69,43 +66,21 @@ function LiveStats() {
           </Button>
         }
       >
-        Add a title and log what you watch. Your totals and charts build up from there.
+        Add what you’ve watched and your totals build up from there.
       </EmptyState>
     )
   }
-  return (
-    <StatsView
-      stats={stats.data}
-      updating={stats.isPlaceholderData}
-      year={year ?? stats.data.year}
-      onYear={setYear}
-    />
-  )
+  return <StatsView stats={stats.data} />
 }
 
-function StatsView({
-  stats,
-  updating,
-  year,
-  onYear,
-}: {
-  stats: Stats
-  updating: boolean
-  year: number
-  onYear: (year: number) => void
-}) {
+function StatsView({ stats }: { stats: Stats }) {
   const [preferences] = usePreferences()
   const time = watchTime(stats.minutes)
   const untimed = stats.watches - stats.timedWatches
-  const thisYear = new Date().getFullYear()
-  const years = [...new Set([thisYear, year, ...stats.years.map((y) => y.year)])].sort(
-    (a, b) => b - a,
-  )
   const languages = foldTail(
     stats.languages.map((l) => ({ label: languageName(l.code) ?? l.code, count: l.count })),
     7,
   )
-  const inYear = stats.months.reduce((sum, m) => sum + m.films + m.episodes, 0)
 
   return (
     <>
@@ -116,65 +91,18 @@ function StatsView({
             {time.value} <span className="text-muted-foreground text-2xl">{time.unit}</span>
           </p>
           <p className="text-muted-foreground mt-2 max-w-xl text-sm">
-            From the runtimes of viewings you logged, rewatches included.
+            From the length of each film completed and episode watched.
             {untimed > 0 &&
-              ` ${untimed === 1 ? '1 viewing has' : `${untimed} viewings have`} no known runtime and ${untimed === 1 ? 'isn’t' : 'aren’t'} counted.`}
+              ` ${untimed === 1 ? '1 of them has' : `${untimed} of them have`} no known length and ${untimed === 1 ? 'isn’t' : 'aren’t'} counted.`}
           </p>
         </div>
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Tile label="Films finished" value={stats.filmsCompleted} />
-          <Tile label="Series finished" value={stats.seriesCompleted} />
-          <Tile
-            label="Anime finished"
-            value={stats.animeCompleted}
-            note="Films and series together"
-          />
-          <Tile label="Watching now" value={stats.watching} />
-          <Tile
-            label="Episodes watched"
-            value={stats.uniqueEpisodes}
-            note="Each counted once; specials excluded"
-          />
-          <Tile
-            label="Episode viewings"
-            value={stats.episodeWatches}
-            note="Rewatches included; specials excluded"
-          />
-          <Tile label="Film viewings" value={stats.filmWatches} />
-          <Tile label="Rewatches" value={stats.rewatches} />
+          <Tile label="Films completed" value={stats.filmsCompleted} />
+          <Tile label="Series completed" value={stats.seriesCompleted} />
+          <Tile label="Anime completed" value={stats.animeCompleted} />
+          <Tile label="Episodes watched" value={stats.uniqueEpisodes} />
         </dl>
       </section>
-
-      <Panel
-        title="Watch activity"
-        action={
-          <NativeSelect
-            aria-label="Year"
-            value={year}
-            onChange={(e) => onYear(Number(e.target.value))}
-            className="w-28"
-          >
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </NativeSelect>
-        }
-      >
-        <div
-          className={cn('transition-opacity', updating && 'opacity-50')}
-          aria-busy={updating || undefined}
-        >
-          {inYear > 0 ? (
-            <ActivityChart months={stats.months} year={stats.year} />
-          ) : (
-            <p className="text-muted-foreground py-10 text-center text-sm">
-              Nothing logged in {stats.year}.
-            </p>
-          )}
-        </div>
-      </Panel>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {stats.genres.length > 0 && (
@@ -188,16 +116,6 @@ function StatsView({
         {languages.length > 0 && (
           <Panel title="Languages" note="Titles you’ve started, by original language">
             <BarList label="Titles per language" rows={languages} />
-          </Panel>
-        )}
-        {stats.years.length > 1 && (
-          <Panel title="By year" note="Viewings logged each year">
-            <BarList
-              label="Viewings per year"
-              rows={[...stats.years]
-                .reverse()
-                .map((y) => ({ label: String(y.year), count: y.watches }))}
-            />
           </Panel>
         )}
       </div>
@@ -232,41 +150,23 @@ function StatsView({
   )
 }
 
-function Tile({ label, value, note }: { label: string; value: number; note?: string }) {
+function Tile({ label, value }: { label: string; value: number }) {
   return (
     <div className="bg-card rounded-2xl border p-4">
       <dt className="text-muted-foreground text-sm">{label}</dt>
-      <dd className="mt-1">
-        <span className="text-3xl font-semibold">{value.toLocaleString('en-GB')}</span>
-        {note && <span className="text-muted-foreground mt-1 block text-xs">{note}</span>}
-      </dd>
+      <dd className="mt-1 text-3xl font-semibold">{value.toLocaleString('en-GB')}</dd>
     </div>
   )
 }
 
-function Panel({
-  title,
-  note,
-  action,
-  children,
-}: {
-  title: string
-  note?: string
-  action?: ReactNode
-  children: ReactNode
-}) {
+function Panel({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   const id = `stats-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`
   return (
     <section aria-labelledby={id} className="bg-card min-w-0 rounded-2xl border p-5 sm:p-6">
-      <div className="mb-5 flex items-start justify-between gap-4">
-        <div>
-          <h2 id={id} className="font-display text-2xl">
-            {title}
-          </h2>
-          {note && <p className="text-muted-foreground mt-1 text-sm">{note}</p>}
-        </div>
-        {action}
-      </div>
+      <h2 id={id} className="font-display text-2xl">
+        {title}
+      </h2>
+      <p className="text-muted-foreground mt-1 mb-5 text-sm">{note}</p>
       {children}
     </section>
   )

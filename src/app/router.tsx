@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { createBrowserRouter, Outlet, type RouteObject } from 'react-router'
+import { createBrowserRouter, Navigate, Outlet, type RouteObject } from 'react-router'
 import { FullScreenLoader, RequireAuth } from '@/features/auth/RequireAuth'
 import { RouteError } from '@/routes/RouteError'
 
@@ -31,7 +31,8 @@ export const routeObjects: RouteObject[] = [
               { path: '/search', lazy: page(() => import('@/routes/SearchPage'), 'SearchPage') },
               { path: '/title/:id', lazy: page(() => import('@/routes/TitlePage'), 'TitlePage') },
               { path: '/library', lazy: page(() => import('@/routes/LibraryPage'), 'LibraryPage') },
-              { path: '/history', lazy: page(() => import('@/routes/HistoryPage'), 'HistoryPage') },
+              // The diary's old address.
+              { path: '/history', element: <Navigate to="/library" replace /> },
               { path: '/stats', lazy: page(() => import('@/routes/StatsPage'), 'StatsPage') },
               {
                 path: '/collections',

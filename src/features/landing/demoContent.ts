@@ -143,7 +143,7 @@ export const demoMedia = {
 
 const m = demoMedia
 
-export const demoDiary: LibraryEntrySummary[] = [
+export const demoLibrary: LibraryEntrySummary[] = [
   {
     id: 'e1',
     media: m.frieren,

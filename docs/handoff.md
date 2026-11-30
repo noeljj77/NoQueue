@@ -1,14 +1,14 @@
 # NoQueue — handoff
 
-A private-by-default diary for films, series and anime, for a small group of friends.
+A private-by-default library of the films, series and anime you've watched, for a small group of friends. It shows what and how much, never when.
 
 ## What's implemented
 
 - **Sign-in** with Google; profile and preferences are created on first sign-in.
 - **Search** across TMDB (films, series) and Tenrai (anime), any script, with filters; add by hand.
-- **Library**: status, how far you've watched, optional 1–10 rating, notes with spoiler cover, favourites,
+- **Library**: status, how much is completed and of what, optional 1–10 rating, notes with spoiler cover, favourites,
   per-entry visibility, filters and sorting.
-- **Watching**: episodes, seasons, rewatches (never inflate unique counts), film viewings, diary.
+- **Watching**: how far you've watched, episode by episode; rewatching never inflates the counts.
 - **Collections**: covers, ordering, visibility.
 - **Profiles**: photo, banner, accent, section order, Top 10, shared stats, "view as" preview.
 - **Friends**: find by username, follow, requests, block, report.
@@ -48,7 +48,7 @@ a new elevated function appears without review.
 
 ## Tests
 
-- 159 database checks, 91 unit tests, 21 end-to-end tests mapped to the spec's acceptance criteria.
+- 150 database checks, 89 unit tests, 22 end-to-end tests mapped to the spec's acceptance criteria.
 - The privacy end-to-end test reads every response a friend's browser receives. It was checked by
   reopening two leaks on purpose: it caught both.
 - Accessibility scan (axe, WCAG 2.1 A/AA) on every page at phone width and on the main dialogs, dark

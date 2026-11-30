@@ -8,7 +8,7 @@ describe('routes', () => {
     ['/app', /Good (morning|afternoon|evening)|Still up/],
     ['/search', 'Search'],
     ['/library', 'Library'],
-    ['/history', 'Diary'],
+    ['/history', 'Library'],
     ['/collections', 'Collections'],
     ['/friends', 'Friends'],
     ['/settings', 'Settings'],
@@ -24,7 +24,7 @@ describe('routes', () => {
   it('renders the landing page with a sign-in action', async () => {
     renderRoute('/')
     expect(
-      await screen.findByRole('heading', { level: 1, name: /in one diary/ }),
+      await screen.findByRole('heading', { level: 1, name: /in one library/ }),
     ).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Continue with Google' }).length).toBeGreaterThan(
       0,

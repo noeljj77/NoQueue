@@ -6,12 +6,11 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { MEDIA_LITE, mediaFromRow, type MediaLiteRow } from '@/features/library/media'
-import { titleRouteId } from '@/features/library/queries'
 import { fetchAll } from '@/lib/fetchAll'
 import { requireSupabase } from '@/lib/supabase'
 import type { Database } from '@/types/database'
 import type { Visibility } from '@/types/media'
-import type { ActivityItem, ProfileCollection, ProfileContent } from './audience'
+import type { ProfileCollection, ProfileContent } from './audience'
 import type { StatKey } from './layout'
 
 type Fns = Database['public']['Functions']
@@ -25,7 +24,6 @@ export const socialKeys = {
   card: (username: string) => ['social', 'card', username.toLowerCase()] as const,
   content: (userId: string) => ['social', 'content', userId] as const,
   stats: (userId: string) => ['social', 'stats', userId] as const,
-  activity: (userId: string) => ['social', 'activity', userId] as const,
   list: (userId: string, list: 'followers' | 'following') =>
     ['social', 'list', userId, list] as const,
   requests: () => ['social', 'requests'] as const,
@@ -116,11 +114,7 @@ export function useProfileContent(userId: string | null) {
       const id = userId as string
       const [entries, favorites, collections] = await Promise.all([
         fetchAll((from, to) =>
-          db
-            .rpc('get_shared_entries', { target: id })
-            .order('updated_at', { ascending: false })
-            .order('id')
-            .range(from, to),
+          db.rpc('get_shared_entries', { target: id }).order('rank').range(from, to),
         ),
         db
           .from('profile_favorites')
@@ -147,8 +141,6 @@ export function useProfileContent(userId: string | null) {
           status: row.status,
           isFavorite: row.is_favorite,
           visibility: row.visibility,
-          completedAt: row.completed_at,
-          updatedAt: row.updated_at,
           season: row.current_season_number,
           episode: row.current_episode_number,
         })),
@@ -171,50 +163,6 @@ export function useProfileStats(userId: string | null, enabled: boolean) {
       })
       if (error) throw error
       return (data ?? null) as ProfileStats | null
-    },
-  })
-}
-
-export function useProfileActivity(userId: string | null, enabled: boolean) {
-  return useQuery({
-    queryKey: socialKeys.activity(userId ?? 'none'),
-    enabled: !!userId && enabled,
-    queryFn: async (): Promise<ActivityItem[]> => {
-      const { data, error } = await requireSupabase().rpc('get_profile_activity', {
-        target: userId as string,
-        max_results: 20,
-      })
-      if (error) throw error
-      return data.map((row) => ({
-        id: row.id,
-        eventType: row.event_type,
-        season: row.season_number,
-        episode: row.episode_number,
-        watchedAt: row.watched_at,
-        isRewatch: row.is_rewatch,
-        entryVisibility: row.entry_visibility,
-        media: {
-          id: titleRouteId({
-            id: row.media_item_id,
-            media_sources: row.provider
-              ? [
-                  {
-                    provider: row.provider,
-                    provider_item_id: row.provider_item_id,
-                    provider_media_type: row.provider_media_type,
-                  },
-                ]
-              : [],
-          }),
-          title: row.title,
-          originalTitle: row.original_title,
-          originalLanguage: row.original_language,
-          releaseYear: row.release_year,
-          kind: row.kind,
-          category: row.category,
-          posterUrl: row.poster_url,
-        },
-      }))
     },
   })
 }

@@ -17,18 +17,16 @@ import { useIdentity } from '@/features/account/useIdentity'
 import { loadCatalogDetails } from '@/features/catalog/api'
 import { ManualAddDialog } from '@/features/catalog/ManualAddDialog'
 import { catalogKeys, toMediaSummary, useCatalogSearch } from '@/features/catalog/queries'
-import { mediaFromRow } from '@/features/library/media'
 import { useMyLibrary, type LibraryEntry } from '@/features/library/queries'
 import { useMyStats } from '@/features/stats/queries'
 import { watchTime } from '@/features/stats/scale'
-import { countEpisodesWatched, useDiary, useLogEpisodes } from '@/features/watch/queries'
+import { countEpisodesWatched, useLogEpisodes } from '@/features/watch/queries'
 import { useStatusSuggestion } from '@/features/watch/useStatusSuggestion'
-import { formatDay, kindLabel, languageName } from '@/lib/format'
+import { kindLabel, languageName } from '@/lib/format'
 import type { MediaSummary } from '@/types/media'
 import { greeting } from './greeting'
 import { nextEpisode } from './nextEpisode'
 
-const ALL_WATCHES = { kind: 'all', query: '' } as const
 // Whole cards only: the row count follows the width, nothing is cut off.
 const ROW =
   'grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-6 [&>li:nth-child(n+5)]:hidden sm:[&>li:nth-child(n+5)]:block'
@@ -98,7 +96,7 @@ export function LiveDashboard() {
       ) : library.data.length === 0 ? (
         <EmptyState
           icon={Library}
-          title="Start your diary"
+          title="Start your library"
           action={
             <Button asChild>
               <Link to="/search">
@@ -108,14 +106,13 @@ export function LiveDashboard() {
             </Button>
           }
         >
-          Search for something you’re watching and add it. Then tick episodes or log a film, and it
-          all shows up here. Everything starts out private.
+          Search for anything you’ve watched or want to, and add it. It’s then here whenever you
+          wonder if you’ve seen it. Everything starts out private.
         </EmptyState>
       ) : (
         <>
           <Glance />
           <ContinueWatching entries={library.data.filter((e) => e.status === 'watching')} />
-          <RecentlyWatched />
           <RecentlyAdded entries={library.data} />
         </>
       )}
@@ -137,7 +134,7 @@ function Glance() {
     { value: String(data.watching), label: 'in progress' },
     {
       value: String(data.filmsCompleted + data.seriesCompleted + data.animeCompleted),
-      label: 'finished',
+      label: 'completed',
     },
     { value: String(data.planned), label: 'planned' },
     { value: data.uniqueEpisodes.toLocaleString('en-GB'), label: 'episodes' },
@@ -270,55 +267,10 @@ function ContinueCard({ entry }: { entry: LibraryEntry }) {
             {finished ? 'All caught up' : 'Next episode'}
           </Button>
         ) : (
-          <p className="text-muted-foreground mt-auto text-sm">Open to log a watch</p>
+          <p className="text-muted-foreground mt-auto text-sm">Open to mark it watched</p>
         )}
       </div>
     </article>
-  )
-}
-
-function RecentlyWatched() {
-  const diary = useDiary(ALL_WATCHES)
-  if (diary.isPending) return <Skeleton className="h-64 w-full rounded-2xl" />
-  if (diary.isError)
-    return <ErrorState message={diary.error.message} onRetry={() => void diary.refetch()} />
-  // One card per title, at its latest viewing.
-  const seen = new Set<string>()
-  const recent = diary.data.pages.flat().filter((row) => {
-    if (seen.has(row.library_entry_id)) return false
-    seen.add(row.library_entry_id)
-    return true
-  })
-  if (recent.length === 0) return null
-  return (
-    <section aria-labelledby="recent-heading">
-      <div className="mb-5 flex items-baseline justify-between gap-4">
-        <h2 id="recent-heading" className="font-display text-2xl">
-          Recently in your diary
-        </h2>
-        <SeeAll to="/history">Diary</SeeAll>
-      </div>
-      <ul className={ROW}>
-        {recent.slice(0, 6).map((row) => (
-          <li key={row.id}>
-            <PosterCard
-              media={mediaFromRow({
-                ...row.library_entries.media_items,
-                backdrop_url: null,
-                known_episode_count: null,
-              })}
-              note={
-                <p className="text-muted-foreground text-xs">
-                  {row.event_type === 'episode_watch' &&
-                    `S${row.season_number} E${row.episode_number} · `}
-                  {formatDay(row.watched_at)}
-                </p>
-              }
-            />
-          </li>
-        ))}
-      </ul>
-    </section>
   )
 }
 

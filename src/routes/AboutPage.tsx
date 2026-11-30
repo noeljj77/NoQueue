@@ -10,8 +10,8 @@ export function AboutPage() {
       <h1 className="font-display mt-14 text-5xl">About &amp; credits</h1>
       <div className="text-muted-foreground mt-8 space-y-6 leading-relaxed">
         <p>
-          <span className="text-foreground">NoQueue</span> is a personal diary for films, series and
-          anime. It is a catalogue and tracker — it does not host, stream or link to any video.
+          <span className="text-foreground">NoQueue</span> is a personal library for films, series
+          and anime. It is a catalogue and tracker — it does not host, stream or link to any video.
         </p>
 
         <section aria-labelledby="data-heading" className="space-y-3">

@@ -1,14 +1,3 @@
-/** A round axis maximum at or above `value`, splitting into two whole-number steps. */
-export function niceMax(value: number): number {
-  if (value <= 2) return 2
-  const power = 10 ** Math.floor(Math.log10(value))
-  for (const step of [1, 1.2, 1.6, 2, 3, 4, 6, 8, 10]) {
-    const candidate = Math.round(step * power)
-    if (candidate >= value && candidate % 2 === 0) return candidate
-  }
-  return 10 * power
-}
-
 export interface CountRow {
   label: string
   count: number

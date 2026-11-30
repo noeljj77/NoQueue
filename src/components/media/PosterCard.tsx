@@ -70,7 +70,14 @@ export function PosterCard({
         {status && <StatusBadge status={status} />}
         {progress &&
           (progress.watched > 0 ? (
-            <ProgressFilament progress={progress} bare className="pt-1" />
+            <div className="space-y-1.5 pt-0.5">
+              <p aria-hidden className="text-muted-foreground text-xs tabular-nums">
+                {progress.total != null
+                  ? `${progress.watched} of ${progress.total} episodes`
+                  : `${progress.watched} episodes`}
+              </p>
+              <ProgressFilament progress={progress} bare />
+            </div>
           ) : (
             // No episodes logged yet: show where they are, not an empty bar.
             episodePosition(progress) && (

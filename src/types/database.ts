@@ -632,30 +632,7 @@ export type Database = {
           username: string
         }[]
       }
-      get_my_stats: { Args: { for_year?: number; tz?: string }; Returns: Json }
-      get_profile_activity: {
-        Args: { max_results?: number; target: string }
-        Returns: {
-          category: Database['public']['Enums']['media_category']
-          entry_visibility: Database['public']['Enums']['visibility']
-          episode_number: number
-          event_type: Database['public']['Enums']['watch_event_type']
-          id: string
-          is_rewatch: boolean
-          kind: Database['public']['Enums']['media_kind']
-          media_item_id: string
-          original_language: string
-          original_title: string
-          poster_url: string
-          provider: string
-          provider_item_id: string
-          provider_media_type: string
-          release_year: number
-          season_number: number
-          title: string
-          watched_at: string
-        }[]
-      }
+      get_my_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       get_profile_card: {
         Args: { target_username: string }
         Returns: {
@@ -685,7 +662,6 @@ export type Database = {
         Returns: {
           backdrop_url: string
           category: Database['public']['Enums']['media_category']
-          completed_at: string
           current_episode_number: number
           current_season_number: number
           id: string
@@ -697,10 +673,10 @@ export type Database = {
           original_language: string
           original_title: string
           poster_url: string
+          rank: number
           release_year: number
           status: Database['public']['Enums']['library_status']
           title: string
-          updated_at: string
           visibility: Database['public']['Enums']['visibility']
         }[]
       }

@@ -1,10 +1,10 @@
 # NoQueue
 
 A personal film, series and anime tracker for a small group of friends: track what you've watched
-and what you plan to watch, log episodes and rewatches, rate (optionally), curate collections and
+and what you plan to watch, tick off episodes, rate (optionally), curate collections and
 share a customisable profile. Private by default.
 
-NoQueue is a catalogue and diary. It does not host, embed or link to streams.
+NoQueue is a catalogue and a personal library. It does not host, embed or link to streams.
 
 > **Status:** first release complete, ready to deploy. Start with [`docs/handoff.md`](docs/handoff.md); deploy with [`docs/deploy.md`](docs/deploy.md).
 

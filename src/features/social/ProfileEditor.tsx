@@ -453,7 +453,7 @@ function AccentSection({ row }: { row: ProfileRow }) {
 function LayoutSection({ row }: { row: ProfileRow }) {
   const save = useSaveProfile()
   const [layout, setLayout] = useState<ProfileLayout>(() => readLayout(row.profile_layout))
-  const [flags, setFlags] = useState({ stats: row.show_stats, activity: row.show_activity })
+  const [showStats, setShowStats] = useState(row.show_stats)
   const movable: SectionId[] = layout.sections.filter((s) => s !== 'hero')
 
   function persist(next: ProfileLayout, extra: ProfilePatch = {}) {
@@ -476,17 +476,18 @@ function LayoutSection({ row }: { row: ProfileRow }) {
   }
 
   function toggle(section: SectionId, on: boolean) {
-    // Activity and statistics are shared by their own switches, not the hidden list.
-    if (section === 'stats' || section === 'activity') {
-      const before = flags
-      const next = { ...flags, [section]: on }
-      setFlags(next)
-      save.mutate(section === 'stats' ? { show_stats: on } : { show_activity: on }, {
-        onError: (e) => {
-          setFlags(before)
-          toast.error('Couldn’t save', { description: e.message })
+    // Statistics are shared by their own switch, not the hidden list.
+    if (section === 'stats') {
+      setShowStats(on)
+      save.mutate(
+        { show_stats: on },
+        {
+          onError: (e) => {
+            setShowStats(!on)
+            toast.error('Couldn’t save', { description: e.message })
+          },
         },
-      })
+      )
       return
     }
     const hidden = on ? layout.hidden.filter((h) => h !== section) : [...layout.hidden, section]
@@ -498,8 +499,7 @@ function LayoutSection({ row }: { row: ProfileRow }) {
     persist({ ...layout, stats: STAT_KEYS.filter((k) => stats.includes(k)) })
   }
 
-  const isOn = (s: SectionId) =>
-    s === 'stats' ? flags.stats : s === 'activity' ? flags.activity : !layout.hidden.includes(s)
+  const isOn = (s: SectionId) => (s === 'stats' ? showStats : !layout.hidden.includes(s))
 
   return (
     <Panel
@@ -540,11 +540,6 @@ function LayoutSection({ row }: { row: ProfileRow }) {
                   Counts cover your whole library, private titles included.
                 </p>
               )}
-              {section === 'activity' && (
-                <p className="text-muted-foreground text-xs">
-                  Recent watches of titles each viewer may see. Notes stay private.
-                </p>
-              )}
             </div>
             <Switch
               id={`section-${section}`}
@@ -554,7 +549,7 @@ function LayoutSection({ row }: { row: ProfileRow }) {
           </li>
         ))}
       </ol>
-      {flags.stats && (
+      {showStats && (
         <fieldset className="border-t p-5">
           <legend className="sr-only">Statistics to share</legend>
           <p className="mb-3 text-sm font-medium">Statistics to share</p>

@@ -356,3 +356,16 @@ more than 1,000 episodes. **Owner action**: `npx supabase db push --remote` (`wa
 
 **Verified**: 91 unit tests, 159 database checks, 21/21 end to end. **Owner action**:
 `npx supabase functions deploy --remote`, then open each show once.
+
+## Library first: the diary and every date removed (owner's request, 2026-11-30)
+
+- Gone: the Diary page, Home's diary row, dated film watches, profile Recent activity, the monthly and
+  yearly charts, and the date helpers behind them. `/history` leads to the library.
+- A completed film counts as watched once; it used to need a logged viewing.
+- The library says how much is completed and of what, and each series shows its episode count.
+- Database (`20261130100000_library_first.sql`): the activity feed function is dropped, statistics no
+  longer take dates, and friends no longer receive any date (`get_shared_entries` now ranks instead).
+- Stored viewings are kept, unseen: they carry episode progress and rewatch counts.
+
+**Verified**: 150 database checks, 89 unit tests, 22/22 end to end, one of which searches every screen
+and the friend's API answer for dates. **Owner action**: `npx supabase db push --remote`.

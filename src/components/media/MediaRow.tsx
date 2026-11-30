@@ -14,7 +14,7 @@ interface MediaRowProps {
   className?: string
 }
 
-/** Compact list row for library and history lists. */
+/** Compact list row for the library. */
 export function MediaRow({ entry, showRating = true, className }: MediaRowProps) {
   const { media } = entry
   const meta = [media.releaseYear, kindLabel(media), languageName(media.originalLanguage)]
@@ -38,7 +38,6 @@ export function MediaRow({ entry, showRating = true, className }: MediaRowProps)
         </Link>
         <p className="text-muted-foreground truncate text-xs">{meta}</p>
         {entry.progress &&
-          entry.status === 'watching' &&
           (entry.progress.watched > 0 ? (
             <ProgressFilament progress={entry.progress} className="max-w-xs pt-0.5" />
           ) : (

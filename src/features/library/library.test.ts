@@ -3,6 +3,7 @@ import type { MediaSummary } from '@/types/media'
 import { completionPatch, formFromRow, rowFromForm, validateEntry, type EntryRow } from './entry'
 import {
   applyLibraryFilters,
+  completedSummary,
   filterOptions,
   readLibraryFilters,
   type LibraryFilters,
@@ -160,5 +161,36 @@ describe('library filters', () => {
     expect(options.languages.map((l) => l.code)).toEqual(['ja', 'ml', 'ta'])
     expect(options.years).toEqual([2023, 2022, 2015])
     expect(options.genres).toEqual(['Romance'])
+  })
+})
+
+describe('completed summary', () => {
+  const done = (id: string, media: Partial<MediaSummary>, watched = 0) =>
+    entry(id, media, {
+      status: 'completed',
+      progress: watched ? { season: 1, episode: watched, watched, total: watched } : null,
+    })
+
+  it('says how much is completed, and of what', () => {
+    expect(
+      completedSummary([
+        done('1', {}),
+        done('2', {}),
+        done('3', { kind: 'series' }, 8),
+        done('4', { kind: 'series', category: 'anime' }, 28),
+        done('5', { category: 'anime' }),
+        entry(
+          '6',
+          { kind: 'series' },
+          {
+            status: 'watching',
+            progress: { season: 1, episode: 1, watched: 1, total: 10 },
+          },
+        ),
+        entry('7', {}),
+      ]),
+    ).toBe('Completed 2 films, 1 series and 2 anime · 37 episodes watched')
+    expect(completedSummary([done('1', {})])).toBe('Completed 1 film')
+    expect(completedSummary([entry('1', {})])).toBe('Nothing completed yet')
   })
 })
