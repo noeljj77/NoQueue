@@ -50,9 +50,10 @@ test.describe('signed out', () => {
       const found = await Promise.all(
         faces.map((face) => document.fonts.load(face, 'Film').catch(() => [])),
       )
-      return found.map((list) => list.length)
+      // A missing weight is quietly replaced by a near one, so check which came.
+      return found.map((list) => list.map((face) => face.weight).join())
     })
-    expect(loaded).toEqual([1, 1, 1, 1])
+    expect(loaded).toEqual(['400', '400', '500', '700'])
   })
 
   test('16. TMDB is credited', async ({ page }) => {
