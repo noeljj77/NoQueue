@@ -6,7 +6,7 @@ share a customisable profile. Private by default.
 
 NoQueue is a catalogue and a personal library. It does not host, embed or link to streams.
 
-> **Status:** first release complete, ready to deploy. Start with [`docs/handoff.md`](docs/handoff.md); deploy with [`docs/deploy.md`](docs/deploy.md).
+> **Status:** live at <https://no-queue-omega.vercel.app>. Start with [`docs/handoff.md`](docs/handoff.md); releases and upkeep are in [`docs/deploy.md`](docs/deploy.md).
 
 ## Stack
 

@@ -1,5 +1,7 @@
 # Deploying NoQueue
 
+Live at <https://no-queue-omega.vercel.app> since 2026-12-01. Pushing to `main` publishes.
+
 Vercel is set up (`vercel.json`): build command, page addresses, security headers and caching. Any
 static host works if you copy those settings. About 20 minutes the first time.
 
@@ -52,7 +54,7 @@ Google address under **Test users**, or publish the app.
 
 1. Open the site in a private window and sign in with Google.
 2. Refresh on `/library`: the page loads again instead of a 404.
-3. Search a title, add it, log a watch.
+3. Search a show, add it and choose the last episode watched.
 4. Have a friend sign in and check they see only what you marked Public or Followers.
 5. Try it on a real phone.
 

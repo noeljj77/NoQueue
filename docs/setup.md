@@ -3,9 +3,8 @@
 Exact steps to run NoQueue locally and deploy it. Nothing here needs real credentials committed to
 the repository: browser keys live in `.env.local`, server secrets in Supabase.
 
-> Status (2026-11-28): local steps 1–3 verified; hosted project created, migrations pushed, Google
-> OAuth working against `localhost:5173`, TMDB token stored as a secret. Remaining: deploy the
-> catalogue Edge Functions (step 5) and production domain + deploy (Milestone 8).
+> Status (2026-12-01): everything here is done and the site is live at
+> <https://no-queue-omega.vercel.app>.
 
 ## 1. Install dependencies
 
@@ -152,7 +151,7 @@ SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=<client secret>
 then set `"enabled": true` under `auth.external.google` in `supabase/config.jsonc` and restart:
 `npx supabase stop` then `npx supabase start`.
 
-## 9. Redirect URLs in Supabase — done (localhost; add production later)
+## 9. Redirect URLs in Supabase — done (localhost and production)
 
 Dashboard → **Authentication → URL Configuration**:
 

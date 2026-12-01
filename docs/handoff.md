@@ -71,7 +71,7 @@ use local accounts; Google sign-in was confirmed by hand on localhost); Safari a
 
 ## Still to do by the owner
 
-Follow [`deploy.md`](deploy.md). Then test on a real phone.
+Deployed on 2026-12-01: <https://no-queue-omega.vercel.app>. Still to do: test on a real phone.
 
 ## Suggested next
 

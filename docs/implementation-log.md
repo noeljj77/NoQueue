@@ -408,3 +408,12 @@ reached, still takes a typed number.
 
 **Verified**: 94 unit tests, 26/26 end to end, and One Piece's 1180 episodes checked once by script. No database
 change.
+
+## Deployed (2026-12-01)
+
+Live at <https://no-queue-omega.vercel.app>; the owner set up Vercel and the Supabase addresses.
+
+**Verified from outside**: page addresses, security headers, all assets and fonts load, the browser key is
+the public one, and Supabase returns sign-ins to this site and to localhost but not to an unknown
+address. Hosted migrations and functions match the repository. **Not verified here**: signing in with
+a Google account on the live site, a friend's account, a real phone.
