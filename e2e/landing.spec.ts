@@ -77,6 +77,35 @@ test('the poster a mouse opens stays under the mouse', async ({ page }) => {
   }
 })
 
+for (const width of [390, 700, 900, 1023])
+  test(`at ${width}px, where the shelf scrolls, only a click opens a spine`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    await page.waitForTimeout(1500)
+    const opened = () => page.locator('.shelf-item[data-open]').getAttribute('data-id')
+    for (const name of [/^Akira/, /^Dune/, /^Vikram/, /^Frieren/, /^Dangal/]) {
+      const spine = page.getByRole('button', { name })
+      await spine.evaluate((el) => {
+        const item = el.parentElement as HTMLElement
+        item.parentElement?.scrollTo({ left: item.offsetLeft - 60, behavior: 'instant' })
+      })
+      const box = await spine.boundingBox()
+      if (!box) throw new Error('not drawn')
+      // Opening scrolls the shelf. On hover, that would slide the next spine under the
+      // mouse, open it too, and run away to the end.
+      const before = await opened()
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.waitForTimeout(300)
+      expect(await opened()).toBe(before)
+      await page.mouse.down()
+      await page.waitForTimeout(90)
+      await page.mouse.up()
+      await page.waitForTimeout(900)
+      await expect(spine).toHaveAttribute('aria-expanded', 'true')
+    }
+  })
+
 test('picks arrive in the library as completed and private, episodes and all', async ({
   person,
 }) => {

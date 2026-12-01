@@ -430,6 +430,10 @@ account. After signing in, those are added as Completed and private. Design:
   whose episodes can't be marked is taken back out, so nothing is half saved.
 - Gone: the credits roll, the episode grid and privacy demos and the closing pitch.
 
-**Verified**: 98 unit tests, 37/37 end to end, including the accessibility scan at four sizes, the arrow
+**Verified**: 98 unit tests, 41/41 end to end, including the accessibility scan at four sizes, the arrow
 keys, the mouse, a missing poster, and picks arriving, being skipped and failing. Edge on Windows only.
 **Not tested**: a real phone, Safari, a live Google sign-in with picks. No database change.
+
+Went live with a fault, found by testing the live site: with a mouse in a window under 1024px, hovering
+opened a spine, the shelf scrolled, and the next spine slid under the mouse and opened too. A shelf that
+scrolls now opens on click only; tests cover four narrow widths, and a script swept the wide ones.

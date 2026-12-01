@@ -64,6 +64,10 @@ export function Shelf({ label, items, language, seen, onToggleSeen, initialId }:
     return () => window.clearTimeout(timer)
   }, [open?.id])
 
+  // Opening scrolls a shelf that doesn't fit, which would slide the next spine under a
+  // hovering mouse and open that too. There, only a click opens one.
+  const scrolls = () => !!list.current && list.current.scrollWidth > list.current.clientWidth
+
   function onKeyDown(event: KeyboardEvent<HTMLUListElement>) {
     if (!(event.target instanceof HTMLElement) || !event.target.matches('.shelf-spine')) return
     const at = standing.findIndex((item) => item.id === open?.id)
@@ -106,7 +110,7 @@ export function Shelf({ label, items, language, seen, onToggleSeen, initialId }:
               aria-expanded={isOpen}
               tabIndex={isOpen ? 0 : -1}
               disabled={!stands(item)}
-              onPointerEnter={(e) => e.pointerType === 'mouse' && setWanted(item.id)}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && !scrolls() && setWanted(item.id)}
               onFocus={() => setWanted(item.id)}
               onClick={() => setWanted(item.id)}
             >
