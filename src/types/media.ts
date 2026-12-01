@@ -1,6 +1,6 @@
 /**
  * UI-facing domain types. Provider response shapes never leak past the
- * catalogue adapters (Milestone 3); the database rows map onto these.
+ * catalogue adapters; the database rows map onto these.
  */
 
 /** Format of a work. Anime is a category that overlaps both formats. */

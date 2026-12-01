@@ -28,12 +28,10 @@ dist-ssr
 .env.*
 !.env.example
 
-# Test and tool output
+# Test output
 coverage
 test-results
 playwright-report
-.playwright-cli
-.taste-skill
 
 # Supabase local state
 supabase/.temp

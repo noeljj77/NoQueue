@@ -8,7 +8,7 @@ function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, n
   return async () => ({ Component: (await load())[name] })
 }
 
-/** Every route from the build spec (§5). App routes sit behind <RequireAuth>. */
+/** Every route. App routes sit behind <RequireAuth>. */
 export const routeObjects: RouteObject[] = [
   {
     element: <Outlet />,

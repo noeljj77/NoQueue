@@ -74,7 +74,7 @@ Open <http://localhost:5173>. Without `.env.local` the app runs in sample-previe
    npx supabase db push --remote
    ```
 
-   Run `db push --remote` again after pulling new migrations (Milestone 5 added
+   Run `db push --remote` again after pulling new migrations (the watch tracking one added
    `20261128120000_watch_tracking.sql`).
 
    This CLI version targets the **local** stack unless you pass `--remote`. `db push --remote` applies `supabase/migrations/*`. It never runs `seed.sql`, so no test accounts exist on

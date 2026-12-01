@@ -114,11 +114,11 @@ src/components/   shared interface pieces
 src/routes/       one file per page
 supabase/         migrations, Edge Functions and database tests
 e2e/              browser tests
-docs/             setup, deployment, design decisions and a build log
+docs/             setup and deployment
 ```
 
-[DESIGN.md](DESIGN.md) covers the visual system and [docs/implementation-log.md](docs/implementation-log.md) how it was
-built, including what went wrong.
+[DESIGN.md](DESIGN.md) covers the visual system, [docs/setup.md](docs/setup.md) the local and hosted setup, and
+[docs/deploy.md](docs/deploy.md) releases and upkeep.
 
 ## What's next
 

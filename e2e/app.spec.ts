@@ -1,4 +1,4 @@
-/** The spec's acceptance criteria (§22), through the screen. Numbers refer to it. */
+/** The app's main promises, through the screen. Numbers group tests by promise. */
 import { expect, removeTitles, scan, seedTitle, serviceDb, test, type Person } from './fixtures.ts'
 
 const seeded: string[] = []
