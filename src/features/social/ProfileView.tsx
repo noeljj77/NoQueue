@@ -1,5 +1,5 @@
 import { Lock } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { UserAvatar } from '@/components/layout/UserMenu'
 import { BackdropHero } from '@/components/media/BackdropHero'
@@ -44,6 +44,10 @@ export interface ProfileHeader {
 }
 
 interface ProfileViewProps {
+  /** The showcase section, where the owner put it. */
+  showcase?: ReactNode
+  /** A line under the header. */
+  note?: ReactNode
   header: ProfileHeader
   layout: ProfileLayout
   content: ProfileContent | undefined
@@ -68,19 +72,28 @@ export function ProfileView({
   banner,
   listsOpen = true,
   flush = true,
+  showcase,
+  note,
 }: ProfileViewProps) {
   const hidden = new Set(layout.hidden)
   const order = layout.sections.filter((id) => id !== 'hero' && !hidden.has(id))
   const rendered = content
-    ? order.map((id) => (
-        <Section key={id} id={id} content={content} stats={stats} layout={layout} />
-      ))
+    ? order.map((id) =>
+        id === 'showcase' ? (
+          <Fragment key={id}>{showcase}</Fragment>
+        ) : (
+          <Section key={id} id={id} content={content} stats={stats} layout={layout} />
+        ),
+      )
     : null
 
   return (
     <div className="space-y-12" style={accentStyle(header.accent_theme)}>
       {banner}
-      <ProfileHero header={header} actions={actions} listsOpen={listsOpen} flush={flush} />
+      <div className="space-y-5">
+        <ProfileHero header={header} actions={actions} listsOpen={listsOpen} flush={flush} />
+        {note}
+      </div>
       {content ? (
         rendered
       ) : (

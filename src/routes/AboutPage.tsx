@@ -51,6 +51,12 @@ export function AboutPage() {
           </p>
         </section>
 
+        <p>
+          <Link to="/privacy" className="text-foreground underline underline-offset-4">
+            Privacy &amp; terms
+          </Link>
+        </p>
+
         <p className="text-sm">Version {__APP_VERSION__}</p>
       </div>
     </main>

@@ -201,42 +201,46 @@ test('no screen says when anything was watched, and the diary is gone', async ({
   expect((await friend.db.from('watch_events').select('id')).data).toEqual([])
 })
 
-test('3, 8. search finds anime; episodes count once however often they are watched', async ({
-  person,
-}) => {
-  const { page, db } = await person('dev')
-  await page.goto('/search?q=frieren&kind=anime')
-  const hit = page.getByRole('link', { name: /Frieren/ }).first()
-  await expect(hit).toBeVisible({ timeout: 25_000 })
-  await hit.click()
-  await page.getByRole('button', { name: 'Add to library' }).click()
-  await page.getByRole('dialog').locator('button[type=submit]').click()
-  await expect(page.getByRole('dialog')).toBeHidden({ timeout: 20_000 })
+test(
+  '3, 8. search finds anime; episodes count once however often they are watched',
+  { tag: '@catalog' },
+  async ({ person }) => {
+    const { page, db } = await person('dev')
+    await page.goto('/search?q=frieren&kind=anime')
+    const hit = page.getByRole('link', { name: /Frieren/ }).first()
+    await expect(hit).toBeVisible({ timeout: 25_000 })
+    await hit.click()
+    await page.getByRole('button', { name: 'Add to library' }).click()
+    await page.getByRole('dialog').locator('button[type=submit]').click()
+    await expect(page.getByRole('dialog')).toBeHidden({ timeout: 20_000 })
 
-  const first = page.getByRole('button', { name: 'Episode 1 watched' })
-  await expect(first).toBeVisible({ timeout: 25_000 })
-  await first.click()
-  await expect(first).toHaveAttribute('aria-pressed', 'true')
-  // Planned until the suggestion is accepted: the status never changes by itself.
-  expect((await db.from('library_entries').select('status').single()).data?.status).toBe('planned')
-  await page.getByRole('button', { name: 'Mark Watching' }).click()
-  await expect(page.getByText('Marked Watching')).toBeVisible()
-  await page.getByRole('button', { name: 'More for episode 1', exact: true }).click()
-  await page.getByRole('menuitem', { name: /rewatch/i }).click()
-  await expect.poll(async () => (await db.from('watch_events').select('id')).data?.length).toBe(2)
-  const { data } = await db.from('episode_progress').select('episode_number, times_watched')
-  expect(data).toEqual([{ episode_number: 1, times_watched: 2 }])
+    const first = page.getByRole('button', { name: 'Episode 1 watched' })
+    await expect(first).toBeVisible({ timeout: 25_000 })
+    await first.click()
+    await expect(first).toHaveAttribute('aria-pressed', 'true')
+    // Planned until the suggestion is accepted: the status never changes by itself.
+    expect((await db.from('library_entries').select('status').single()).data?.status).toBe(
+      'planned',
+    )
+    await page.getByRole('button', { name: 'Mark Watching' }).click()
+    await expect(page.getByText('Marked Watching')).toBeVisible()
+    await page.getByRole('button', { name: 'More for episode 1', exact: true }).click()
+    await page.getByRole('menuitem', { name: /rewatch/i }).click()
+    await expect.poll(async () => (await db.from('watch_events').select('id')).data?.length).toBe(2)
+    const { data } = await db.from('episode_progress').select('episode_number, times_watched')
+    expect(data).toEqual([{ episode_number: 1, times_watched: 2 }])
 
-  await page.goto('/app')
-  await page.getByRole('button', { name: /^Log next episode of Frieren/ }).click()
-  await expect
-    .poll(async () => (await db.from('episode_progress').select('id')).data?.length, {
-      timeout: 25_000,
-    })
-    .toBe(2)
-})
+    await page.goto('/app')
+    await page.getByRole('button', { name: /^Log next episode of Frieren/ }).click()
+    await expect
+      .poll(async () => (await db.from('episode_progress').select('id')).data?.length, {
+        timeout: 25_000,
+      })
+      .toBe(2)
+  },
+)
 
-test('3. search finds films in their original script', async ({ person }) => {
+test('3. search finds films in their original script', { tag: '@catalog' }, async ({ person }) => {
   const { page } = await person('eva')
   await page.goto(`/search?q=${encodeURIComponent('പ്രേമം')}`)
   await expect(page.getByRole('link', { name: /Premam/ }).first()).toBeVisible({ timeout: 25_000 })
@@ -465,8 +469,10 @@ test('15. every page fits a phone and passes the accessibility scan, dark and li
     `/profile/${who.username}`,
     '/settings',
     '/settings/profile',
+    '/showcase',
     `/title/${id}`,
     '/about',
+    '/privacy',
   ]) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

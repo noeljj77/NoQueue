@@ -87,13 +87,42 @@ export async function requireUser(req: Request): Promise<string> {
   return data.user.id
 }
 
-/** POST-only handler wrapper with CORS, auth and a stable error shape. */
-export function serve(handler: (req: Request, body: unknown, userId: string) => Promise<unknown>) {
+export interface Limit {
+  /** Counted separately for each name. */
+  name: string
+  perMinute: number
+  perDay: number
+}
+
+/** Everyone shares the providers' allowance, so each person has a share of it. */
+async function enforce(limit: Limit, userId: string) {
+  const { data, error } = await admin().rpc('take_catalog_quota', {
+    target: userId,
+    bucket_name: limit.name,
+    per_minute: limit.perMinute,
+    per_day: limit.perDay,
+  })
+  // A counter that can't be read shouldn't close the site.
+  if (error) console.warn('[limits]', error.message)
+  else if (data === false)
+    throw new HttpError(
+      429,
+      'rate_limited',
+      'That’s a lot in a short time. Wait a minute and try again.',
+    )
+}
+
+/** POST-only handler wrapper with CORS, auth, a limit per person and a stable error shape. */
+export function serve(
+  limit: Limit,
+  handler: (req: Request, body: unknown, userId: string) => Promise<unknown>,
+) {
   Deno.serve(async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
     try {
       if (req.method !== 'POST') throw new HttpError(405, 'method_not_allowed', 'Use POST')
       const userId = await requireUser(req)
+      await enforce(limit, userId)
       let body: unknown
       try {
         body = await req.json()

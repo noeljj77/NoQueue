@@ -21,6 +21,11 @@ export const routeObjects: RouteObject[] = [
         lazy: page(() => import('@/routes/AuthCallbackPage'), 'AuthCallbackPage'),
       },
       { path: '/about', lazy: page(() => import('@/routes/AboutPage'), 'AboutPage') },
+      { path: '/privacy', lazy: page(() => import('@/routes/PrivacyPage'), 'PrivacyPage') },
+      {
+        path: '/s/:username',
+        lazy: page(() => import('@/routes/SharedShowcasePage'), 'SharedShowcasePage'),
+      },
       {
         element: <RequireAuth />,
         children: [
@@ -41,6 +46,11 @@ export const routeObjects: RouteObject[] = [
               {
                 path: '/collections/:id',
                 lazy: page(() => import('@/routes/CollectionPage'), 'CollectionPage'),
+              },
+              { path: '/inbox', lazy: page(() => import('@/routes/InboxPage'), 'InboxPage') },
+              {
+                path: '/showcase',
+                lazy: page(() => import('@/routes/ShowcasePage'), 'ShowcasePage'),
               },
               { path: '/friends', lazy: page(() => import('@/routes/FriendsPage'), 'FriendsPage') },
               {

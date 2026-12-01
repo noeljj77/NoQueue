@@ -327,6 +327,13 @@ A 4px full-round track of parchment at 10% with an amber fill that animates its 
 
 A stable 2:3 box (no layout shift), pulsing muted ink while loading and a 500ms fade-in when the image arrives. When the image is missing or fails, a typeset fallback is drawn on a ground seeded from the title (`oklch(0.3 0.055 hue)`), lit by an amber falloff from the top and darkened toward the foot. It prints the title once: the credit pair, bottom-left, sized by container width (the original script appears at 7.5rem wide and up). Where the title is already printed beside the poster (cards, rows), or the poster is narrower than 6rem, it shows only one large faint initial instead.
 
+### Showcase
+
+Up to four named shelves of spines on the same shelf line. Spines are 44px wide, lettered in Dela with the
+original title after it where both fit, never below 11px. "Face out" turns a 2:3 poster forward. Colours are
+the poster's own or one of eight, all carrying cream lettering at 4.5:1 or more. A chosen spine has a 3px amber
+edge and a floating bar of controls; a carried one tilts 3 degrees. Public links are always dark.
+
 ### Shelf (landing)
 
 Titles as spines on one shelf, each in its poster's colour darkened until cream lettering reads (4.5:1 or

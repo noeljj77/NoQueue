@@ -103,66 +103,74 @@ for (const width of [390, 700, 900, 1023])
     }
   })
 
-test('picks arrive in the library as completed and private, episodes and all', async ({
-  person,
-}) => {
-  test.setTimeout(90_000)
-  const who = await person('ivy')
-  await pick(who, [PREMAM, SEVERANCE])
-  await who.page.goto('/app')
-  await expect(who.page.getByText('2 titles added to your library')).toBeVisible({
-    timeout: 45_000,
-  })
-  const saved = await entries(who)
-  expect(saved.map((e) => e.media_items?.title).sort()).toEqual(['Premam', 'Severance'])
-  for (const e of saved) expect(e).toMatchObject({ status: 'completed', visibility: 'private' })
-  expect(
-    saved.find((e) => e.media_items?.title === 'Severance')?.episode_progress.length,
-  ).toBeGreaterThanOrEqual(19)
-  expect(await kept(who)).toBeNull()
-  // The page shows them without a reload, and reloading adds nothing more.
-  await who.page.goto('/library')
-  await expect(who.page.getByRole('heading', { name: 'Premam' })).toBeVisible()
-  await who.page.waitForTimeout(1500)
-  expect(await entries(who)).toHaveLength(2)
-})
+test(
+  'picks arrive in the library as completed and private, episodes and all',
+  { tag: '@catalog' },
+  async ({ person }) => {
+    test.setTimeout(90_000)
+    const who = await person('ivy')
+    await pick(who, [PREMAM, SEVERANCE])
+    await who.page.goto('/app')
+    await expect(who.page.getByText('2 titles added to your library')).toBeVisible({
+      timeout: 45_000,
+    })
+    const saved = await entries(who)
+    expect(saved.map((e) => e.media_items?.title).sort()).toEqual(['Premam', 'Severance'])
+    for (const e of saved) expect(e).toMatchObject({ status: 'completed', visibility: 'private' })
+    expect(
+      saved.find((e) => e.media_items?.title === 'Severance')?.episode_progress.length,
+    ).toBeGreaterThanOrEqual(19)
+    expect(await kept(who)).toBeNull()
+    // The page shows them without a reload, and reloading adds nothing more.
+    await who.page.goto('/library')
+    await expect(who.page.getByRole('heading', { name: 'Premam' })).toBeVisible()
+    await who.page.waitForTimeout(1500)
+    expect(await entries(who)).toHaveLength(2)
+  },
+)
 
-test('a pick already in the library is left exactly as it is', async ({ person }) => {
-  test.setTimeout(90_000)
-  const who = await person('jon')
-  await who.page.goto(`/title/${PREMAM}`)
-  await who.page.getByRole('button', { name: 'Add to library' }).click({ timeout: 30_000 })
-  const dialog = who.page.getByRole('dialog')
-  await dialog.getByRole('radio', { name: 'Dropped' }).click()
-  await dialog.getByRole('radio', { name: '4 out of 10' }).click()
-  await dialog.locator('button[type=submit]').click()
-  await expect(dialog).toBeHidden({ timeout: 30_000 })
-  const before = await entries(who)
-  expect(before).toMatchObject([{ status: 'dropped', rating: 4 }])
-  await pick(who, [PREMAM])
-  await who.page.goto('/app')
-  await expect.poll(() => kept(who), { timeout: 30_000 }).toBeNull()
-  expect(await entries(who)).toEqual(before)
-})
+test(
+  'a pick already in the library is left exactly as it is',
+  { tag: '@catalog' },
+  async ({ person }) => {
+    test.setTimeout(90_000)
+    const who = await person('jon')
+    await who.page.goto(`/title/${PREMAM}`)
+    await who.page.getByRole('button', { name: 'Add to library' }).click({ timeout: 30_000 })
+    const dialog = who.page.getByRole('dialog')
+    await dialog.getByRole('radio', { name: 'Dropped' }).click()
+    await dialog.getByRole('radio', { name: '4 out of 10' }).click()
+    await dialog.locator('button[type=submit]').click()
+    await expect(dialog).toBeHidden({ timeout: 30_000 })
+    const before = await entries(who)
+    expect(before).toMatchObject([{ status: 'dropped', rating: 4 }])
+    await pick(who, [PREMAM])
+    await who.page.goto('/app')
+    await expect.poll(() => kept(who), { timeout: 30_000 }).toBeNull()
+    expect(await entries(who)).toEqual(before)
+  },
+)
 
-test('a pick that fails is kept, with nothing half saved, and can be tried again', async ({
-  person,
-}) => {
-  test.setTimeout(120_000)
-  const who = await person('kit')
-  await pick(who, [SEVERANCE])
-  await who.page.route('**/rpc/set_watched_so_far', (route) => route.abort())
-  await who.page.goto('/app')
-  await expect(who.page.getByText('Couldn’t add Severance')).toBeVisible({ timeout: 45_000 })
-  expect(await entries(who)).toEqual([])
-  expect(await kept(who)).toContain(SEVERANCE)
-  await who.page.unroute('**/rpc/set_watched_so_far')
-  await who.page.getByRole('button', { name: 'Try again' }).click()
-  await expect(who.page.getByText('Severance added to your library')).toBeVisible({
-    timeout: 45_000,
-  })
-  expect(await kept(who)).toBeNull()
-})
+test(
+  'a pick that fails is kept, with nothing half saved, and can be tried again',
+  { tag: '@catalog' },
+  async ({ person }) => {
+    test.setTimeout(120_000)
+    const who = await person('kit')
+    await pick(who, [SEVERANCE])
+    await who.page.route('**/rpc/set_watched_so_far', (route) => route.abort())
+    await who.page.goto('/app')
+    await expect(who.page.getByText('Couldn’t add Severance')).toBeVisible({ timeout: 45_000 })
+    expect(await entries(who)).toEqual([])
+    expect(await kept(who)).toContain(SEVERANCE)
+    await who.page.unroute('**/rpc/set_watched_so_far')
+    await who.page.getByRole('button', { name: 'Try again' }).click()
+    await expect(who.page.getByText('Severance added to your library')).toBeVisible({
+      timeout: 45_000,
+    })
+    expect(await kept(who)).toBeNull()
+  },
+)
 
 test('a poster that will not load leaves the title in its place', async ({ page }) => {
   await page.route('https://image.tmdb.org/**', (route) => route.abort())

@@ -30,7 +30,7 @@ async function fillMissingLength(d: CatalogDetails) {
   if (updateError) console.warn('[catalog] could not fill a length:', updateError.message)
 }
 
-serve(async (_req, body) => {
+serve({ name: 'details', perMinute: 180, perDay: 6000 }, async (_req, body) => {
   const parsed = detailsRequestSchema.safeParse(body)
   if (!parsed.success) throw new HttpError(400, 'invalid_request', 'Unknown title')
   const { provider, providerMediaType, providerId, season, page } = parsed.data

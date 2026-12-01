@@ -18,6 +18,7 @@ import { loadCatalogDetails } from '@/features/catalog/api'
 import { ManualAddDialog } from '@/features/catalog/ManualAddDialog'
 import { catalogKeys, toMediaSummary, useCatalogSearch } from '@/features/catalog/queries'
 import { useMyLibrary, type LibraryEntry } from '@/features/library/queries'
+import { ShowcaseInvite } from '@/features/showcase/ShowcaseInvite'
 import { useMyStats } from '@/features/stats/queries'
 import { watchTime } from '@/features/stats/scale'
 import { countEpisodesWatched, useLogEpisodes } from '@/features/watch/queries'
@@ -112,6 +113,7 @@ export function LiveDashboard() {
       ) : (
         <>
           <Glance />
+          <ShowcaseInvite finished={library.data.filter((e) => e.status === 'completed').length} />
           <ContinueWatching entries={library.data.filter((e) => e.status === 'watching')} />
           <RecentlyAdded entries={library.data} />
         </>

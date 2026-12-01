@@ -9,7 +9,7 @@ test.afterEach(async () => {
   await removeTitles(ids)
 })
 
-test('search says what has been watched', async ({ person }) => {
+test('search says what has been watched', { tag: '@catalog' }, async ({ person }) => {
   const { page } = await person('wes')
   await page.goto('/title/tenrai-anime-52991')
   await page.getByRole('button', { name: 'Add to library' }).click({ timeout: 30_000 })

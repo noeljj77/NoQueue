@@ -19,7 +19,8 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { useMyProfile, useUpdatePreferences } from '@/features/account/queries'
+import { useIsAdmin, useMyProfile, useUpdatePreferences } from '@/features/account/queries'
+import { DeleteAccountButton, ExportButton } from '@/features/account/YourData'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { SignInButton } from '@/features/auth/SignInButton'
 import { usePreferences } from '@/features/preferences/usePreferences'
@@ -134,6 +135,7 @@ export function SettingsPage() {
       </SettingsSection>
 
       {user && <BlockedPeople />}
+      {user && <YourData />}
     </div>
   )
 }
@@ -145,7 +147,7 @@ function ProfileSettings() {
     <SettingsSection title="Profile">
       <SettingRow
         label="Customise your profile"
-        description="Photo, banner, bio, accent colour, section order and your Top 10."
+        description="Username, photo, banner, bio, accent colour, section order and your Top 10."
       >
         <Button asChild variant="outline">
           <Link to="/settings/profile">
@@ -165,6 +167,36 @@ function ProfileSettings() {
           </Link>
         </Button>
       </SettingRow>
+    </SettingsSection>
+  )
+}
+
+function YourData() {
+  const profile = useMyProfile()
+  const admin = useIsAdmin()
+  return (
+    <SettingsSection title="Your data">
+      <SettingRow label="Download" description="Everything you’ve added, as one file.">
+        <ExportButton />
+      </SettingRow>
+      <SettingRow
+        label="Delete account"
+        description="Removes your profile, library and sign-in for good."
+      >
+        {profile.data && <DeleteAccountButton username={profile.data.username} />}
+      </SettingRow>
+      <SettingRow label="Privacy" description="What’s kept, who sees it, and the terms.">
+        <Button asChild variant="outline">
+          <Link to="/privacy">Read</Link>
+        </Button>
+      </SettingRow>
+      {admin.data && (
+        <SettingRow label="Inbox" description="Reports and errors. Only people who run the site.">
+          <Button asChild variant="outline">
+            <Link to="/inbox">Open</Link>
+          </Button>
+        </SettingRow>
+      )}
     </SettingsSection>
   )
 }
@@ -208,7 +240,7 @@ function BlockedPeople() {
 }
 
 function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
-  const id = `settings-${title.toLowerCase()}`
+  const id = `settings-${title.toLowerCase().replace(' ', '-')}`
   return (
     <section aria-labelledby={id}>
       <h2 id={id} className="font-display text-2xl">

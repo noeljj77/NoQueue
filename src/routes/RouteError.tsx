@@ -1,9 +1,12 @@
+import { useEffect } from 'react'
 import { isRouteErrorResponse, useRouteError } from 'react-router'
 import { ErrorState } from '@/components/feedback/ErrorState'
+import { reportError } from '@/lib/reportErrors'
 
 /** Last resort for a page that failed to load or crashed (e.g. a new version was deployed). */
 export function RouteError() {
   const error = useRouteError()
+  useEffect(() => reportError(error), [error])
   const message = isRouteErrorResponse(error)
     ? `${error.status} ${error.statusText}`
     : error instanceof Error

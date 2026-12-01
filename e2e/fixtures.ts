@@ -22,7 +22,19 @@ export function serviceDb(): Db {
   return createClient<Database>(url, serviceKey, options)
 }
 
-async function createPerson(browser: Browser, name: string, baseURL: string) {
+interface Account {
+  /** What Google would have said about them. */
+  google?: Record<string, string>
+  /** False for someone on their first visit. */
+  setUp?: boolean
+}
+
+async function createPerson(
+  browser: Browser,
+  name: string,
+  baseURL: string,
+  { google, setUp = true }: Account = {},
+) {
   const { url, anonKey } = localStack()
   const admin = serviceDb()
   const username = `${name}${randomUUID().slice(0, 8)}`
@@ -32,9 +44,21 @@ async function createPerson(browser: Browser, name: string, baseURL: string) {
     email,
     password,
     email_confirm: true,
-    user_metadata: { full_name: `${name[0]?.toUpperCase()}${name.slice(1)} Tester` },
+    user_metadata: google ?? { full_name: `${name[0]?.toUpperCase()}${name.slice(1)} Tester` },
   })
   if (created.error) throw created.error
+  // As if they had been through the first visit.
+  if (setUp) {
+    const named = await admin
+      .from('profiles')
+      .update({
+        username,
+        display_name: `${name[0]?.toUpperCase()}${name.slice(1)} Tester`,
+        is_set_up: true,
+      })
+      .eq('id', created.data.user.id)
+    if (named.error) throw named.error
+  }
   const db = createClient<Database>(url, anonKey, options)
   const signedIn = await db.auth.signInWithPassword({ email, password })
   if (signedIn.error) throw signedIn.error
@@ -70,7 +94,8 @@ async function createPerson(browser: Browser, name: string, baseURL: string) {
     async dispose() {
       await context.close()
       const removed = await admin.auth.admin.deleteUser(person.id)
-      if (removed.error) throw removed.error
+      // A test may have deleted the account itself.
+      if (removed.error && removed.error.status !== 404) throw removed.error
       expect(violations, 'blocked by the security policy').toEqual([])
     },
   }
@@ -79,11 +104,21 @@ async function createPerson(browser: Browser, name: string, baseURL: string) {
 /** `people` makes signed-in accounts on demand and deletes them afterwards. */
 export const test = base.extend<{
   person: (name: string) => Promise<Person>
+  newcomer: (name: string, google: Record<string, string>, setUp?: boolean) => Promise<Person>
 }>({
   person: async ({ browser, baseURL }, use) => {
     const made: Awaited<ReturnType<typeof createPerson>>[] = []
     await use(async (name) => {
       const one = await createPerson(browser, name, baseURL as string)
+      made.push(one)
+      return one.person
+    })
+    for (const one of made) await one.dispose()
+  },
+  newcomer: async ({ browser, baseURL }, use) => {
+    const made: Awaited<ReturnType<typeof createPerson>>[] = []
+    await use(async (name, google, setUp = false) => {
+      const one = await createPerson(browser, name, baseURL as string, { google, setUp })
       made.push(one)
       return one.person
     })

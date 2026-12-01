@@ -48,6 +48,34 @@ export type Database = {
         }
         Relationships: []
       }
+      client_errors: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          page: string
+          user_id: string | null
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          page: string
+          user_id?: string | null
+          version: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          page?: string
+          user_id?: string | null
+          version?: string
+        }
+        Relationships: []
+      }
       collection_items: {
         Row: {
           added_at: string
@@ -409,6 +437,7 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          is_set_up: boolean
           profile_layout: NonNullable<Json>
           profile_visibility: Database['public']['Enums']['profile_visibility']
           show_activity: boolean
@@ -425,6 +454,7 @@ export type Database = {
           created_at?: string
           display_name: string
           id: string
+          is_set_up?: boolean
           profile_layout?: NonNullable<Json>
           profile_visibility?: Database['public']['Enums']['profile_visibility']
           show_activity?: boolean
@@ -440,12 +470,127 @@ export type Database = {
           created_at?: string
           display_name?: string
           id?: string
+          is_set_up?: boolean
           profile_layout?: NonNullable<Json>
           profile_visibility?: Database['public']['Enums']['profile_visibility']
           show_activity?: boolean
           show_stats?: boolean
           updated_at?: string
           username?: string
+        }
+        Relationships: []
+      }
+      showcase_shelves: {
+        Row: {
+          name: string
+          position: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          name: string
+          position: number
+          user_id: string
+        }
+        Update: {
+          name?: string
+          position?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'showcase_shelves_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'showcases'
+            referencedColumns: ['user_id']
+          },
+        ]
+      }
+      showcase_spines: {
+        Row: {
+          color: string
+          face_out: boolean
+          height: number
+          lettering: string
+          library_entry_id: string
+          position: number
+          shelf: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          color: string
+          face_out?: boolean
+          height: number
+          lettering: string
+          library_entry_id: string
+          position: number
+          shelf: number
+          user_id: string
+        }
+        Update: {
+          color?: string
+          face_out?: boolean
+          height?: number
+          lettering?: string
+          library_entry_id?: string
+          position?: number
+          shelf?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'showcase_spines_library_entry_id_user_id_fkey'
+            columns: ['library_entry_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'library_entries'
+            referencedColumns: ['id', 'user_id']
+          },
+          {
+            foreignKeyName: 'showcase_spines_user_id_shelf_fkey'
+            columns: ['user_id', 'shelf']
+            isOneToOne: false
+            referencedRelation: 'showcase_shelves'
+            referencedColumns: ['user_id', 'position']
+          },
+        ]
+      }
+      showcases: {
+        Row: {
+          link_enabled: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          link_enabled?: boolean
+          user_id: string
+        }
+        Update: {
+          link_enabled?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
+      usage_counters: {
+        Row: {
+          bucket: string
+          used: number
+          user_id: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket: string
+          used?: number
+          user_id: string
+          window_start: string
+        }
+        Update: {
+          bucket?: string
+          used?: number
+          user_id?: string
+          window_start?: string
         }
         Relationships: []
       }
@@ -589,6 +734,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      awake: { Args: Record<PropertyKey, never>; Returns: boolean }
       find_profiles: {
         Args: { max_results?: number; search: string }
         Returns: {
@@ -599,6 +745,7 @@ export type Database = {
           username: string
         }[]
       }
+      get_admin_inbox: { Args: Record<PropertyKey, never>; Returns: Json }
       get_follow_list: {
         Args: { list: string; target: string }
         Returns: {
@@ -680,9 +827,12 @@ export type Database = {
           visibility: Database['public']['Enums']['visibility']
         }[]
       }
+      get_showcase: { Args: { target_username: string }; Returns: Json }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_safe_image_url: { Args: { url: string }; Returns: boolean }
       jsonb_text_set_ok: { Args: { allowed: string[]; value: Json }; Returns: boolean }
       profile_layout_is_valid: { Args: { layout: Json }; Returns: boolean }
+      purge_manual_titles: { Args: { target: string }; Returns: undefined }
       refresh_watch_group: {
         Args: {
           p_entry: string
@@ -698,15 +848,23 @@ export type Database = {
         Returns: undefined
       }
       reorder_collections: { Args: { collection_ids: string[] }; Returns: undefined }
+      report_error: { Args: { message: string; page: string; version: string }; Returns: undefined }
+      save_showcase: { Args: { shelves: Json }; Returns: undefined }
       set_collection_cover: {
         Args: { media_id?: string; target_collection: string }
         Returns: undefined
       }
       set_profile_favorites: { Args: { entry_ids: string[] }; Returns: undefined }
+      set_report_status: { Args: { new_status: string; report: string }; Returns: undefined }
       set_watched_so_far: {
         Args: { episodes: number[]; seasons: number[]; target_entry: string }
         Returns: undefined
       }
+      take_catalog_quota: {
+        Args: { bucket_name: string; per_day: number; per_minute: number; target: string }
+        Returns: boolean
+      }
+      username_available: { Args: { candidate: string }; Returns: boolean }
     }
     Enums: {
       follow_status: 'pending' | 'accepted'

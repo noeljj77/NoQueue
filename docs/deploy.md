@@ -47,8 +47,9 @@ Google Cloud console → **APIs & Services → Credentials → your OAuth client
 - **Authorized JavaScript origins**: add `https://<your-site>`
 - The redirect URI stays the Supabase one; don't change it.
 
-Google Cloud console → **OAuth consent screen**: while the app is in **Testing**, add each friend's
-Google address under **Test users**, or publish the app.
+Google Cloud console → **OAuth consent screen → Audience**: in **Testing**, only the addresses under
+**Test users** can sign in. **Publish app** opens it to everyone. Under **Branding**, give the home page and
+`https://<your-site>/privacy`.
 
 ## 5. Check it
 
@@ -66,8 +67,10 @@ fixing forward is the way.
 
 ## Looking after it
 
-- **Reports** from people are in the `user_reports` table (Supabase → Table Editor).
+- **Reports and errors** are at `/inbox`, for people listed in `private.admins`. To add one, in Supabase's
+  SQL Editor: `insert into private.admins select id from public.profiles where username = '<username>';`
 - **Backups**: Supabase's free plan keeps none you can restore yourself. Every so often run
   `npx supabase db dump --remote --data-only -f backup.sql` and keep the file somewhere private.
-- **Pausing**: free Supabase projects pause after about a week without use; unpause in the dashboard.
+- **Pausing**: free Supabase projects pause after about a week without use. Vercel calls `/api/awake` once a
+  day to prevent it (`vercel.json`); if it happens anyway, unpause in the dashboard.
 - **Catalogue trouble**: Supabase → Edge Functions → Logs.

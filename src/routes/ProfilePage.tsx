@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { ProfileShowcase } from '@/features/showcase/ProfileShowcase'
+import { BothSeen } from '@/features/social/BothSeen'
 import { asSeenBy, type Audience } from '@/features/social/audience'
 import { readLayout, STAT_KEYS } from '@/features/social/layout'
 import { FollowButton, ProfileMenu } from '@/features/social/ProfileActions'
@@ -89,6 +91,8 @@ function OtherProfile({ card }: { card: ProfileCard }) {
       layout={readLayout(card.profile_layout)}
       content={content.data}
       stats={card.show_stats ? stats.data : null}
+      showcase={<ProfileShowcase username={card.username} />}
+      note={content.data && <BothSeen entries={content.data.entries} />}
       actions={
         <>
           <FollowButton person={card} status={card.follow_status} />
@@ -245,6 +249,7 @@ function OwnProfile({ card }: { card: ProfileCard }) {
         layout={layout}
         content={seen}
         stats={seenStats}
+        showcase={<ProfileShowcase username={card.username} audience={audience} own />}
         flush={false}
         actions={
           <Button asChild variant="outline">

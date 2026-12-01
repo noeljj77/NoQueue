@@ -485,6 +485,7 @@
     "catalog-search": { "verify_jwt": false },
     "catalog-details": { "verify_jwt": false },
     "save-catalog-item": { "verify_jwt": false },
+    "delete-account": { "verify_jwt": false },
   },
 
   "analytics": {

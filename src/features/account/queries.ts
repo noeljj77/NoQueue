@@ -111,3 +111,18 @@ export function useUpdateProfile() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   })
 }
+
+/** Whether the signed-in user runs the site. */
+export function useIsAdmin() {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: ['admin', 'is', user?.id ?? 'anon'],
+    enabled: !!user,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data, error } = await requireSupabase().rpc('is_admin')
+      if (error) throw error
+      return data
+    },
+  })
+}

@@ -6,6 +6,8 @@
 
 A private library for films, series and anime in any language.
 
+[![Tests](https://github.com/noeljj77/NoQueue/actions/workflows/tests.yml/badge.svg)](https://github.com/noeljj77/NoQueue/actions/workflows/tests.yml)
+
 [**Open the live site**](https://no-queue-omega.vercel.app) &nbsp;&nbsp; [How it works](#how-it-works) &nbsp;&nbsp; [Run it yourself](#run-it-yourself)
 
 <a href="https://no-queue-omega.vercel.app"><img src="docs/images/landing.webp" alt="The NoQueue landing page: films standing on a shelf as coloured spines, each lettered in English and its own script, with Spirited Away pulled out to show its poster" width="100%"></a>
@@ -26,6 +28,8 @@ are waiting in your library when you sign in.
 - **Exact episode tracking.** Mark one episode, a season, or how far you've got. Rewatching never inflates a count, and
   a show that is still airing is never given a made-up percentage.
 - **A library that says what you've completed,** with filters, optional ratings, notes and favourites.
+- **A showcase.** Arrange what you've finished on shelves of your own: drag, colour, turn posters out, name each shelf,
+  and share it with a link.
 - **Privacy per title.** Every entry and collection is private, for followers, or public, whatever your profile is.
 - **Profiles and friends.** Follow requests, a Top 10, collections, sections you can reorder, and blocking.
 
@@ -36,7 +40,10 @@ are waiting in your library when you sign in.
   </tr>
   <tr>
     <td><img src="docs/images/home.webp" alt="Home: totals, and series in progress with a button for the next episode"></td>
-    <td><img src="docs/images/phones.webp" alt="The landing page, library and a title page on a phone"></td>
+    <td><img src="docs/images/showcase.webp" alt="A showcase: two named shelves of spines, some turned to show their posters"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/images/phones.webp" alt="The landing page, library and a title page on a phone"></td>
   </tr>
 </table>
 
@@ -54,7 +61,8 @@ flowchart LR
 
 **The database decides who sees what, not the interface.** Ratings, notes and watch history can only be read by their
 owner. Friends get a fixed set of shared columns through reviewed functions, so a bug on a screen can't expose a private
-title. Provider keys stay inside the Edge Functions.
+title. Provider keys stay inside the Edge Functions. Signed-out visitors can call exactly two functions, and a test fails
+if anyone adds a third.
 
 Some problems that were more interesting than they look:
 
@@ -65,6 +73,8 @@ Some problems that were more interesting than they look:
   series past the API's 1000-row limit all have to come out right. Episodes that haven't aired are never marked.
 - **Privacy tested by trying to break it.** An end-to-end test reads every response a friend's browser receives, looking
   for private titles. It was checked by reopening two leaks on purpose, and caught both.
+- **Sharing without leaking.** A showcase link works without an account and shows only titles marked Public. Making one
+  private, or turning the link off, takes effect at once, and followers, strangers and blocked people are each tested.
 - **Six writing systems on one shelf.** Malayalam, Tamil, Devanagari, Japanese, Korean and Latin, turned on their side,
   without clipping a vowel sign.
 
@@ -72,12 +82,12 @@ Some problems that were more interesting than they look:
 
 | Layer         | What is checked                                                                               |
 | ------------- | --------------------------------------------------------------------------------------------- |
-| Database      | 150 pgTAP checks on privacy, blocking, limits and integrity                                   |
-| Code          | 99 unit tests, strict TypeScript, ESLint                                                      |
-| Whole app     | 41 Playwright tests on a production build, with the production security headers               |
+| Database      | 227 pgTAP checks on privacy, blocking, limits and integrity                                   |
+| Code          | 122 unit tests, strict TypeScript, ESLint                                                     |
+| Whole app     | 63 Playwright tests on a production build, with the production security headers               |
 | Accessibility | axe scans (WCAG 2.1 A and AA) of the pages at phone size and the main dialogs, dark and light |
 
-The landing page works by keyboard alone and respects reduced motion. Not yet tested: Safari, and a screen reader by ear.
+The landing page and showcase work by keyboard alone and respect reduced motion. Not yet tested: Safari, and a screen reader by ear.
 
 ## Built with
 
@@ -122,9 +132,9 @@ docs/             setup and deployment
 
 ## What's next
 
-- A library showcase: your own shelf, arranged your way, to share
 - Trying it without an account
-- Account deletion and data export from Settings
+- A short page on how it's built
+- Importing from other trackers
 
 ## Credits
 

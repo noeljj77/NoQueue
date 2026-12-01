@@ -8,6 +8,7 @@ import type { Json } from '@/types/database'
 
 export const SECTION_IDS = [
   'hero',
+  'showcase',
   'top10',
   'currently_watching',
   'recently_completed',
@@ -20,6 +21,7 @@ export type SectionId = (typeof SECTION_IDS)[number]
 
 export const SECTION_LABELS: Record<SectionId, string> = {
   hero: 'Header',
+  showcase: 'Showcase',
   top10: 'Top 10',
   currently_watching: 'Currently watching',
   recently_completed: 'Library',
@@ -63,6 +65,9 @@ export function readLayout(raw: Json | null | undefined): ProfileLayout {
     return Array.isArray(value) ? value : []
   }
   const stored = unique(list('sections').filter(isSection))
+  // Layouts saved before showcases existed show it first.
+  if (stored.length > 0 && !stored.includes('showcase'))
+    stored.splice(stored[0] === 'hero' ? 1 : 0, 0, 'showcase')
   return {
     sections: [...stored, ...SECTION_IDS.filter((id) => !stored.includes(id))],
     hidden: unique(list('hidden').filter(isSection)),

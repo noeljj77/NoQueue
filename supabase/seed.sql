@@ -27,3 +27,7 @@ select gen_random_uuid(), u.id, u.id::text, 'email',
        now(), now(), now()
 from auth.users u
 where u.email in ('alex@example.test', 'sam@example.test');
+
+-- As if both had chosen a name.
+update public.profiles p set username = split_part(u.email, '@', 1) || '.test', display_name = u.raw_user_meta_data ->> 'full_name', is_set_up = true
+from auth.users u where u.id = p.id and u.email in ('alex@example.test', 'sam@example.test');

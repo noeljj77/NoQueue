@@ -95,7 +95,8 @@ describe('profile layout', () => {
       stats: ['hours', 'weird'],
       poster_wall: true,
     })
-    expect(layout.sections.slice(0, 2)).toEqual(['stats', 'top10'])
+    // A layout saved before showcases existed shows it first.
+    expect(layout.sections.slice(0, 3)).toEqual(['showcase', 'stats', 'top10'])
     expect(layout.sections).toHaveLength(SECTION_IDS.length)
     expect(layout.hidden).toEqual(['collections'])
     expect(layout.stats).toEqual(['hours'])

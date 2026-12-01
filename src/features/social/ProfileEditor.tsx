@@ -29,6 +29,8 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useMyProfile, type ProfileRow } from '@/features/account/queries'
+import { tidyUsername, usernameProblem } from '@/features/account/username'
+import { UsernameField } from '@/features/account/UsernameField'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useMyLibrary, type LibraryEntry } from '@/features/library/queries'
 import { kindLabel } from '@/lib/format'
@@ -115,8 +117,6 @@ function Panel({
   )
 }
 
-const USERNAME = /^[a-z0-9][a-z0-9._]{1,22}[a-z0-9]$/
-
 function IdentityForm({ row }: { row: ProfileRow }) {
   const [displayName, setDisplayName] = useState(row.display_name)
   const [username, setUsername] = useState(row.username)
@@ -128,10 +128,10 @@ function IdentityForm({ row }: { row: ProfileRow }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const name = displayName.trim()
-    const handle = username.trim().toLowerCase()
+    const handle = tidyUsername(username)
     if (!name) return setError('Add a display name.')
-    if (!USERNAME.test(handle))
-      return setError('Usernames are 3–24 lowercase letters, digits, dots or underscores.')
+    const problem = usernameProblem(handle)
+    if (problem) return setError(`Username: ${problem}`)
     setError(null)
     save.mutate(
       { display_name: name, username: handle, bio: bio.trim() || null },
@@ -155,31 +155,12 @@ function IdentityForm({ row }: { row: ProfileRow }) {
               onChange={(e) => setDisplayName(e.target.value)}
             />
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor={`${id}-username`}>Username</Label>
-            <div className="relative">
-              <span
-                aria-hidden
-                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm"
-              >
-                @
-              </span>
-              <Input
-                id={`${id}-username`}
-                value={username}
-                maxLength={24}
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                onChange={(e) => setUsername(e.target.value.toLowerCase())}
-                className="pl-7"
-                aria-describedby={`${id}-username-hint`}
-              />
-            </div>
-            <p id={`${id}-username-hint`} className="text-muted-foreground text-xs">
-              Your profile lives at /profile/{username || 'username'}.
-            </p>
-          </div>
+          <UsernameField
+            value={username}
+            onChange={setUsername}
+            current={row.username}
+            hint="Links to your old username stop working when you change it."
+          />
         </div>
         <div className="grid gap-1.5">
           <div className="flex items-baseline justify-between">

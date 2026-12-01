@@ -1,4 +1,4 @@
-import { Check, Search, Users, X } from 'lucide-react'
+import { Check, Link2, Search, Users, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/feedback/EmptyState'
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useMyProfile } from '@/features/account/queries'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { FollowButton, PersonRow } from '@/features/social/ProfileActions'
 import {
@@ -55,6 +56,7 @@ function LiveFriends() {
           Find people by username. Public profiles can be followed straight away; private ones get a
           request.
         </p>
+        <InviteLink />
       </header>
 
       <div className="relative">
@@ -103,6 +105,39 @@ function LiveFriends() {
         </Tabs>
       )}
     </div>
+  )
+}
+
+/** Your own profile's address: it survives signing in, so it works as an invitation. */
+function InviteLink() {
+  const profile = useMyProfile()
+  const [copied, setCopied] = useState(false)
+  if (!profile.data) return null
+  const url = `${window.location.origin}/profile/${profile.data.username}`
+
+  async function share() {
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      await navigator.share({ title: 'NoQueue', url }).catch(() => undefined)
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      toast.info('Your invite link', { description: url })
+    }
+  }
+
+  return (
+    <Button variant="outline" className="mt-5" onClick={() => void share()}>
+      {copied ? (
+        <Check data-icon="inline-start" aria-hidden />
+      ) : (
+        <Link2 data-icon="inline-start" aria-hidden />
+      )}
+      {copied ? 'Copied' : 'Invite someone'}
+    </Button>
   )
 }
 

@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useIdentity } from '@/features/account/useIdentity'
+import { useWaitingRequests } from '@/features/social/queries'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { cn } from '@/lib/utils'
 
@@ -20,14 +21,23 @@ export function UserMenu() {
   const identity = useIdentity()
   const { session } = useAuth()
   const signOut = useSignOut()
+  const waiting = useWaitingRequests()
   if (!identity)
     return <div aria-hidden className="bg-secondary size-9 animate-pulse rounded-full" />
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="grid size-11 place-items-center rounded-full">
+      <DropdownMenuTrigger className="relative grid size-11 place-items-center rounded-full">
         <UserAvatar name={identity.displayName} src={identity.avatarUrl} />
-        <span className="sr-only">Account menu</span>
+        {waiting && (
+          <span
+            aria-hidden
+            className="bg-primary ring-background absolute top-0.5 right-0.5 size-2.5 rounded-full ring-2"
+          />
+        )}
+        <span className="sr-only">
+          Account menu{waiting ? ', someone is waiting for an answer' : ''}
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="font-normal">
@@ -46,6 +56,12 @@ export function UserMenu() {
             <Link to={item.to}>
               <item.icon aria-hidden />
               {item.label}
+              {item.to === '/friends' && waiting && (
+                <span className="ml-auto">
+                  <span aria-hidden className="bg-primary block size-2 rounded-full" />
+                  <span className="sr-only">, someone is waiting for an answer</span>
+                </span>
+              )}
             </Link>
           </DropdownMenuItem>
         ))}

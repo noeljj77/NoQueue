@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Wordmark } from '@/components/brand/Wordmark'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { returnPath } from '@/features/auth/returnTo'
 
 /**
  * OAuth return page. supabase-js exchanges the PKCE code from the URL on load;
@@ -18,7 +19,7 @@ export function AuthCallbackPage() {
   const [timedOut, setTimedOut] = useState(false)
 
   useEffect(() => {
-    if (session) navigate('/app', { replace: true })
+    if (session) navigate(returnPath(), { replace: true })
   }, [session, navigate])
 
   useEffect(() => {

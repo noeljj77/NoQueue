@@ -8,6 +8,11 @@ insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data) v
   ('00000000-0000-0000-0000-000000000000', '81000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'ivy@example.test', '{}'),
   ('00000000-0000-0000-0000-000000000000', '82000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'jojo@example.test', '{}'),
   ('00000000-0000-0000-0000-000000000000', '83000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'kit@example.test', '{}');
+
+-- As if each had chosen a name: the part of their address before the @.
+update public.profiles p set username = case when char_length(split_part(u.email, '@', 1)) < 3 then split_part(u.email, '@', 1) || 'xx' else split_part(u.email, '@', 1) end,
+  display_name = coalesce(u.raw_user_meta_data ->> 'full_name', p.display_name), is_set_up = true
+from auth.users u where u.id = p.id and u.email like '%@example.test' and not p.is_set_up and p.username like 'viewer%';
 update public.profiles set profile_visibility = 'public' where id = '81000000-0000-0000-0000-000000000000';
 insert into public.media_items (id, kind, title, is_manual, created_by) values
   ('84000000-0000-0000-0000-000000000001', 'movie', 'Catalogue Secret', false, '81000000-0000-0000-0000-000000000000'),
@@ -37,13 +42,15 @@ select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.prosecdef
      and has_function_privilege('authenticated', p.oid, 'execute')),
-  array['find_profiles', 'get_follow_list', 'get_my_blocks', 'get_my_follow_requests',
-    'get_profile_card', 'get_profile_stats', 'get_shared_entries'],
+  array['find_profiles', 'get_admin_inbox', 'get_follow_list', 'get_my_blocks', 'get_my_follow_requests',
+    'get_profile_card', 'get_profile_stats', 'get_shared_entries', 'get_showcase', 'is_admin', 'report_error',
+    'set_report_status', 'username_available'],
   'only the reviewed elevated functions are callable');
 select is(
-  (select count(*)::int from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+  (select array_agg(p.proname::text order by p.proname) from pg_proc p
+   where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
      and has_function_privilege('anon', p.oid, 'execute')),
-  0, 'signed-out visitors can call nothing');
+  array['awake', 'get_showcase'], 'signed-out visitors can call two reviewed functions and nothing else');
 select is(
   (select count(*)::int from pg_proc p where p.pronamespace = 'public'::regnamespace
      and p.prorettype = 'trigger'::regtype and has_function_privilege('authenticated', p.oid, 'execute')),

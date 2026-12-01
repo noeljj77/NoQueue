@@ -15,6 +15,11 @@ insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data) v
   ('00000000-0000-0000-0000-000000000000', 'e0000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'eli@example.test', '{"full_name":"Eli"}'),
   ('00000000-0000-0000-0000-000000000000', 'f0000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'fay@example.test', '{"full_name":"Fay"}');
 
+-- As if each had chosen a name: the part of their address before the @.
+update public.profiles p set username = case when char_length(split_part(u.email, '@', 1)) < 3 then split_part(u.email, '@', 1) || 'xx' else split_part(u.email, '@', 1) end,
+  display_name = coalesce(u.raw_user_meta_data ->> 'full_name', p.display_name), is_set_up = true
+from auth.users u where u.id = p.id and u.email like '%@example.test' and not p.is_set_up and p.username like 'viewer%';
+
 insert into public.media_items (id, kind, category, title, runtime_minutes) values
   ('a6000000-0000-0000-0000-000000000001', 'movie', 'general', 'Secret Film', 120),
   ('a6000000-0000-0000-0000-000000000002', 'movie', 'general', 'Shared Film', 90),

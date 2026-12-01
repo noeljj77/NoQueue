@@ -199,6 +199,11 @@ export function useMyFollowRequests() {
   })
 }
 
+/** Whether someone has asked to follow and is waiting for an answer. */
+export function useWaitingRequests(): boolean {
+  return (useMyFollowRequests().data ?? []).some((r) => r.direction === 'incoming')
+}
+
 /** Who I follow or have asked to follow: followed id → status. */
 export function useMyOutgoingFollows() {
   const { user } = useAuth()

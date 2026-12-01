@@ -1,0 +1,125 @@
+import { Check, Search } from 'lucide-react'
+import { useState } from 'react'
+import { Poster } from '@/components/media/Poster'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import type { LibraryEntry } from '@/features/library/queries'
+import { cn } from '@/lib/utils'
+import { spineFrom } from './fill'
+import type { Spine } from './showcase'
+
+/** Finished titles that aren't on a shelf yet. */
+export function AddTitlesDialog({
+  entries,
+  room,
+  onAdd,
+  onClose,
+}: {
+  entries: LibraryEntry[]
+  room: number
+  onAdd: (spines: Spine[]) => void
+  onClose: () => void
+}) {
+  const [q, setQ] = useState('')
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
+  const needle = q.trim().toLocaleLowerCase()
+  const shown = entries.filter(
+    ({ media }) =>
+      media.title.toLocaleLowerCase().includes(needle) ||
+      (media.originalTitle?.toLocaleLowerCase().includes(needle) ?? false),
+  )
+
+  function toggle(id: string) {
+    const next = new Set(picked)
+    if (!next.delete(id)) next.add(id)
+    if (next.size <= room) setPicked(next)
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[92dvh] sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Add titles</DialogTitle>
+          <DialogDescription>
+            {entries.length === 0
+              ? 'Everything you’ve finished is already on a shelf.'
+              : `Finished titles that aren’t on a shelf. Room for ${room}.`}
+          </DialogDescription>
+        </DialogHeader>
+        {entries.length > 0 && (
+          <>
+            <div className="relative">
+              <Search
+                aria-hidden
+                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+              />
+              <Input
+                type="search"
+                aria-label="Search your finished titles"
+                placeholder="Search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <ul
+              role="list"
+              className="-mx-1 grid max-h-[52dvh] grid-cols-3 gap-3 overflow-y-auto p-1 sm:grid-cols-5"
+            >
+              {shown.slice(0, 200).map(({ id, media }) => {
+                const on = picked.has(id)
+                return (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggle(id)}
+                      className="block w-full rounded-lg text-left"
+                    >
+                      <span
+                        className={cn(
+                          'relative block overflow-hidden rounded-lg',
+                          on && 'ring-primary ring-3',
+                        )}
+                      >
+                        <Poster media={media} />
+                        {on && (
+                          <span
+                            aria-hidden
+                            className="bg-primary text-primary-foreground absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full"
+                          >
+                            <Check className="size-4" strokeWidth={3} />
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-1.5 block truncate text-sm">{media.title}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
+        )}
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            disabled={picked.size === 0}
+            onClick={() => onAdd(entries.filter((e) => picked.has(e.id)).map(spineFrom))}
+          >
+            {picked.size > 0 ? `Add ${picked.size}` : 'Add'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

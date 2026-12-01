@@ -7,7 +7,7 @@ import { runCatalogQuery } from '../_shared/catalog/search.ts'
 import { loadTmdbMeta } from '../_shared/catalog/tmdb.ts'
 import { adapters, dbCached, env, HttpError, serve } from '../_shared/server.ts'
 
-serve(async (_req, body) => {
+serve({ name: 'search', perMinute: 60, perDay: 2000 }, async (_req, body) => {
   const parsed = searchRequestSchema.safeParse(body)
   if (!parsed.success)
     throw new HttpError(400, 'invalid_request', 'Check the search filters and try again')

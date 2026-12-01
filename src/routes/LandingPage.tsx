@@ -69,7 +69,10 @@ export function LandingPage() {
       <footer className="text-muted-foreground flex flex-col gap-x-8 gap-y-2 px-5 pb-5 text-xs sm:px-10 lg:flex-row lg:justify-between">
         <p>
           Private by default.{' '}
-          <Link to="/about" className="hover:text-foreground underline underline-offset-4">
+          <Link to="/privacy" className="hover:text-foreground underline underline-offset-4">
+            Privacy &amp; terms
+          </Link>{' '}
+          <Link to="/about" className="hover:text-foreground ml-3 underline underline-offset-4">
             About &amp; credits
           </Link>
         </p>

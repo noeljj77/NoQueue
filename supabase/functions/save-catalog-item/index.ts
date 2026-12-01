@@ -64,7 +64,7 @@ function rowFromManual(item: ManualItem, userId: string) {
   }
 }
 
-serve(async (_req, body, userId) => {
+serve({ name: 'save', perMinute: 60, perDay: 1500 }, async (_req, body, userId) => {
   const parsed = saveRequestSchema.safeParse(body)
   if (!parsed.success)
     throw new HttpError(400, 'invalid_request', 'Check the title details and try again')

@@ -3,6 +3,7 @@ import { localStack } from './e2e/stack.ts'
 
 const { url, anonKey } = localStack()
 const PORT = 4199
+const browser = process.env.E2E_BROWSER as 'firefox' | 'webkit' | undefined
 
 /**
  * End-to-end tests: the production build in a real browser, against the LOCAL
@@ -19,7 +20,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   use: {
     baseURL: `http://localhost:${PORT}`,
-    channel: process.env.E2E_CHANNEL ?? 'msedge',
+    ...(browser ? { browserName: browser } : { channel: process.env.E2E_CHANNEL ?? 'msedge' }),
     trace: 'retain-on-failure',
     reducedMotion: 'reduce',
   },

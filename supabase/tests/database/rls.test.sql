@@ -24,7 +24,7 @@ values
 
 select is((select count(*)::int from public.profiles where id in ('11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222','33333333-3333-3333-3333-333333333333')), 3, 'signup trigger creates a profile per user');
 select is((select count(*)::int from public.user_preferences where user_id in ('11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222','33333333-3333-3333-3333-333333333333')), 3, 'signup trigger creates preferences per user');
-select is((select username from public.profiles where id = '11111111-1111-1111-1111-111111111111'), 'alice', 'username comes from the email local part');
+select matches((select username from public.profiles where id = '11111111-1111-1111-1111-111111111111'), '^viewer[0-9a-f]{10}$', 'a new username gives nothing away');
 select is((select profile_visibility::text from public.profiles where id = '22222222-2222-2222-2222-222222222222'), 'private', 'profiles are private by default');
 
 insert into public.media_items (id, kind, category, title) values

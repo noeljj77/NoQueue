@@ -9,6 +9,9 @@ import { UserAvatar, UserMenu, useSignOut } from '@/components/layout/UserMenu'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useMyProfile } from '@/features/account/queries'
+import { SetUp } from '@/features/account/SetUp'
+import { useWaitingRequests } from '@/features/social/queries'
 import { useIdentity } from '@/features/account/useIdentity'
 import { PickImport } from '@/features/landing/PickImport'
 import { ThemeSync } from '@/features/preferences/ThemeSync'
@@ -24,6 +27,8 @@ const COLLAPSE_KEY = 'noqueue-rail-collapsed'
 export function AppShell() {
   const location = useLocation()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1')
+  const profile = useMyProfile()
+  const needsSetUp = profile.data && !profile.data.is_set_up ? profile.data : null
   const onSearchPage = location.pathname.startsWith('/search')
 
   useEffect(() => {
@@ -33,7 +38,7 @@ export function AppShell() {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[auto_1fr]">
       <ThemeSync />
-      <PickImport />
+      {!needsSetUp && <PickImport />}
       <a
         href="#main"
         className="bg-primary text-primary-foreground fixed top-3 left-3 z-[60] -translate-y-20 rounded-lg px-4 py-2 text-sm font-medium focus:translate-y-0"
@@ -77,7 +82,7 @@ export function AppShell() {
           className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-16"
         >
           <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
-            <Outlet />
+            {needsSetUp ? <SetUp profile={needsSetUp} /> : <Outlet />}
           </Suspense>
         </m.main>
       </div>
@@ -181,7 +186,15 @@ function DesktopRail({ collapsed, onToggle }: { collapsed: boolean; onToggle: ()
   )
 }
 
+const Waiting = ({ className }: { className?: string }) => (
+  <span className={className}>
+    <span aria-hidden className="bg-primary block size-2 rounded-full" />
+    <span className="sr-only">, someone is waiting for an answer</span>
+  </span>
+)
+
 function RailLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
+  const waiting = useWaitingRequests() && item.to === '/friends'
   const link = (
     <NavLink
       to={item.to}
@@ -198,6 +211,7 @@ function RailLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
     >
       <item.icon aria-hidden className="size-[1.1875rem] shrink-0" />
       {collapsed ? <span className="sr-only">{item.label}</span> : item.label}
+      {waiting && <Waiting className={collapsed ? '-ml-2 self-start pt-2.5' : 'ml-auto'} />}
     </NavLink>
   )
 
