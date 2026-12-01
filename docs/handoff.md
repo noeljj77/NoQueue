@@ -1,6 +1,6 @@
 # NoQueue — handoff
 
-A private-by-default library of the films, series and anime you've watched, for a small group of friends. It shows what and how much, never when.
+A private-by-default library of the films, series and anime you've watched, open to anyone. It shows what and how much, never when.
 
 ## What's implemented
 
@@ -48,14 +48,14 @@ a new elevated function appears without review.
 
 ## Tests
 
-- 150 database checks, 91 unit tests, 24 end-to-end tests mapped to the spec's acceptance criteria.
+- 150 database checks, 99 unit tests, 41 end-to-end tests mapped to the spec's acceptance criteria.
 - The privacy end-to-end test reads every response a friend's browser receives. It was checked by
   reopening two leaks on purpose: it caught both.
 - Accessibility scan (axe, WCAG 2.1 A/AA) on every page at phone width and on the main dialogs, dark
   and light.
 
-**Not run:** a real phone; a screen reader by ear; the Google sign-in screen itself (automated tests
-use local accounts; Google sign-in was confirmed by hand on localhost); Safari and Firefox; load.
+**Not run:** a screen reader by ear; the Google sign-in screen itself automatically (tests
+use local accounts; Google sign-in was confirmed by hand, live); Safari and Firefox; load.
 
 ## Known limits
 
@@ -71,7 +71,7 @@ use local accounts; Google sign-in was confirmed by hand on localhost); Safari a
 
 ## Still to do by the owner
 
-Deployed on 2026-12-01: <https://no-queue-omega.vercel.app>. Still to do: test on a real phone.
+Deployed on 2026-12-01: <https://no-queue-omega.vercel.app>. Google sign-in, and picks from the landing page, confirmed on a phone by the owner.
 
 ## Suggested next
 
