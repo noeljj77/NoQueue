@@ -42,9 +42,6 @@ for (const [width, height] of [
     }))
     expect(found).toEqual({ overflow: 0, cut: [] })
     expect(await scan(page)).toEqual([])
-    await page.getByRole('button', { name: 'Japanese' }).click()
-    await page.waitForTimeout(800)
-    expect(await scan(page)).toEqual([])
   })
 
 test('marking titles works by mouse and by keyboard, and survives a reload', async ({ page }) => {

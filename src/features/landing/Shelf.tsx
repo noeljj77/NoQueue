@@ -16,8 +16,8 @@ export interface ShelfItem {
 interface ShelfProps {
   label: string
   items: ShelfItem[]
-  /** Only these stand; the rest lie down. Null for all of them. */
-  language: string | null
+  /** Only these stand; the rest lie down. All of them, if left out. */
+  language?: string
   seen: ReadonlySet<string>
   onToggleSeen: (id: string) => void
   /** The one pulled out to begin with. */
@@ -38,7 +38,7 @@ const emsOf = ({ title, originalTitle }: ShelfItem) =>
  * poster out. One tab stop; the arrow keys move along the titles standing up.
  */
 export function Shelf({ label, items, language, seen, onToggleSeen, initialId }: ShelfProps) {
-  const stands = (item: ShelfItem) => language === null || item.language === language
+  const stands = (item: ShelfItem) => language === undefined || item.language === language
   const [wanted, setWanted] = useState(initialId ?? items[0]?.id)
   const standing = items.filter(stands)
   // A title that lies down closes; the first one still standing opens instead.

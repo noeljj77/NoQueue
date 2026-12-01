@@ -44,18 +44,16 @@ describe('routes', () => {
     expect(loadPicks()).toEqual([])
   })
 
-  it('lays the other languages down, and moves along the rest with the arrow keys', async () => {
+  it('moves along the shelf with the arrow keys, without falling off the end', async () => {
     const user = userEvent.setup()
     renderRoute('/')
-    await user.click(await screen.findByRole('button', { name: 'Malayalam' }))
-    expect(screen.getByRole('button', { name: /^Severance/ })).toBeDisabled()
-    const names = () => screen.getAllByRole('button', { expanded: true }).map((b) => b.textContent)
-    await user.click(screen.getByRole('button', { name: /^Kumbalangi/ }))
+    const open = () => screen.getByRole('button', { expanded: true })
+    await user.click(await screen.findByRole('button', { name: /^Akira/ }))
     await user.keyboard('{ArrowRight}')
-    expect(names()).toEqual([expect.stringMatching(/^Manjummel Boys/)])
+    expect(open()).toHaveAccessibleName(/^Manjummel Boys/)
     await user.keyboard('{End}{ArrowRight}')
-    expect(names()).toEqual([expect.stringMatching(/^Drishyam/)])
-    expect(screen.getByRole('button', { name: /^Drishyam/ })).toHaveFocus()
+    expect(open()).toHaveAccessibleName(/^Interstellar/)
+    expect(open()).toHaveFocus()
   })
 
   it('explains sign-in is not configured and offers the sample preview', async () => {

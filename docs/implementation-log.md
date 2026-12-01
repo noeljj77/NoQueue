@@ -437,3 +437,6 @@ keys, the mouse, a missing poster, and picks arriving, being skipped and failing
 Went live with a fault, found by testing the live site: with a mouse in a window under 1024px, hovering
 opened a spine, the shelf scrolled, and the next spine slid under the mouse and opened too. A shelf that
 scrolls now opens on click only; tests cover four narrow widths, and a script swept the wide ones.
+
+The language row under the headline was removed the same day: the owner found it odd. `Shelf` can still
+stand one language up, unused for now.

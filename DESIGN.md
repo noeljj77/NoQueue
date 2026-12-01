@@ -331,8 +331,7 @@ A stable 2:3 box (no layout shift), pulsing muted ink while loading and a 500ms 
 
 Titles as spines on one shelf, each in its poster's colour darkened until cream lettering reads (4.5:1 or
 more), set vertically in Dela with the original title after it. Opening one slides out the whole 2:3 poster
-above a "Seen it?" button; a marked spine keeps a small amber light. Choosing a language lays the rest down
-(on a phone they fold away). The spines rise once on arrival; after that only touching it moves anything.
+above a "Seen it?" button; a marked spine keeps a small amber light. The shelf can stand one language up and lay the rest down, but the landing page doesn't offer it. The spines rise once on arrival; after that only touching it moves anything.
 The page is always dark.
 
 ### Dialogs and Drawers

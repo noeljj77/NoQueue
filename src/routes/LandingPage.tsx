@@ -5,20 +5,17 @@ import { RedirectIfSignedIn } from '@/features/auth/RedirectIfSignedIn'
 import { SignInButton } from '@/features/auth/SignInButton'
 import { loadPicks, savePicks } from '@/features/landing/picks'
 import { Shelf } from '@/features/landing/Shelf'
-import { shelfLanguages, shelfTitles } from '@/features/landing/shelfTitles'
-import { cn } from '@/lib/utils'
+import { shelfTitles } from '@/features/landing/shelfTitles'
 
 const items = shelfTitles.map((t) => ({
   ...t,
   posterUrl: `https://image.tmdb.org/t/p/w500/${t.poster}`,
 }))
-const languages = [{ code: null, name: 'All' }, ...shelfLanguages]
 // Manjummel Boys: a poster that reads at a glance, a third of the way along.
 const FIRST_OPEN = 'tmdb-movie-1069945'
 
 /** One screen: a shelf to play with, what it is, and the way in. Always dark. */
 export function LandingPage() {
-  const [language, setLanguage] = useState<string | null>(null)
   const [picked, setPicked] = useState(() => loadPicks().map((t) => t.id))
   const seen = useMemo(() => new Set(picked), [picked])
 
@@ -50,7 +47,6 @@ export function LandingPage() {
           <Shelf
             label="A shelf of films and series"
             items={items}
-            language={language}
             seen={seen}
             onToggleSeen={toggleSeen}
             initialId={FIRST_OPEN}
@@ -58,33 +54,9 @@ export function LandingPage() {
         </div>
 
         <div className="flex flex-col gap-7 px-5 pt-7 pb-6 sm:px-10 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="font-display text-[clamp(2.1rem,min(4.7vw,8.4vh),4.75rem)] leading-[1.06]">
-              Everything you’ve watched, <span className="sm:block">on one shelf.</span>
-            </h1>
-            <div
-              role="group"
-              aria-label="Show a language"
-              className="mt-3 -ml-2 flex flex-wrap gap-x-2"
-            >
-              {languages.map(({ code, name }) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={language === code}
-                  onClick={() => setLanguage(code)}
-                  className={cn(
-                    'h-11 rounded-lg px-2 text-[0.9375rem]',
-                    language === code
-                      ? 'text-primary underline decoration-2 underline-offset-8'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
-          </div>
+          <h1 className="font-display text-[clamp(2.1rem,min(4.7vw,8.4vh),4.75rem)] leading-[1.06]">
+            Everything you’ve watched, <span className="sm:block">on one shelf.</span>
+          </h1>
           <SignInButton
             className="max-lg:w-full max-lg:max-w-sm"
             label={

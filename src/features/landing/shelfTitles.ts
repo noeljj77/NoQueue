@@ -258,11 +258,3 @@ export const shelfTitles: ShelfTitle[] = [
     color: '#2a3d49',
   },
 ]
-
-export const shelfLanguages = [
-  { code: 'ml', name: 'Malayalam' },
-  { code: 'ta', name: 'Tamil' },
-  { code: 'hi', name: 'Hindi' },
-  { code: 'ja', name: 'Japanese' },
-  { code: 'en', name: 'English' },
-]

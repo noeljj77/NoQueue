@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { importPicks, loadPicks, savePicks } from './picks'
-import { shelfLanguages, shelfTitles } from './shelfTitles'
+import { shelfTitles } from './shelfTitles'
 
 const [a, b, c] = shelfTitles.map((t) => t.id) as [string, string, string]
 const ids = () => loadPicks().map((t) => t.id)
@@ -20,14 +20,12 @@ function contrast(hex: string) {
 beforeEach(() => localStorage.clear())
 
 describe('shelfTitles', () => {
-  it('lists each title once, readable, with every language button leading somewhere', () => {
+  it('lists each title once, with lettering that reads', () => {
     expect(new Set(shelfTitles.map((t) => t.id)).size).toBe(shelfTitles.length)
     for (const t of shelfTitles) {
       expect(t.id).toBe(`tmdb-${t.type}-${t.providerId}`)
       expect(contrast(t.color), t.title).toBeGreaterThan(4.5)
     }
-    for (const { code } of shelfLanguages)
-      expect(shelfTitles.filter((t) => t.language === code).length).toBeGreaterThan(1)
   })
 })
 
