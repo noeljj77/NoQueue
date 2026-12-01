@@ -1,120 +1,107 @@
-import { RedirectIfSignedIn } from '@/features/auth/RedirectIfSignedIn'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Wordmark } from '@/components/brand/Wordmark'
+import { RedirectIfSignedIn } from '@/features/auth/RedirectIfSignedIn'
 import { SignInButton } from '@/features/auth/SignInButton'
-import { CreditsRoll } from '@/features/landing/CreditsRoll'
-import { EpisodeGridDemo } from '@/features/landing/EpisodeGridDemo'
-import { VisibilityDemo } from '@/features/landing/VisibilityDemo'
+import { loadPicks, savePicks } from '@/features/landing/picks'
+import { Shelf } from '@/features/landing/Shelf'
+import { shelfLanguages, shelfTitles } from '@/features/landing/shelfTitles'
+import { cn } from '@/lib/utils'
 
+const items = shelfTitles.map((t) => ({
+  ...t,
+  posterUrl: `https://image.tmdb.org/t/p/w500/${t.poster}`,
+}))
+const languages = [{ code: null, name: 'All' }, ...shelfLanguages]
+// Manjummel Boys: a poster that reads at a glance, a third of the way along.
+const FIRST_OPEN = 'tmdb-movie-1069945'
+
+/** One screen: a shelf to play with, what it is, and the way in. Always dark. */
 export function LandingPage() {
-  return (
-    <div className="relative min-h-dvh overflow-x-clip">
-      {/* The lamp: one warm pool of light over the opening. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[42rem]"
-        style={{
-          backgroundImage:
-            'radial-gradient(55% 60% at 50% -12%, oklch(0.8 0.145 72 / 0.2), transparent 70%)',
-        }}
-      />
+  const [language, setLanguage] = useState<string | null>(null)
+  const [picked, setPicked] = useState(() => loadPicks().map((t) => t.id))
+  const seen = useMemo(() => new Set(picked), [picked])
 
-      <header className="relative mx-auto flex h-20 max-w-6xl items-center justify-between px-5 sm:px-8">
+  function toggleSeen(id: string) {
+    const next = seen.has(id) ? picked.filter((p) => p !== id) : [...picked, id]
+    setPicked(next)
+    savePicks(next)
+  }
+
+  return (
+    <div className="dark bg-background text-foreground flex min-h-dvh flex-col [color-scheme:dark]">
+      <header className="flex items-center justify-between gap-4 px-5 pt-5 pb-4 sm:px-10 sm:pt-6">
         <Link to="/" aria-label="NoQueue home" className="rounded-lg">
           <Wordmark />
         </Link>
-        <nav aria-label="Site" className="flex items-center gap-1 sm:gap-2">
-          <Link
-            to="/about"
-            className="text-muted-foreground hover:text-foreground inline-flex h-10 items-center rounded-lg px-3 text-sm"
+        <nav aria-label="Site" className="flex items-center gap-1 sm:gap-3">
+          <a
+            href="https://github.com/noeljj77/NoQueue"
+            className="text-muted-foreground hover:text-foreground inline-flex h-11 items-center rounded-lg px-3 text-[0.9375rem]"
           >
-            About
-          </Link>
+            GitHub
+          </a>
           <SignInButton label="Sign in" size="default" variant="outline" />
         </nav>
       </header>
 
-      <main>
-        <section className="relative mx-auto max-w-4xl px-5 pt-10 text-center sm:px-8 sm:pt-16">
-          <h1 className="font-display text-[clamp(2.6rem,7.2vw,5.25rem)] leading-[1.02] tracking-[-0.02em]">
-            Every film, series and anime you’ve watched, in one library.
-          </h1>
-          <p className="text-muted-foreground mx-auto mt-6 max-w-2xl text-base leading-relaxed sm:text-lg">
-            Know what you’ve seen in Malayalam, Tamil, Hindi, English, Japanese — any language.
-            Track every episode, keep it private, and share only what you choose.
-          </p>
-          <div className="mt-9 flex flex-col items-center gap-3">
-            <SignInButton />
-            <p className="text-muted-foreground text-sm">Private by default.</p>
-          </div>
-
-          <div className="mt-14 sm:mt-16">
-            <CreditsRoll />
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="episodes-heading"
-          className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-24 sm:px-8 md:grid-cols-[1fr_1.1fr] md:gap-16 md:py-32"
-        >
-          <div>
-            <h2 id="episodes-heading" className="font-display text-4xl leading-tight sm:text-5xl">
-              Every episode, exactly.
-            </h2>
-            <p className="text-muted-foreground mt-5 max-w-md leading-relaxed">
-              Mark one episode, a whole season, or say how far you got when you add a show. Shows
-              that are still airing get a count, never a guessed percentage.
-            </p>
-          </div>
-          <EpisodeGridDemo />
-        </section>
-
-        <section
-          aria-labelledby="privacy-heading"
-          className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-24 sm:px-8 md:grid-cols-[1.1fr_1fr] md:gap-16 md:pb-32"
-        >
-          <div className="md:order-2">
-            <h2 id="privacy-heading" className="font-display text-4xl leading-tight sm:text-5xl">
-              Private until you say otherwise.
-            </h2>
-            <p className="text-muted-foreground mt-5 max-w-md leading-relaxed">
-              Each entry and collection has its own setting. Make your profile public and your
-              library still stays yours — follow friends and see only what they chose to share.
-            </p>
-          </div>
-          <div className="md:order-1">
-            <VisibilityDemo />
-          </div>
-        </section>
-
-        <section className="relative overflow-hidden border-t">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0"
-            style={{
-              backgroundImage:
-                'radial-gradient(50% 90% at 50% 0%, oklch(0.8 0.145 72 / 0.14), transparent 70%)',
-            }}
+      <main className="flex flex-1 flex-col">
+        <div className="relative min-h-[18rem] flex-1 lg:min-h-[20rem]">
+          <Shelf
+            label="A shelf of films and series"
+            items={items}
+            language={language}
+            seen={seen}
+            onToggleSeen={toggleSeen}
+            initialId={FIRST_OPEN}
           />
-          <div className="relative mx-auto flex max-w-3xl flex-col items-center px-5 py-24 text-center sm:py-28">
-            <h2 className="font-display text-4xl leading-tight sm:text-6xl">
-              Start your library tonight.
-            </h2>
-            <p className="text-muted-foreground mt-4">
-              One Google account. Your first entry takes a few seconds.
-            </p>
-            <SignInButton className="mt-8" />
+        </div>
+
+        <div className="flex flex-col gap-7 px-5 pt-7 pb-6 sm:px-10 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h1 className="font-display text-[clamp(2.1rem,min(4.7vw,8.4vh),4.75rem)] leading-[1.06]">
+              Everything you’ve watched, <span className="sm:block">on one shelf.</span>
+            </h1>
+            <div
+              role="group"
+              aria-label="Show a language"
+              className="mt-3 -ml-2 flex flex-wrap gap-x-2"
+            >
+              {languages.map(({ code, name }) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={language === code}
+                  onClick={() => setLanguage(code)}
+                  className={cn(
+                    'h-11 rounded-lg px-2 text-[0.9375rem]',
+                    language === code
+                      ? 'text-primary underline decoration-2 underline-offset-8'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
           </div>
-        </section>
+          <SignInButton
+            className="max-lg:w-full max-lg:max-w-sm"
+            label={
+              picked.length > 0 ? `Keep my ${picked.length} with Google` : 'Continue with Google'
+            }
+          />
+        </div>
       </main>
 
-      <footer className="border-t">
-        <div className="text-muted-foreground mx-auto flex max-w-6xl flex-col gap-3 px-5 py-8 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-          <Link to="/about" className="hover:text-foreground underline-offset-4 hover:underline">
+      <footer className="text-muted-foreground flex flex-col gap-x-8 gap-y-2 px-5 pb-5 text-xs sm:px-10 lg:flex-row lg:justify-between">
+        <p>
+          Private by default.{' '}
+          <Link to="/about" className="hover:text-foreground underline underline-offset-4">
             About &amp; credits
           </Link>
-        </div>
+        </p>
+        <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       </footer>
     </div>
   )

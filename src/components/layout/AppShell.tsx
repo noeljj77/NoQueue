@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useIdentity } from '@/features/account/useIdentity'
+import { PickImport } from '@/features/landing/PickImport'
 import { ThemeSync } from '@/features/preferences/ThemeSync'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { cn } from '@/lib/utils'
@@ -32,6 +33,7 @@ export function AppShell() {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[auto_1fr]">
       <ThemeSync />
+      <PickImport />
       <a
         href="#main"
         className="bg-primary text-primary-foreground fixed top-3 left-3 z-[60] -translate-y-20 rounded-lg px-4 py-2 text-sm font-medium focus:translate-y-0"

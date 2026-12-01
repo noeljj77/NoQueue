@@ -417,3 +417,19 @@ Live at <https://no-queue-omega.vercel.app>; the owner set up Vercel and the Sup
 the public one, and Supabase returns sign-ins to this site and to localhost but not to an unknown
 address. Hosted migrations and functions match the repository. **Not verified here**: signing in with
 a Google account on the live site, a friend's account, a real phone.
+
+## Landing page: the shelf (owner's choice, 2026-12-01)
+
+NoQueue is now open to anyone and on the owner's resume, so the landing page is a piece of the product:
+24 real titles as spines, which a visitor opens, filters by language and marks as seen before having an
+account. After signing in, those are added as Completed and private. Design:
+`docs/superpowers/specs/2026-12-01-landing-shelf-design.md`.
+
+- The list is fixed in the code and the page reads nothing from the database. Posters come from TMDB.
+- A title already in the library is left as it is. One that fails is kept and can be tried again; a series
+  whose episodes can't be marked is taken back out, so nothing is half saved.
+- Gone: the credits roll, the episode grid and privacy demos and the closing pitch.
+
+**Verified**: 98 unit tests, 37/37 end to end, including the accessibility scan at four sizes, the arrow
+keys, the mouse, a missing poster, and picks arriving, being skipped and failing. Edge on Windows only.
+**Not tested**: a real phone, Safari, a live Google sign-in with picks. No database change.

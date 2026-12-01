@@ -2,7 +2,7 @@
  * DEVELOPMENT SAMPLE DATA for the preview mode without Supabase. Only imported
  * behind `import.meta.env.DEV`, so production builds don't contain it.
  */
-import { demoLibrary, demoMedia } from '@/features/landing/demoContent'
+import { demoLibrary, demoMedia } from './demoContent'
 import type { MediaSummary } from '@/types/media'
 
 export const sampleMedia = demoMedia

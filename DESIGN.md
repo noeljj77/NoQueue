@@ -34,10 +34,10 @@ colors:
 typography:
   display:
     fontFamily: 'Dela Gothic One, Nirmala UI, Noto Sans Malayalam, Noto Sans Tamil, Noto Sans Devanagari, Yu Gothic UI, Hiragino Sans, Noto Sans JP, system-ui, sans-serif'
-    fontSize: 'clamp(2.6rem, 7.2vw, 5.25rem)'
+    fontSize: 'clamp(2.1rem, min(4.7vw, 8.4vh), 4.75rem)'
     fontWeight: 400
-    lineHeight: 1.02
-    letterSpacing: '-0.02em'
+    lineHeight: 1.06
+    letterSpacing: 'normal'
   headline:
     fontFamily: 'Dela Gothic One, system-ui, sans-serif'
     fontSize: '3rem'
@@ -207,7 +207,7 @@ Five muted tones, each paired with an icon and a label (see Status Badge): **Pla
 
 - **Ink** (`ink`): the page ground.
 - **Rail Ink** (`ink-rail`): the desktop navigation rail, one step darker than the page so the rail recedes.
-- **Raised Ink** (`ink-raised`): cards (Continue Watching, demo panels) and the search field at 70% alpha.
+- **Raised Ink** (`ink-raised`): cards (Continue Watching) and the search field at 70% alpha.
 - **Popover Ink** (`ink-popover`): dialogs, drawers, menus.
 - **Muted Ink** (`ink-muted`): poster placeholders and ghost-button hover.
 - **Secondary Ink** (`ink-secondary`): secondary buttons, segmented-control wells, small pills.
@@ -234,8 +234,8 @@ Five muted tones, each paired with an icon and a label (see Status Badge): **Pla
 
 ### Hierarchy
 
-- **Display** (Dela 400, `clamp(2.6rem, 7.2vw, 5.25rem)`, line-height 1.02, -0.02em): the landing-page headline only.
-- **Headline** (Dela 400, 2.25rem rising to 3rem at sm, about 1.25): page titles (greeting, Library, Search, Settings) and landing section headings (up to 3.75rem for the closing call). Title detail pages use the credit pair at `xl`: 2.25rem / 3rem / 3.75rem, line-height 1.05.
+- **Display** (Dela 400, `clamp(2.1rem, min(4.7vw, 8.4vh), 4.75rem)`, line-height 1.06): the landing-page headline only.
+- **Headline** (Dela 400, 2.25rem rising to 3rem at sm, about 1.25): page titles (greeting, Library, Search, Settings). Title detail pages use the credit pair at `xl`: 2.25rem / 3rem / 3.75rem, line-height 1.05.
 - **Title** (Dela 400, 1.5rem): section headings ("Continue watching", rails, dialog and drawer titles, empty-state titles).
 - **Credit Title** (Dela 400, 0.9375rem, snug): titles on poster cards and rows; `md` is 1.125rem on Continue Watching cards.
 - **Body** (Zen Kaku 400, 1rem, 1.5): prose; overviews at 1.125rem, relaxed leading, max 65ch.
@@ -267,7 +267,7 @@ Depth is mostly tonal: the page is ink, cards and fields are a step lighter, pop
 - **Poster** (`box-shadow: 0 10px 24px -12px oklch(0.05 0.02 50 / 0.7), 0 2px 6px -2px oklch(0.05 0.02 50 / 0.5)`): every poster at rest, except thumbnails inside rows (which are flat).
 - **Poster lift** (`box-shadow: 0 22px 40px -18px oklch(0.05 0.02 50 / 0.8), 0 4px 10px -4px oklch(0.05 0.02 50 / 0.5)`): a hovered or focused poster card, combined with a 4px rise.
 - **Filament glow** (`box-shadow: 0 6px 16px -8px oklch(from var(--primary) l c h / 0.6)`): primary buttons only.
-- **Floating panel** (`box-shadow: 0 30px 60px -20px oklch(0.05 0.02 50 / 0.7)`): dialogs; landing demo cards use `0 24px 48px -28px` at 0.8.
+- **Floating panel** (`box-shadow: 0 30px 60px -20px oklch(0.05 0.02 50 / 0.7)`): dialogs.
 
 ### Named Rules
 
@@ -327,9 +327,13 @@ A 4px full-round track of parchment at 10% with an amber fill that animates its 
 
 A stable 2:3 box (no layout shift), pulsing muted ink while loading and a 500ms fade-in when the image arrives. When the image is missing or fails, a typeset fallback is drawn on a ground seeded from the title (`oklch(0.3 0.055 hue)`), lit by an amber falloff from the top and darkened toward the foot. It prints the title once: the credit pair, bottom-left, sized by container width (the original script appears at 7.5rem wide and up). Where the title is already printed beside the poster (cards, rows), or the poster is narrower than 6rem, it shows only one large faint initial instead.
 
-### Credits Roll (landing)
+### Shelf (landing)
 
-The sample diary set as film end credits: a right-aligned role column (status in its tone at 0.6875rem, semibold, uppercase, tracked 0.14em; then the date or episode position) against a centred dot gutter and a left-aligned credit pair (1.25rem rising to 1.75rem). Two copies roll upward over 70s, linear, looping, inside a top and bottom fade mask. It is pausable, and static under reduced motion. The uppercase tracked role label belongs to this credits device only.
+Titles as spines on one shelf, each in its poster's colour darkened until cream lettering reads (4.5:1 or
+more), set vertically in Dela with the original title after it. Opening one slides out the whole 2:3 poster
+above a "Seen it?" button; a marked spine keeps a small amber light. Choosing a language lays the rest down
+(on a phone they fold away). The spines rise once on arrival; after that only touching it moves anything.
+The page is always dark.
 
 ### Dialogs and Drawers
 
@@ -363,6 +367,6 @@ One easing for everything that moves: ease-out-expo `cubic-bezier(0.16, 1, 0.3, 
 - **Don't** use blue-black or pure-grey neutrals, or opaque grey borders.
 - **Don't** set the UI, buttons or metadata in Dela, and don't bold Dela.
 - **Don't** build stat-card grids or dashboard tables; counts are one line of prose.
-- **Don't** add uppercase tracked eyebrows above headings; that letter style lives only in the credits roll's role column.
+- **Don't** add uppercase tracked eyebrows above headings.
 - **Don't** imitate Netflix, Letterboxd or MyAnimeList: no edge-to-edge glowing tile walls.
 - **Don't** invent a percentage for a series with an unknown episode total; show the count.

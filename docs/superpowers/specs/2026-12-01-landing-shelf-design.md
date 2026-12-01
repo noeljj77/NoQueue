@@ -1,6 +1,6 @@
 # Landing page: the shelf
 
-Status: waiting for the owner's approval. Mockup: `ideas/shelf.html` (throwaway, not committed).
+Status: approved and built, 2026-12-01.
 
 ## Why
 

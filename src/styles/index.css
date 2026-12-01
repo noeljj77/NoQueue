@@ -256,17 +256,6 @@
   }
 }
 
-/* End credits: two stacked copies roll up by one copy's height, then loop. */
-@utility credits-track {
-  animation: credits-roll 70s linear infinite;
-}
-
-@keyframes credits-roll {
-  to {
-    transform: translateY(-50%);
-  }
-}
-
 /* The tungsten lamp: warm light falling from above onto the lit item. */
 @utility lamp {
   background-image: radial-gradient(120% 70% at 50% -10%, var(--lamp), transparent 70%);

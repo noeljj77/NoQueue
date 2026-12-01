@@ -81,3 +81,8 @@ Non-Latin titles (Malayalam, Tamil, Devanagari, Japanese) must render correctly.
 Two jobs: knowing whether you've watched something instead of guessing, and showing friends how varied
 your library is. It shows what and how much is completed, never when: no diary, dates or activity feed.
 Keep screens minimal.
+
+## Open to anyone (owner, 2026-12-01)
+
+NoQueue is public and on the owner's resume: anyone, recruiters included, can open it, try it and make an
+account. The landing page lets them use it before signing in.

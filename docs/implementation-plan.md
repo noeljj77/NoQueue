@@ -137,3 +137,12 @@ docs/            plan, log, setup
 ```
 
 Folders are created as they are first used.
+
+## Agreed next, in this order (2026-12-01)
+
+1. Safe for strangers: privacy page, account deletion, a search limit per person, staying awake.
+2. "Try it first": a temporary account without Google, which can be kept.
+3. "How it's built": one short page.
+4. Library showcase (owner's idea): once someone has 10 to 12 titles, NoQueue offers to make a showcase:
+   their own shelf, which they choose, order and share. Build it on the landing page's `Shelf`, the Top 10
+   picker and the profile sections; every title on it stays subject to its own privacy setting.
