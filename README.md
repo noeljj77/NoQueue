@@ -8,7 +8,7 @@ A private library for films, series and anime in any language.
 
 [![Tests](https://github.com/noeljj77/NoQueue/actions/workflows/tests.yml/badge.svg)](https://github.com/noeljj77/NoQueue/actions/workflows/tests.yml)
 
-[**Open the live site**](https://no-queue-omega.vercel.app) &nbsp;&nbsp; [How it works](#how-it-works) &nbsp;&nbsp; [Run it yourself](#run-it-yourself)
+[**Try it, no account needed**](https://no-queue-omega.vercel.app) &nbsp;&nbsp; [How it's built](https://no-queue-omega.vercel.app/how) &nbsp;&nbsp; [Run it yourself](#run-it-yourself)
 
 <a href="https://no-queue-omega.vercel.app"><img src="docs/images/landing.webp" alt="The NoQueue landing page: films standing on a shelf as coloured spines, each lettered in English and its own script, with Spirited Away pulled out to show its poster" width="100%"></a>
 
@@ -18,8 +18,10 @@ A private library for films, series and anime in any language.
 Hindi or Japanese. NoQueue remembers for you, treats every language as an equal, and lets you show friends what you've
 watched without showing them everything.
 
-You can use the landing page before making an account: pull films off the shelf, mark the ones you've seen, and they
-are waiting in your library when you sign in.
+**Try it first, without an account.** Pull films off the shelf on the landing page, mark the ones you've seen, and
+press _Try it first_: you get a library of your own, filled with what you marked or with a sample to play with. A trial
+is walled off from everyone else by the database itself and deleted a day later. Google sign-in is open to invited
+testers for now.
 
 ## What it does
 
@@ -31,6 +33,8 @@ are waiting in your library when you sign in.
 - **A showcase.** Arrange what you've finished on shelves of your own: drag, colour, turn posters out, name each shelf,
   and share it with a link.
 - **Privacy per title.** Every entry and collection is private, for followers, or public, whatever your profile is.
+- **Many at once.** Select titles, or everything the current filters show, and make them Private, Followers or Public
+  in one go. It works with a thumb on a phone, and can be undone.
 - **Profiles and friends.** Follow requests, a Top 10, collections, sections you can reorder, and blocking.
 
 <table>
@@ -43,7 +47,7 @@ are waiting in your library when you sign in.
     <td><img src="docs/images/showcase.webp" alt="A showcase: two named shelves of spines, some turned to show their posters"></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/images/phones.webp" alt="The landing page, library and a title page on a phone"></td>
+    <td colspan="2"><img src="docs/images/phones.webp" alt="On a phone: the landing page, three titles selected in the library with buttons to make them Private, Followers or Public, and a title page"></td>
   </tr>
 </table>
 
@@ -52,7 +56,7 @@ are waiting in your library when you sign in.
 ```mermaid
 flowchart LR
   B[React app<br/>on Vercel] -- "only rows you may read" --> P[(Postgres<br/>row-level security)]
-  B -- "Google sign-in" --> A[Supabase Auth]
+  B -- "Google sign-in or a trial" --> A[Supabase Auth]
   B -- "search and details" --> F[Edge Functions]
   F --> T[TMDB]
   F --> N[Tenrai anime API]
@@ -62,7 +66,8 @@ flowchart LR
 **The database decides who sees what, not the interface.** Ratings, notes and watch history can only be read by their
 owner. Friends get a fixed set of shared columns through reviewed functions, so a bug on a screen can't expose a private
 title. Provider keys stay inside the Edge Functions. Signed-out visitors can call exactly two functions, and a test fails
-if anyone adds a third.
+if anyone adds a third. Trial accounts go through the same rules: nobody can find, follow or see one, and a job inside
+Postgres removes each a day after it starts.
 
 Some problems that were more interesting than they look:
 
@@ -82,9 +87,9 @@ Some problems that were more interesting than they look:
 
 | Layer         | What is checked                                                                               |
 | ------------- | --------------------------------------------------------------------------------------------- |
-| Database      | 227 pgTAP checks on privacy, blocking, limits and integrity                                   |
-| Code          | 122 unit tests, strict TypeScript, ESLint                                                     |
-| Whole app     | 63 Playwright tests on a production build, with the production security headers               |
+| Database      | 267 pgTAP checks on privacy, blocking, trials, limits and integrity                           |
+| Code          | 134 unit tests, strict TypeScript, ESLint                                                     |
+| Whole app     | 67 Playwright tests on a production build, with the production security headers               |
 | Accessibility | axe scans (WCAG 2.1 A and AA) of the pages at phone size and the main dialogs, dark and light |
 
 The landing page and showcase work by keyboard alone and respect reduced motion. Not yet tested: Safari, and a screen reader by ear.
@@ -132,8 +137,6 @@ docs/             setup and deployment
 
 ## What's next
 
-- Trying it without an account
-- A short page on how it's built
 - Importing from other trackers
 
 ## Credits
