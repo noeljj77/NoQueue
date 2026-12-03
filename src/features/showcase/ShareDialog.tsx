@@ -12,6 +12,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { useMakePublic, useMyShowcase, useSetShowcaseLink } from './queries'
 import { hiddenFromLink, type ShelfOf } from './showcase'
 
@@ -28,6 +29,7 @@ export function ShareDialog({
   onClose: () => void
 }) {
   const id = useId()
+  const { isTrial } = useAuth()
   const mine = useMyShowcase()
   const setLink = useSetShowcaseLink()
   const makePublic = useMakePublic()
@@ -59,7 +61,16 @@ export function ShareDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="bg-card flex items-center justify-between gap-4 rounded-2xl border p-4">
+        {isTrial && (
+          <p className="bg-card rounded-2xl border p-4 text-sm">
+            A trial can’t have a public link: nobody else can see it. Here’s what the link would
+            show.
+          </p>
+        )}
+        <div
+          hidden={isTrial}
+          className="bg-card flex items-center justify-between gap-4 rounded-2xl border p-4"
+        >
           <Label htmlFor={`${id}-link`} className="text-[0.9375rem] font-medium">
             Public link
           </Label>

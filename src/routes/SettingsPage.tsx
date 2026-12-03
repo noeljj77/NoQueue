@@ -31,7 +31,7 @@ import type { Visibility } from '@/types/media'
 export function SettingsPage() {
   const { theme, setTheme } = useTheme()
   const [preferences, update, { loading }] = usePreferences()
-  const { user } = useAuth()
+  const { user, isTrial } = useAuth()
   const signOut = useSignOut()
   const updatePrefs = useUpdatePreferences()
 
@@ -54,7 +54,17 @@ export function SettingsPage() {
       </header>
 
       <SettingsSection title="Account">
-        {user ? (
+        {user && isTrial ? (
+          <SettingRow
+            label="Trial"
+            description="Nobody else can see it, and it’s deleted within a day. Ending it deletes everything now."
+          >
+            <Button variant="outline" onClick={signOut}>
+              <LogOut data-icon="inline-start" aria-hidden />
+              End trial
+            </Button>
+          </SettingRow>
+        ) : user ? (
           <SettingRow label="Signed in" description={user.email ?? 'Google account'}>
             <Button variant="outline" onClick={signOut}>
               <LogOut data-icon="inline-start" aria-hidden />
@@ -134,8 +144,8 @@ export function SettingsPage() {
         </SettingRow>
       </SettingsSection>
 
-      {user && <BlockedPeople />}
-      {user && <YourData />}
+      {user && !isTrial && <BlockedPeople />}
+      {user && <YourData trial={isTrial} />}
     </div>
   )
 }
@@ -171,7 +181,7 @@ function ProfileSettings() {
   )
 }
 
-function YourData() {
+function YourData({ trial }: { trial: boolean }) {
   const profile = useMyProfile()
   const admin = useIsAdmin()
   return (
@@ -179,12 +189,14 @@ function YourData() {
       <SettingRow label="Download" description="Everything you’ve added, as one file.">
         <ExportButton />
       </SettingRow>
-      <SettingRow
-        label="Delete account"
-        description="Removes your profile, library and sign-in for good."
-      >
-        {profile.data && <DeleteAccountButton username={profile.data.username} />}
-      </SettingRow>
+      {!trial && (
+        <SettingRow
+          label="Delete account"
+          description="Removes your profile, library and sign-in for good."
+        >
+          {profile.data && <DeleteAccountButton username={profile.data.username} />}
+        </SettingRow>
+      )}
       <SettingRow label="Privacy" description="What’s kept, who sees it, and the terms.">
         <Button asChild variant="outline">
           <Link to="/privacy">Read</Link>

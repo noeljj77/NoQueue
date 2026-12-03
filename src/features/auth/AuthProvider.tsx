@@ -11,7 +11,11 @@ interface AuthContextValue {
   user: User | null
   /** True when Supabase env vars are present. */
   configured: boolean
+  /** A trial: signed in without an account, walled off and removed after a day. */
+  isTrial: boolean
   signInWithGoogle: () => Promise<void>
+  /** Starts a trial: no Google account needed. */
+  startTrial: () => Promise<void>
   /** Local development only (seeded test accounts). */
   signInWithPassword: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
@@ -60,12 +64,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       user: session?.user ?? null,
       configured: !!supabase,
+      isTrial: session?.user.is_anonymous === true,
       async signInWithGoogle() {
         if (!supabase) throw new Error('Sign-in isn’t connected yet.')
         const { error } = await supabase.auth.signInWithOAuth({
           provider: 'google',
           options: { redirectTo: authCallbackUrl() },
         })
+        if (error) throw error
+      },
+      async startTrial() {
+        if (!supabase) throw new Error('Sign-in isn’t connected yet.')
+        const { error } = await supabase.auth.signInAnonymously()
         if (error) throw error
       },
       async signInWithPassword(email, password) {

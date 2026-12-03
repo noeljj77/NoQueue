@@ -1,4 +1,4 @@
-import { LayoutGrid, Library as LibraryIcon, List, Search, SearchX } from 'lucide-react'
+import { LayoutGrid, Library as LibraryIcon, List, ListChecks, Search, SearchX } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { EmptyState } from '@/components/feedback/EmptyState'
@@ -26,6 +26,7 @@ import {
   type LibraryTab,
 } from './libraryFilters'
 import { useMyLibrary, type LibraryEntry } from './queries'
+import { SelectableEntries, SelectionBar } from './Selecting'
 
 type View = 'grid' | 'list'
 const VIEW_KEY = 'noqueue-library-view'
@@ -246,6 +247,20 @@ export function LiveLibrary() {
     localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid',
   )
   const filters = readLibraryFilters(params, preferences.ratingsEnabled)
+  const [selecting, setSelecting] = useState(false)
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  function stopSelecting() {
+    setSelecting(false)
+    setSelected(new Set())
+  }
+  function toggle(id: string) {
+    setSelected((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
 
   function patch(changes: LibraryPatch) {
     setParams(
@@ -338,6 +353,16 @@ export function LiveLibrary() {
           : 'Change a title’s status from its page to move it here.'}
       </EmptyState>
     )
+  } else if (selecting) {
+    body = (
+      <SelectableEntries
+        entries={visible}
+        view={view}
+        grid={GRID}
+        selected={selected}
+        onToggle={toggle}
+      />
+    )
   } else {
     body = (
       <Entries
@@ -358,28 +383,41 @@ export function LiveLibrary() {
             <p className="text-muted-foreground mt-2">{completedSummary(library.data)}</p>
           )}
         </div>
-        <ToggleGroup
-          type="single"
-          aria-label="Layout"
-          value={view}
-          onValueChange={changeView}
-          className="bg-secondary rounded-xl p-1"
-        >
-          <ToggleGroupItem
-            value="grid"
-            aria-label="Poster grid"
-            className="data-[state=on]:bg-background size-9 rounded-lg data-[state=on]:shadow-sm"
+        <div className="flex items-center gap-2">
+          {entries.length > 0 && (
+            <Button
+              variant={selecting ? 'secondary' : 'outline'}
+              aria-pressed={selecting}
+              onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
+              className="h-11"
+            >
+              <ListChecks data-icon="inline-start" aria-hidden />
+              Select
+            </Button>
+          )}
+          <ToggleGroup
+            type="single"
+            aria-label="Layout"
+            value={view}
+            onValueChange={changeView}
+            className="bg-secondary rounded-xl p-1"
           >
-            <LayoutGrid aria-hidden className="size-4" />
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value="list"
-            aria-label="List"
-            className="data-[state=on]:bg-background size-9 rounded-lg data-[state=on]:shadow-sm"
-          >
-            <List aria-hidden className="size-4" />
-          </ToggleGroupItem>
-        </ToggleGroup>
+            <ToggleGroupItem
+              value="grid"
+              aria-label="Poster grid"
+              className="data-[state=on]:bg-background size-9 rounded-lg data-[state=on]:shadow-sm"
+            >
+              <LayoutGrid aria-hidden className="size-4" />
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="list"
+              aria-label="List"
+              className="data-[state=on]:bg-background size-9 rounded-lg data-[state=on]:shadow-sm"
+            >
+              <List aria-hidden className="size-4" />
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
       </header>
 
       <Tabs
@@ -443,6 +481,17 @@ export function LiveLibrary() {
           {body}
         </TabsContent>
       </Tabs>
+
+      {selecting && (
+        <SelectionBar
+          selected={selected}
+          shown={visible}
+          entries={entries}
+          onSelectAll={() => setSelected(new Set([...selected, ...visible.map((e) => e.id)]))}
+          onClear={() => setSelected(new Set())}
+          onDone={stopSelecting}
+        />
+      )}
     </div>
   )
 }

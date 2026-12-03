@@ -22,7 +22,18 @@ import {
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 
 export function FriendsPage() {
-  const { configured } = useAuth()
+  const { configured, isTrial } = useAuth()
+  if (isTrial) {
+    return (
+      <div className="space-y-8">
+        <h1 className="font-display text-4xl sm:text-5xl">Friends</h1>
+        <EmptyState icon={Users} title="A trial keeps to itself">
+          Nobody can find or follow a trial, and it can’t follow anyone. With a Google account you’d
+          find friends by username here, follow them and see what you’ve both watched.
+        </EmptyState>
+      </div>
+    )
+  }
   if (!configured) {
     return (
       <div className="space-y-8">

@@ -856,6 +856,13 @@ export type Database = {
       }
       set_profile_favorites: { Args: { entry_ids: string[] }; Returns: undefined }
       set_report_status: { Args: { new_status: string; report: string }; Returns: undefined }
+      set_entries_visibility: {
+        Args: {
+          entry_ids: string[]
+          new_visibility: Database['public']['Enums']['visibility']
+        }
+        Returns: number
+      }
       set_watched_so_far: {
         Args: { episodes: number[]; seasons: number[]; target_entry: string }
         Returns: undefined

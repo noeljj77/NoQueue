@@ -4,7 +4,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { saveCatalogItem } from '@/features/catalog/api'
 import { fetchAll } from '@/lib/fetchAll'
 import { requireSupabase } from '@/lib/supabase'
-import type { EpisodeProgress, LibraryEntrySummary, LibraryStatus } from '@/types/media'
+import type { EpisodeProgress, LibraryEntrySummary, LibraryStatus, Visibility } from '@/types/media'
 import { completionPatch, type EntryRow, type EntryWrite } from './entry'
 
 const UNIQUE_VIOLATION = '23505'
@@ -208,5 +208,26 @@ export function useQuickStatus() {
       if (error) throw error
     },
     onSuccess: () => invalidateLibrary(queryClient),
+  })
+}
+
+/** Who sees each of these titles, in one call. Resolves to how many changed. */
+export function useSetVisibility() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ ids, visibility }: { ids: string[]; visibility: Visibility }) => {
+      const { data, error } = await requireSupabase().rpc('set_entries_visibility', {
+        entry_ids: ids,
+        new_visibility: visibility,
+      })
+      if (error) throw error
+      return data
+    },
+    onSettled: () =>
+      Promise.all(
+        [['library'], ['media-item'], ['social'], ['showcase']].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
   })
 }

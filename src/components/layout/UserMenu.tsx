@@ -14,12 +14,13 @@ import {
 import { useIdentity } from '@/features/account/useIdentity'
 import { useWaitingRequests } from '@/features/social/queries'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { useEndTrial } from '@/features/trial/useEndTrial'
 import { cn } from '@/lib/utils'
 
 /** Mobile account menu: profile, secondary destinations, sign out. */
 export function UserMenu() {
   const identity = useIdentity()
-  const { session } = useAuth()
+  const { session, isTrial } = useAuth()
   const signOut = useSignOut()
   const waiting = useWaitingRequests()
   if (!identity)
@@ -70,7 +71,7 @@ export function UserMenu() {
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={signOut}>
               <LogOut aria-hidden />
-              Sign out
+              {isTrial ? 'End trial' : 'Sign out'}
             </DropdownMenuItem>
           </>
         )}
@@ -81,8 +82,11 @@ export function UserMenu() {
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useSignOut() {
-  const { signOut } = useAuth()
+  const { signOut, isTrial } = useAuth()
   const navigate = useNavigate()
+  const endTrial = useEndTrial()
+  // A trial can't be signed back into, so leaving it ends it.
+  if (isTrial) return endTrial.end
   return async () => {
     try {
       await signOut()

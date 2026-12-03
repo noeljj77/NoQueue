@@ -54,9 +54,9 @@ test('marking titles works by mouse and by keyboard, and survives a reload', asy
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: /Seen it.*, Manjummel Boys/ })).toBeFocused()
   await page.keyboard.press('Space')
-  await expect(page.getByRole('button', { name: 'Keep my 2 with Google' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try it with my 2' })).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Keep my 2 with Google' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try it with my 2' })).toBeVisible()
 })
 
 test('the poster a mouse opens stays under the mouse', async ({ page }) => {

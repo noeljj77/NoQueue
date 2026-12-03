@@ -31,12 +31,13 @@ async function track(
 }
 
 test.describe('signed out', () => {
-  test('1. landing offers Google, app pages are closed, nothing is sample data', async ({
+  test('1. landing offers a way in, app pages are closed, nothing is sample data', async ({
     page,
   }) => {
     await page.goto('/library')
     await expect(page).toHaveURL('/')
-    await expect(page.getByRole('button', { name: 'Continue with Google' }).first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Try it first' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
     expect(await scan(page)).toEqual([])
   })
 

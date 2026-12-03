@@ -366,6 +366,7 @@ test('the public link is off until turned on, and shows Public titles only', asy
   await expect
     .poll(async () => {
       await visitor.reload()
+      await visitor.waitForLoadState('networkidle')
       return visitor.getByText('Nothing to see here').isVisible()
     })
     .toBe(true)

@@ -6,6 +6,7 @@ import { SignInButton } from '@/features/auth/SignInButton'
 import { loadPicks, savePicks } from '@/features/landing/picks'
 import { Shelf } from '@/features/landing/Shelf'
 import { shelfTitles } from '@/features/landing/shelfTitles'
+import { TryItButton } from '@/features/trial/TryItButton'
 
 const items = shelfTitles.map((t) => ({
   ...t,
@@ -32,9 +33,15 @@ export function LandingPage() {
           <Wordmark />
         </Link>
         <nav aria-label="Site" className="flex items-center gap-1 sm:gap-3">
+          <Link
+            to="/how"
+            className="text-muted-foreground hover:text-foreground inline-flex h-11 items-center rounded-lg px-2 text-[0.9375rem] sm:px-3"
+          >
+            How it’s built
+          </Link>
           <a
             href="https://github.com/noeljj77/NoQueue"
-            className="text-muted-foreground hover:text-foreground inline-flex h-11 items-center rounded-lg px-3 text-[0.9375rem]"
+            className="text-muted-foreground hover:text-foreground hidden h-11 items-center rounded-lg px-3 text-[0.9375rem] sm:inline-flex"
           >
             GitHub
           </a>
@@ -57,12 +64,10 @@ export function LandingPage() {
           <h1 className="font-display text-[clamp(2.1rem,min(4.7vw,8.4vh),4.75rem)] leading-[1.06]">
             Everything you’ve watched, <span className="sm:block">on one shelf.</span>
           </h1>
-          <SignInButton
-            className="max-lg:w-full max-lg:max-w-sm"
-            label={
-              picked.length > 0 ? `Keep my ${picked.length} with Google` : 'Continue with Google'
-            }
-          />
+          <div className="flex flex-col gap-2.5 max-lg:w-full max-lg:max-w-sm lg:items-end">
+            <TryItButton picked={picked.length} className="w-full lg:w-auto lg:min-w-56" />
+            <p className="text-muted-foreground text-sm">No account needed. Yours for a day.</p>
+          </div>
         </div>
       </main>
 

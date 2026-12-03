@@ -118,6 +118,7 @@ function Panel({
 }
 
 function IdentityForm({ row }: { row: ProfileRow }) {
+  const { isTrial } = useAuth()
   const [displayName, setDisplayName] = useState(row.display_name)
   const [username, setUsername] = useState(row.username)
   const [bio, setBio] = useState(row.bio ?? '')
@@ -155,12 +156,14 @@ function IdentityForm({ row }: { row: ProfileRow }) {
               onChange={(e) => setDisplayName(e.target.value)}
             />
           </div>
-          <UsernameField
-            value={username}
-            onChange={setUsername}
-            current={row.username}
-            hint="Links to your old username stop working when you change it."
-          />
+          {!isTrial && (
+            <UsernameField
+              value={username}
+              onChange={setUsername}
+              current={row.username}
+              hint="Links to your old username stop working when you change it."
+            />
+          )}
         </div>
         <div className="grid gap-1.5">
           <div className="flex items-baseline justify-between">
@@ -196,7 +199,7 @@ function IdentityForm({ row }: { row: ProfileRow }) {
 }
 
 function ImagesSection({ row }: { row: ProfileRow }) {
-  const { user } = useAuth()
+  const { user, isTrial } = useAuth()
   const save = useSaveProfile()
   const [busy, setBusy] = useState<'avatar' | 'banner' | null>(null)
   const [picking, setPicking] = useState(false)
@@ -250,7 +253,11 @@ function ImagesSection({ row }: { row: ProfileRow }) {
   return (
     <Panel
       title="Photo and banner"
-      description="JPEG, PNG or WebP up to 3 MB. Anyone with the link can load these images, so skip anything you’d rather keep private."
+      description={
+        isTrial
+          ? 'A trial can’t upload images. A backdrop from your library works as a banner.'
+          : 'JPEG, PNG or WebP up to 3 MB. Anyone with the link can load these images, so skip anything you’d rather keep private.'
+      }
     >
       <div className="divide-y">
         <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -258,7 +265,7 @@ function ImagesSection({ row }: { row: ProfileRow }) {
             <UserAvatar name={row.display_name} src={row.avatar_url} className="size-16" />
             <p className="text-[0.9375rem] font-medium">Profile photo</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2" hidden={isTrial}>
             <input
               ref={avatarInput}
               type="file"
@@ -316,6 +323,7 @@ function ImagesSection({ row }: { row: ProfileRow }) {
             />
             <Button
               variant="outline"
+              hidden={isTrial}
               disabled={busy !== null}
               onClick={() => bannerInput.current?.click()}
             >

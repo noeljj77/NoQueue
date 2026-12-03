@@ -22,6 +22,7 @@ export const routeObjects: RouteObject[] = [
       },
       { path: '/about', lazy: page(() => import('@/routes/AboutPage'), 'AboutPage') },
       { path: '/privacy', lazy: page(() => import('@/routes/PrivacyPage'), 'PrivacyPage') },
+      { path: '/how', lazy: page(() => import('@/routes/HowPage'), 'HowPage') },
       {
         path: '/s/:username',
         lazy: page(() => import('@/routes/SharedShowcasePage'), 'SharedShowcasePage'),

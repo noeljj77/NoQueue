@@ -22,13 +22,36 @@ describe('routes', () => {
     expect(screen.getAllByRole('navigation', { name: 'Primary' }).length).toBeGreaterThan(0)
   })
 
-  it('renders the landing page with a sign-in action', async () => {
+  it('renders the landing page with a way in, with or without Google', async () => {
     renderRoute('/')
     expect(
       await screen.findByRole('heading', { level: 1, name: /on one shelf/ }),
     ).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'Continue with Google' }).length).toBeGreaterThan(
-      0,
+    expect(screen.getByRole('button', { name: 'Try it first' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'How it’s built' })).toHaveAttribute('href', '/how')
+  })
+
+  it('opens the sample preview from Try it first when nothing is connected', async () => {
+    const user = userEvent.setup()
+    renderRoute('/')
+    await user.click(await screen.findByRole('button', { name: 'Try it first' }))
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /Good (morning|afternoon|evening)|Still up/,
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('renders How it’s built for anyone', async () => {
+    renderRoute('/how')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'How it’s built' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Read the code' })).toHaveAttribute(
+      'href',
+      'https://github.com/noeljj77/NoQueue',
     )
   })
 
@@ -37,10 +60,10 @@ describe('routes', () => {
     renderRoute('/')
     await user.click(await screen.findByRole('button', { name: /^Premam/ }))
     await user.click(screen.getByRole('button', { name: /Seen it.*, Premam/, pressed: false }))
-    expect(screen.getByRole('button', { name: 'Keep my 1 with Google' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try it with my 1' })).toBeInTheDocument()
     expect(loadPicks().map((t) => t.title)).toEqual(['Premam'])
     await user.click(screen.getByRole('button', { name: /Seen it.*, Premam/, pressed: true }))
-    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try it first' })).toBeInTheDocument()
     expect(loadPicks()).toEqual([])
   })
 
@@ -59,8 +82,7 @@ describe('routes', () => {
   it('explains sign-in is not configured and offers the sample preview', async () => {
     const user = userEvent.setup()
     renderRoute('/')
-    const [firstButton] = await screen.findAllByRole('button', { name: 'Continue with Google' })
-    await user.click(firstButton as HTMLElement)
+    await user.click(await screen.findByRole('button', { name: 'Sign in' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Sign-in isn’t connected yet')).toBeInTheDocument()
     expect(within(dialog).getByRole('link', { name: 'Preview with sample data' })).toHaveAttribute(

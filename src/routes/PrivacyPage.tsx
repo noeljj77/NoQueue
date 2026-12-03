@@ -35,6 +35,11 @@ export function PrivacyPage() {
             catalogue’s allowance fairly.
           </p>
           <p>
+            <Strong>On a trial:</Strong> nothing about you at all. A trial is walled off from
+            everyone else, and it is deleted with everything in it a day after it starts, or as soon
+            as you end it.
+          </p>
+          <p>
             <Strong>In your browser:</Strong> your sign-in and a few display choices. There are no
             advertising or analytics cookies.
           </p>
@@ -99,7 +104,7 @@ export function PrivacyPage() {
             </a>
             . Issues are public, so leave personal details out.
           </p>
-          <p className="text-sm">Last changed 1 December 2026.</p>
+          <p className="text-sm">Last changed 3 December 2026.</p>
         </Part>
       </div>
     </main>

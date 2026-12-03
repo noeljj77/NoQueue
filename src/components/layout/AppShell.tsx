@@ -16,6 +16,8 @@ import { useIdentity } from '@/features/account/useIdentity'
 import { PickImport } from '@/features/landing/PickImport'
 import { ThemeSync } from '@/features/preferences/ThemeSync'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { SampleImport } from '@/features/trial/SampleImport'
+import { TrialBar } from '@/features/trial/TrialBar'
 import { cn } from '@/lib/utils'
 
 const COLLAPSE_KEY = 'noqueue-rail-collapsed'
@@ -28,7 +30,9 @@ export function AppShell() {
   const location = useLocation()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1')
   const profile = useMyProfile()
-  const needsSetUp = profile.data && !profile.data.is_set_up ? profile.data : null
+  const { isTrial } = useAuth()
+  // A trial never chooses a name: nobody else can see it anyway.
+  const needsSetUp = profile.data && !profile.data.is_set_up && !isTrial ? profile.data : null
   const onSearchPage = location.pathname.startsWith('/search')
 
   useEffect(() => {
@@ -39,6 +43,7 @@ export function AppShell() {
     <div className="min-h-dvh lg:grid lg:grid-cols-[auto_1fr]">
       <ThemeSync />
       {!needsSetUp && <PickImport />}
+      {!needsSetUp && <SampleImport />}
       <a
         href="#main"
         className="bg-primary text-primary-foreground fixed top-3 left-3 z-[60] -translate-y-20 rounded-lg px-4 py-2 text-sm font-medium focus:translate-y-0"
@@ -73,6 +78,8 @@ export function AppShell() {
           </div>
         )}
 
+        {isTrial && <TrialBar />}
+
         <m.main
           id="main"
           key={location.pathname}
@@ -94,8 +101,9 @@ export function AppShell() {
 
 function DesktopRail({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const identity = useIdentity()
-  const { session } = useAuth()
+  const { session, isTrial } = useAuth()
   const signOut = useSignOut()
+  const signOutLabel = isTrial ? 'End trial' : 'Sign out'
   return (
     <aside
       aria-label="Main"
@@ -156,7 +164,7 @@ function DesktopRail({ collapsed, onToggle }: { collapsed: boolean; onToggle: ()
             )}
           >
             <LogOut data-icon="inline-start" aria-hidden />
-            {collapsed ? <span className="sr-only">Sign out</span> : 'Sign out'}
+            {collapsed ? <span className="sr-only">{signOutLabel}</span> : signOutLabel}
           </Button>
         )}
         <Button
