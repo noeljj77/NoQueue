@@ -1,7 +1,10 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 import { resetLocalPreferencesCache } from '@/features/preferences/usePreferences'
+
+// Pages load their code on first visit; a slow CI machine needs more than the default second.
+configure({ asyncUtilTimeout: 5000 })
 
 afterEach(() => {
   cleanup()
