@@ -2,13 +2,17 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { addTitle } from './addTitle'
+import { addTitle, shelfRef } from './addTitle'
 import { importPicks, loadPicks } from './picks'
 import type { ShelfTitle } from './shelfTitles'
 
 /** One pick, as Completed and private. */
 const addPick = (userId: string, title: ShelfTitle) =>
-  addTitle(userId, title, { status: 'completed', visibility: 'private', soFar: { type: 'all' } })
+  addTitle(userId, shelfRef(title), {
+    status: 'completed',
+    visibility: 'private',
+    soFar: { type: 'all' },
+  })
 
 // One import at a time, however often the app shell mounts.
 let running = false

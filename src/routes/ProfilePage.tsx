@@ -6,7 +6,6 @@ import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { NotConnected } from '@/components/feedback/NotConnected'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ProfileShowcase } from '@/features/showcase/ProfileShowcase'
@@ -23,6 +22,7 @@ import {
   type ProfileCard,
   type ProfileStats,
 } from '@/features/social/queries'
+import { ShelfLoader } from '@/components/feedback/ShelfLoader'
 
 // The sample screen exists only in development builds.
 const SampleProfile = import.meta.env.DEV
@@ -55,12 +55,7 @@ function AccountProfile() {
   const card = useProfileCard(username)
 
   if (card.isPending) {
-    return (
-      <div className="space-y-6" role="status" aria-label="Loading profile">
-        <Skeleton className="h-64 w-full rounded-2xl" />
-        <Skeleton className="h-5 w-2/3" />
-      </div>
-    )
+    return <ShelfLoader label="Finding them…" />
   }
   if (card.isError) {
     return <ErrorState message={card.error.message} onRetry={() => void card.refetch()} />

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Download, LoaderCircle, Trash2 } from 'lucide-react'
+import { Download, Trash2 } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { deleteAccount, exportEverything } from './data'
+import { Spines } from '@/components/feedback/ShelfLoader'
 
 export function ExportButton() {
   const { user } = useAuth()
@@ -45,11 +46,7 @@ export function ExportButton() {
 
   return (
     <Button variant="outline" onClick={() => void run()} disabled={busy}>
-      {busy ? (
-        <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />
-      ) : (
-        <Download data-icon="inline-start" aria-hidden />
-      )}
+      {busy ? <Spines /> : <Download data-icon="inline-start" aria-hidden />}
       Download
     </Button>
   )
@@ -129,9 +126,7 @@ export function DeleteAccountButton({ username }: { username: string }) {
                 Keep it
               </Button>
               <Button type="submit" variant="destructive" disabled={!matches || busy}>
-                {busy && (
-                  <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />
-                )}
+                {busy && <Spines />}
                 Delete account
               </Button>
             </DialogFooter>

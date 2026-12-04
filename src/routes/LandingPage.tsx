@@ -81,6 +81,15 @@ export function LandingPage() {
             About &amp; credits
           </Link>
         </p>
+        <p>
+          Made by{' '}
+          <a
+            href="https://github.com/noeljj77"
+            className="hover:text-foreground underline underline-offset-4"
+          >
+            Noel John Jacob
+          </a>
+        </p>
         <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       </footer>
     </div>

@@ -1,0 +1,136 @@
+/*
+ * Waiting, drawn as books put on a shelf: each spine drops in after the one
+ * before, the last one leans on its neighbour, then the shelf clears and
+ * starts again. Without motion, they simply stand there.
+ */
+.spines {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 0.12em;
+  height: 1em;
+  vertical-align: -0.125em;
+}
+.spines > span {
+  display: block;
+  width: 0.2em;
+  border-radius: 0.06em 0.06em 0.02em 0.02em;
+  background: currentColor;
+  opacity: var(--o, 1);
+  transform-origin: 0 100%;
+}
+.spines > span:nth-child(1) {
+  height: 70%;
+  --o: 0.55;
+}
+.spines > span:nth-child(2) {
+  height: 100%;
+  --o: 0.85;
+}
+.spines > span:nth-child(3) {
+  height: 82%;
+  --o: 0.65;
+}
+.spines > span:nth-child(4) {
+  height: 92%;
+}
+
+/* The larger shelf: coloured spines standing on a line. */
+.spines-shelf {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+.spines-shelf .spines {
+  height: 2.75rem;
+  gap: 0.25rem;
+  padding: 0 0.5rem;
+}
+.spines-shelf .spines > span {
+  width: 0.65rem;
+  border-radius: 0.15rem 0.15rem 0.05rem 0.05rem;
+  --o: 1;
+}
+.spines-shelf .spines > span:nth-child(1) {
+  background: #8c5a3c;
+}
+.spines-shelf .spines > span:nth-child(2) {
+  background: #3f6d81;
+}
+.spines-shelf .spines > span:nth-child(3) {
+  background: #8a3b2e;
+}
+.spines-shelf .spines > span:nth-child(4) {
+  background: var(--primary);
+}
+.spines-shelf::after {
+  content: '';
+  display: block;
+  width: 4.25rem;
+  height: 2px;
+  border-radius: 1px;
+  background: color-mix(in oklch, var(--foreground) 22%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spines > span {
+    animation: spine-drop 1.8s cubic-bezier(0.2, 0.8, 0.25, 1) infinite both;
+  }
+  .spines > span:nth-child(2) {
+    animation-delay: 0.12s;
+  }
+  .spines > span:nth-child(3) {
+    animation-delay: 0.24s;
+  }
+  .spines > span:nth-child(4) {
+    animation-name: spine-lean;
+    animation-delay: 0.36s;
+  }
+}
+
+@keyframes spine-drop {
+  0% {
+    transform: translateY(-130%);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--o, 1);
+  }
+  18% {
+    transform: translateY(6%);
+  }
+  26%,
+  72% {
+    transform: none;
+    opacity: var(--o, 1);
+  }
+  86%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes spine-lean {
+  0% {
+    transform: translateY(-130%);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--o, 1);
+  }
+  18% {
+    transform: translateY(6%);
+  }
+  26% {
+    transform: none;
+  }
+  38%,
+  72% {
+    transform: rotate(-16deg);
+    opacity: var(--o, 1);
+  }
+  86%,
+  100% {
+    transform: rotate(-16deg);
+    opacity: 0;
+  }
+}

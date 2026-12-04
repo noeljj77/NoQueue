@@ -5,7 +5,6 @@ import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { PosterCard } from '@/components/media/PosterCard'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { titleRouteId } from '@/features/library/queries'
 import { usePreferences } from '@/features/preferences/usePreferences'
@@ -13,6 +12,7 @@ import { BarList } from '@/features/stats/charts'
 import { useMyStats, type Stats } from '@/features/stats/queries'
 import { foldTail, watchTime } from '@/features/stats/scale'
 import { languageName } from '@/lib/format'
+import { ShelfLoader } from '@/components/feedback/ShelfLoader'
 
 export function StatsPage() {
   const { configured } = useAuth()
@@ -39,16 +39,7 @@ function LiveStats() {
   const stats = useMyStats()
 
   if (stats.isPending) {
-    return (
-      <div role="status" aria-label="Loading statistics" className="space-y-6">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-24 rounded-2xl" />
-          ))}
-        </div>
-        <Skeleton className="h-64 rounded-2xl" />
-      </div>
-    )
+    return <ShelfLoader label="Counting it all up…" />
   }
   if (stats.isError)
     return <ErrorState message={stats.error.message} onRetry={() => void stats.refetch()} />

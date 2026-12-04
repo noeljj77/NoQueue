@@ -3,10 +3,10 @@ import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useIsAdmin } from '@/features/account/queries'
 import { NotFoundPage } from '@/routes/NotFoundPage'
 import { requireSupabase } from '@/lib/supabase'
+import { ShelfLoader } from '@/components/feedback/ShelfLoader'
 
 interface Inbox {
   people: number
@@ -24,7 +24,7 @@ interface Inbox {
 /** For whoever runs the site: what people reported, and what broke. The database decides who may look. */
 export function InboxPage() {
   const admin = useIsAdmin()
-  if (admin.isPending) return <Skeleton className="h-64 w-full rounded-2xl" />
+  if (admin.isPending) return <ShelfLoader />
   if (!admin.data) return <NotFoundPage />
   return <AdminInbox />
 }
@@ -51,7 +51,7 @@ function AdminInbox() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['admin', 'inbox'] }),
   })
 
-  if (inbox.isPending) return <Skeleton className="h-64 w-full rounded-2xl" />
+  if (inbox.isPending) return <ShelfLoader label="Opening the inbox…" />
   if (inbox.isError)
     return <ErrorState message={inbox.error.message} onRetry={() => void inbox.refetch()} />
   const { reports, errors, people } = inbox.data

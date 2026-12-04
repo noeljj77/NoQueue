@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { addTitle } from '@/features/landing/addTitle'
+import { addTitle, shelfRef } from '@/features/landing/addTitle'
 import { loadPicks } from '@/features/landing/picks'
 import { requireSupabase } from '@/lib/supabase'
 import { importSample, markSampleOffered, sampleOffered, sampleTitles } from './sample'
@@ -38,7 +38,7 @@ export function SampleImport() {
         const toastId = toast.loading('Adding a few titles to try with…')
         const { added, failed } = await importSample(
           sampleTitles,
-          (title) => addTitle(id, title, title.as),
+          (title) => addTitle(id, shelfRef(title), title.as),
           () => void refresh(),
         )
         await refresh()

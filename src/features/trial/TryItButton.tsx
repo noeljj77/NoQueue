@@ -1,11 +1,11 @@
 import { AuthError } from '@supabase/supabase-js'
-import { LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { cn } from '@/lib/utils'
+import { Spines } from '@/components/feedback/ShelfLoader'
 
 /** In without an account: a trial that is walled off and removed after a day. */
 export function TryItButton({
@@ -48,7 +48,7 @@ export function TryItButton({
 
   return (
     <Button size="lg" onClick={() => void onClick()} disabled={pending} className={cn(className)}>
-      {pending && <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />}
+      {pending && <Spines />}
       {picked > 0 ? `Try it with my ${picked}` : 'Try it first'}
     </Button>
   )

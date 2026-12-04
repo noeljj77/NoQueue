@@ -2,7 +2,7 @@
 -- Tia (T) is on a trial; Rae (R) has a real, public account; Old (O) is a trial from yesterday.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(32);
 
 create function pg_temp.as_user(uid text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
@@ -96,6 +96,16 @@ reset role;
 set local role anon;
 select set_config('request.jwt.claims', '{"role": "anon"}', true);
 select is(public.get_showcase(current_setting('test.tia')), null, 'its showcase link opens for nobody signed out');
+reset role;
+
+-- ---------------------------------------------------------------- the admin inbox
+select set_config('test.accounts', (select count(*)::text from public.profiles p
+  join auth.users u on u.id = p.id where not u.is_anonymous), true);
+insert into private.admins values ('ee000000-0000-4000-8000-000000000002');
+set local role authenticated;
+select pg_temp.as_user('ee000000-0000-4000-8000-000000000002');
+select is((public.get_admin_inbox() ->> 'people')::int, current_setting('test.accounts')::int,
+  'the inbox counts people with accounts, not trials');
 reset role;
 
 -- ---------------------------------------------------------------- after a day

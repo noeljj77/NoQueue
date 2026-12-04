@@ -7,7 +7,6 @@ import { GlobalSearchField } from '@/components/layout/GlobalSearchField'
 import { primaryNav, secondaryNav, type NavItem } from '@/components/layout/nav'
 import { UserAvatar, UserMenu, useSignOut } from '@/components/layout/UserMenu'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMyProfile } from '@/features/account/queries'
 import { SetUp } from '@/features/account/SetUp'
@@ -17,8 +16,9 @@ import { PickImport } from '@/features/landing/PickImport'
 import { ThemeSync } from '@/features/preferences/ThemeSync'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { SampleImport } from '@/features/trial/SampleImport'
-import { TrialBar } from '@/features/trial/TrialBar'
+import { TrialBar, TrialEnding } from '@/features/trial/TrialBar'
 import { cn } from '@/lib/utils'
+import { ShelfLoader } from '@/components/feedback/ShelfLoader'
 
 const COLLAPSE_KEY = 'noqueue-rail-collapsed'
 
@@ -79,6 +79,7 @@ export function AppShell() {
         )}
 
         {isTrial && <TrialBar />}
+        {isTrial && <TrialEnding />}
 
         <m.main
           id="main"
@@ -88,7 +89,7 @@ export function AppShell() {
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-16"
         >
-          <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
+          <Suspense fallback={<ShelfLoader />}>
             {needsSetUp ? <SetUp profile={needsSetUp} /> : <Outlet />}
           </Suspense>
         </m.main>

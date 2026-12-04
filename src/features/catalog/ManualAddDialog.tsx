@@ -1,5 +1,4 @@
 import type { ManualItem } from '@catalog/contract'
-import { LoaderCircle } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -19,6 +18,7 @@ import { Switch } from '@/components/ui/switch'
 import { usePreferences } from '@/features/preferences/usePreferences'
 import { useSaveEntry } from '@/features/library/queries'
 import { COMMON_LANGUAGES } from './searchFilters'
+import { Spines } from '@/components/feedback/ShelfLoader'
 
 interface ManualAddDialogProps {
   open: boolean
@@ -186,9 +186,7 @@ export function ManualAddDialog({ open, onOpenChange, initialTitle }: ManualAddD
             Cancel
           </Button>
           <Button type="submit" form={field('form')} disabled={add.isPending}>
-            {add.isPending && (
-              <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />
-            )}
+            {add.isPending && <Spines />}
             Add to library
           </Button>
         </DialogFooter>

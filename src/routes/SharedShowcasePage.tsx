@@ -6,11 +6,11 @@ import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { NotConnected } from '@/components/feedback/NotConnected'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { SignInButton } from '@/features/auth/SignInButton'
 import { useShowcase } from '@/features/showcase/queries'
 import { ShowcaseView } from '@/features/showcase/ShowcaseView'
+import { ShelfLoader } from '@/components/feedback/ShelfLoader'
 
 /** Someone's showcase at its public link, for people without an account too. Always dark. */
 export function SharedShowcasePage() {
@@ -70,12 +70,7 @@ function Shared({ username, signedIn }: { username: string; signedIn: boolean })
       </>
     )
   if (showcase.isPending)
-    return (
-      <div role="status" aria-label="Loading the showcase" className="space-y-8">
-        <Skeleton className="h-14 w-80 max-w-full" />
-        <Skeleton className="h-80 w-full rounded-2xl" />
-      </div>
-    )
+    return <ShelfLoader label="Setting out the showcase…" className="min-h-[60dvh]" />
   if (!showcase.data)
     return (
       <>

@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ShelfLoader } from '@/components/feedback/ShelfLoader'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { CollectionCard } from '@/features/collections/CollectionCover'
 import { CollectionDialog } from '@/features/collections/CollectionDialog'
@@ -80,15 +80,7 @@ function LiveCollections() {
       </header>
 
       {collections.isPending ? (
-        <div
-          className="grid grid-cols-1 gap-6 min-[420px]:grid-cols-2 lg:grid-cols-3"
-          role="status"
-          aria-label="Loading collections"
-        >
-          {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} className="aspect-[3/2] rounded-xl" />
-          ))}
-        </div>
+        <ShelfLoader label="Getting your collections…" />
       ) : collections.isError ? (
         <ErrorState
           message={collections.error.message}

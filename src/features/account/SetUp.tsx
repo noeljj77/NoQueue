@@ -1,4 +1,3 @@
-import { LoaderCircle } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,6 +9,7 @@ import { useSaveProfile } from '@/features/social/queries'
 import type { ProfileRow } from './queries'
 import { suggestUsername, tidyUsername, usernameProblem } from './username'
 import { UsernameField } from './UsernameField'
+import { Spines } from '@/components/feedback/ShelfLoader'
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 
@@ -84,9 +84,7 @@ export function SetUp({ profile }: { profile: ProfileRow }) {
           </p>
         )}
         <Button type="submit" size="lg" disabled={save.isPending} className="justify-self-start">
-          {save.isPending && (
-            <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />
-          )}
+          {save.isPending && <Spines />}
           Continue
         </Button>
       </form>

@@ -1,5 +1,6 @@
+import { ShelfLoader, Spines } from '@/components/feedback/ShelfLoader'
 import { Button } from '@/components/ui/button'
-import { useEndTrial } from './useEndTrial'
+import { useEndTrial, useTrialEnding } from './useEndTrial'
 
 /** A quiet line above every page of a trial: what it is, and the way out. */
 export function TrialBar() {
@@ -21,8 +22,20 @@ export function TrialBar() {
         disabled={pending}
         onClick={() => void end()}
       >
-        End now
+        {pending && <Spines />}
+        {pending ? 'Ending…' : 'End now'}
       </Button>
+    </div>
+  )
+}
+
+/** Covers the app while a trial is deleted, from wherever it was ended. */
+export function TrialEnding() {
+  const ending = useTrialEnding()
+  if (!ending) return null
+  return (
+    <div className="bg-background/90 fixed inset-0 z-50 grid place-items-center backdrop-blur-sm">
+      <ShelfLoader label="Clearing the shelf…" />
     </div>
   )
 }

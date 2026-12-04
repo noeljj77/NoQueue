@@ -106,6 +106,16 @@ export function HowPage() {
             <a href={REPOSITORY}>Read the code</a>
           </Button>
         </div>
+        <p className="text-muted-foreground mt-8 text-sm">
+          Made by{' '}
+          <a
+            href="https://github.com/noeljj77"
+            className="text-foreground underline underline-offset-4"
+          >
+            Noel John Jacob
+          </a>
+          .
+        </p>
       </main>
     </div>
   )

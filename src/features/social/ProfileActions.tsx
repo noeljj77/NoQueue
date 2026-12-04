@@ -4,7 +4,6 @@ import {
   Clock,
   Ellipsis,
   Flag,
-  LoaderCircle,
   UserMinus,
   UserPlus,
   UserRoundCheck,
@@ -40,6 +39,7 @@ import {
   useUnfollow,
   type ReportInput,
 } from './queries'
+import { Spines } from '@/components/feedback/ShelfLoader'
 
 const failed = (what: string) => (error: Error) =>
   toast.error(`Couldn’t ${what}`, { description: error.message })
@@ -128,11 +128,7 @@ export function FollowButton({
         })
       }
     >
-      {busy ? (
-        <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />
-      ) : (
-        <UserPlus data-icon="inline-start" aria-hidden />
-      )}
+      {busy ? <Spines /> : <UserPlus data-icon="inline-start" aria-hidden />}
       {isPrivate ? 'Request to follow' : 'Follow'}
     </Button>
   )
@@ -314,9 +310,7 @@ export function ReportDialog({
             Cancel
           </Button>
           <Button type="submit" form={`${id}-form`} disabled={report.isPending}>
-            {report.isPending && (
-              <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />
-            )}
+            {report.isPending && <Spines />}
             Send report
           </Button>
         </DialogFooter>

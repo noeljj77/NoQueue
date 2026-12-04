@@ -1,6 +1,7 @@
 import { Check, X } from 'lucide-react'
 import { useEffect, useEffectEvent } from 'react'
 import { toast } from 'sonner'
+import { Spines } from '@/components/feedback/ShelfLoader'
 import { Poster } from '@/components/media/Poster'
 import { TitlePair } from '@/components/media/TitlePair'
 import { Button } from '@/components/ui/button'
@@ -215,7 +216,11 @@ export function SelectionBar({
               onClick={() => apply(v)}
               className="h-11"
             >
-              <Icon data-icon="inline-start" aria-hidden />
+              {setVisibility.isPending && setVisibility.variables.visibility === v ? (
+                <Spines />
+              ) : (
+                <Icon data-icon="inline-start" aria-hidden />
+              )}
               {label}
             </Button>
           )

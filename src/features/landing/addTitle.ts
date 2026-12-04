@@ -15,24 +15,31 @@ export interface AddAs {
   soFar: Exclude<SoFar, { type: 'keep' }>
 }
 
+/** A landing-page or sample title, as the catalogue knows it. */
+export const shelfRef = ({ type, providerId }: Pick<ShelfTitle, 'type' | 'providerId'>) =>
+  ({ provider: 'tmdb', providerMediaType: type, providerId }) satisfies CatalogRef
+
 /** One catalogue title into the library. A title already there is left exactly as it is. */
 export async function addTitle(
   userId: string,
-  { type, providerId }: Pick<ShelfTitle, 'type' | 'providerId'>,
+  ref: CatalogRef,
   { status, visibility, soFar }: AddAs,
 ): Promise<'added' | 'already there'> {
-  const ref: CatalogRef = { provider: 'tmdb', providerMediaType: type, providerId }
   const db = requireSupabase()
   // Worked out before anything is saved, so a failure leaves nothing half done.
-  const details = type === 'tv' && soFar.type !== 'none' ? await loadCatalogDetails(ref) : null
-  const episodes = details
-    ? await episodesSoFar(
-        { ref, seasons: details.seasons, total: details.episodeCount },
-        soFar,
-        (r, season, page) => loadCatalogEpisodes({ ...r, season, page }),
-        today(),
-      )
-    : []
+  const details =
+    ref.providerMediaType !== 'movie' && soFar.type !== 'none'
+      ? await loadCatalogDetails(ref)
+      : null
+  const episodes =
+    details?.kind === 'series'
+      ? await episodesSoFar(
+          { ref, seasons: details.seasons, total: details.episodeCount },
+          soFar,
+          (r, season, page) => loadCatalogEpisodes({ ...r, season, page }),
+          today(),
+        )
+      : []
   const { mediaItemId } = await saveCatalogItem({ type: 'catalog', ...ref })
   const { data, error } = await db
     .from('library_entries')

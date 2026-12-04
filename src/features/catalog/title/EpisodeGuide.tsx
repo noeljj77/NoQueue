@@ -1,5 +1,5 @@
 import type { CatalogDetails, CatalogEpisode } from '@catalog/contract'
-import { Check, ChevronDown, Ellipsis, LoaderCircle, RotateCcw, Undo2 } from 'lucide-react'
+import { Check, ChevronDown, Ellipsis, RotateCcw, Undo2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
@@ -25,6 +25,7 @@ import { useStatusSuggestion } from '@/features/watch/useStatusSuggestion'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useCatalogEpisodes, type CatalogRef } from '../queries'
+import { Spines } from '@/components/feedback/ShelfLoader'
 
 type Season = CatalogDetails['seasons'][number]
 type Progress = Map<string, Pick<ProgressRow, 'times_watched'>>
@@ -297,9 +298,7 @@ function SeasonRow({
                   onClick={() => void episodes.fetchNextPage()}
                   disabled={episodes.isFetchingNextPage}
                 >
-                  {episodes.isFetchingNextPage && (
-                    <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />
-                  )}
+                  {episodes.isFetchingNextPage && <Spines />}
                   More episodes
                 </Button>
               )}

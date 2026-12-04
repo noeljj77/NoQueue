@@ -29,6 +29,7 @@ import {
 import { LibraryShelf } from './LibraryShelf'
 import { PersonRow } from './ProfileActions'
 import { useFollowList, type ProfileStats } from './queries'
+import { ShelfLoader } from '@/components/feedback/ShelfLoader'
 
 export interface ProfileHeader {
   id: string
@@ -94,18 +95,7 @@ export function ProfileView({
         <ProfileHero header={header} actions={actions} listsOpen={listsOpen} flush={flush} />
         {note}
       </div>
-      {content ? (
-        rendered
-      ) : (
-        <div className="space-y-4" role="status" aria-label="Loading profile">
-          <Skeleton className="h-6 w-40" />
-          <div className="grid grid-cols-3 gap-5 sm:grid-cols-5">
-            {Array.from({ length: 5 }, (_, i) => (
-              <Skeleton key={i} className="aspect-[2/3] rounded-lg" />
-            ))}
-          </div>
-        </div>
-      )}
+      {content ? rendered : <ShelfLoader label="Taking a look at their shelf…" />}
     </div>
   )
 }

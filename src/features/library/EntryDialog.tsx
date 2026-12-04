@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Globe, Heart, LoaderCircle, Lock, Trash2, UsersRound, type LucideIcon } from 'lucide-react'
+import { Globe, Heart, Lock, Trash2, UsersRound, type LucideIcon } from 'lucide-react'
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
@@ -46,6 +46,7 @@ import {
   type EntryRow,
 } from './entry'
 import { useRemoveEntry, useSaveEntry, type EntryTarget } from './queries'
+import { Spines } from '@/components/feedback/ShelfLoader'
 
 export interface EntryDialogProps {
   open: boolean
@@ -409,9 +410,7 @@ export function EntryDialog({
                 form={field('status')}
                 disabled={busy || (!!entry && !!source && progress.isPending)}
               >
-                {busy && (
-                  <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />
-                )}
+                {busy && <Spines />}
                 {isNew ? 'Add to library' : 'Save'}
               </Button>
             </div>

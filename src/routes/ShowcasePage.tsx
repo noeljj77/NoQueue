@@ -4,7 +4,6 @@ import { Link } from 'react-router'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useMyProfile, type ProfileRow } from '@/features/account/queries'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useMyLibrary, type LibraryEntry } from '@/features/library/queries'
@@ -13,6 +12,7 @@ import { useMyShowcase } from '@/features/showcase/queries'
 import { ShowcaseEditor } from '@/features/showcase/ShowcaseEditor'
 import { UNLOCK_AT, type Showcase } from '@/features/showcase/showcase'
 import { useProfileContent } from '@/features/social/queries'
+import { ShelfLoader } from '@/components/feedback/ShelfLoader'
 
 export function ShowcasePage() {
   const { configured } = useAuth()
@@ -50,7 +50,7 @@ function AccountShowcase() {
   if (!profile.data || !library.data || !content.data || showcase.data === undefined)
     return (
       <Shell>
-        <Skeleton className="h-80 w-full rounded-2xl" />
+        <ShelfLoader label="Setting out the showcase…" className="min-h-[60dvh]" />
       </Shell>
     )
 

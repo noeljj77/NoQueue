@@ -1,6 +1,6 @@
 import { parseCatalogKey } from '@catalog/contract'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, Library, LoaderCircle, PencilLine, Plus, Search } from 'lucide-react'
+import { ArrowRight, Library, PencilLine, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -27,6 +27,7 @@ import { kindLabel, languageName } from '@/lib/format'
 import type { MediaSummary } from '@/types/media'
 import { greeting } from './greeting'
 import { nextEpisode } from './nextEpisode'
+import { ShelfLoader, Spines } from '@/components/feedback/ShelfLoader'
 
 // Whole cards only: the row count follows the width, nothing is cut off.
 const ROW =
@@ -84,14 +85,7 @@ export function LiveDashboard() {
       </header>
 
       {library.isPending ? (
-        <div role="status" aria-label="Loading your library" className="space-y-6">
-          <Skeleton className="h-12 w-full max-w-md" />
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 3 }, (_, i) => (
-              <Skeleton key={i} className="h-48 rounded-2xl" />
-            ))}
-          </div>
-        </div>
+        <ShelfLoader label="Getting your shelf…" />
       ) : library.isError ? (
         <ErrorState message={library.error.message} onRetry={() => void library.refetch()} />
       ) : library.data.length === 0 ? (
@@ -261,11 +255,7 @@ function ContinueCard({ entry }: { entry: LibraryEntry }) {
               progress ? 'relative z-10 mt-3 self-start' : 'relative z-10 mt-auto self-start'
             }
           >
-            {busy ? (
-              <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />
-            ) : (
-              <Plus data-icon="inline-start" aria-hidden />
-            )}
+            {busy ? <Spines /> : <Plus data-icon="inline-start" aria-hidden />}
             {finished ? 'All caught up' : 'Next episode'}
           </Button>
         ) : (

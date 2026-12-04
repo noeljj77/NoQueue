@@ -8,7 +8,6 @@ import { MediaRow } from '@/components/media/MediaRow'
 import { PosterCard } from '@/components/media/PosterCard'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { usePreferences } from '@/features/preferences/usePreferences'
@@ -27,6 +26,7 @@ import {
 } from './libraryFilters'
 import { useMyLibrary, type LibraryEntry } from './queries'
 import { SelectableEntries, SelectionBar } from './Selecting'
+import { ShelfLoader } from '@/components/feedback/ShelfLoader'
 
 type View = 'grid' | 'list'
 const VIEW_KEY = 'noqueue-library-view'
@@ -302,16 +302,7 @@ export function LiveLibrary() {
 
   let body
   if (library.isPending) {
-    body = (
-      <ul className={GRID} aria-label="Loading your library">
-        {Array.from({ length: 10 }, (_, i) => (
-          <li key={i} className="space-y-3">
-            <Skeleton className="aspect-[2/3] w-full rounded-lg" />
-            <Skeleton className="h-4 w-3/4" />
-          </li>
-        ))}
-      </ul>
-    )
+    body = <ShelfLoader label="Getting your library…" />
   } else if (library.isError) {
     body = <ErrorState message={library.error.message} onRetry={() => void library.refetch()} />
   } else if (entries.length === 0) {

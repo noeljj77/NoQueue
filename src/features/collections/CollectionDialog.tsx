@@ -1,4 +1,3 @@
-import { LoaderCircle } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -18,6 +17,7 @@ import type { ProfileCollection } from '@/features/social/audience'
 import type { Visibility } from '@/types/media'
 import { VISIBILITY_META } from './visibility'
 import { useSaveCollection } from './queries'
+import { Spines } from '@/components/feedback/ShelfLoader'
 
 const EMOJI = ['🎞️', '🍿', '📼', '🌙', '☕', '🔥', '💔', '🌸', '🎃', '🎄', '🏝️', '⭐']
 
@@ -189,9 +189,7 @@ export function CollectionDialog({
             Cancel
           </Button>
           <Button type="submit" form={`${id}-form`} disabled={save.isPending}>
-            {save.isPending && (
-              <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />
-            )}
+            {save.isPending && <Spines />}
             {collection ? 'Save' : 'Create'}
           </Button>
         </DialogFooter>

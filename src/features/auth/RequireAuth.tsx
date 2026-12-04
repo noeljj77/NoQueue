@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
-import { Mark } from '@/components/brand/Wordmark'
+import { ShelfLoader } from '@/components/feedback/ShelfLoader'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { forgetReturn, rememberReturn } from '@/features/auth/returnTo'
 
@@ -40,11 +40,8 @@ function ToLanding({ from }: { from: string }) {
 
 export function FullScreenLoader({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div role="status" className="lamp grid min-h-dvh place-items-center">
-      <div className="flex flex-col items-center gap-4">
-        <Mark className="size-10 animate-pulse" />
-        <span className="text-muted-foreground text-sm">{label}</span>
-      </div>
+    <div className="lamp grid min-h-dvh place-items-center">
+      <ShelfLoader label={label} />
     </div>
   )
 }

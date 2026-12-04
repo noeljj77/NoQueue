@@ -1,16 +1,17 @@
 import type { CatalogItem, KindFilter, ProviderStatus, SearchResponse } from '@catalog/contract'
 import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query'
-import { CircleAlert, LoaderCircle, PenLine, SearchX } from 'lucide-react'
+import { CircleAlert, PenLine, SearchX } from 'lucide-react'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { PosterCard } from '@/components/media/PosterCard'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useMyLibrary } from '@/features/library/queries'
 import { statusMeta } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { toMediaSummary } from './queries'
 import { PROVIDER_NAMES } from './searchFilters'
+import { SeenIt } from './SeenIt'
+import { ShelfLoader, Spines } from '@/components/feedback/ShelfLoader'
 
 interface CatalogResultsProps {
   search: UseInfiniteQueryResult<InfiniteData<SearchResponse>>
@@ -94,17 +95,7 @@ export function CatalogResults({
 
   let body
   if (search.isPending) {
-    body = (
-      <ul className={GRID} aria-hidden>
-        {Array.from({ length: 10 }, (_, i) => (
-          <li key={i} className="space-y-3">
-            <Skeleton className="aspect-[2/3] w-full rounded-lg" />
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-3 w-1/2" />
-          </li>
-        ))}
-      </ul>
-    )
+    body = <ShelfLoader label="Looking through both catalogues…" />
   } else if ((search.isError && items.length === 0) || everyProviderFailed) {
     body = (
       <ErrorState
@@ -165,6 +156,7 @@ export function CatalogResults({
                           Looks like one you have: {statusMeta[twin.status].label}
                         </p>
                       )}
+                      {!entry && !twin && library.isSuccess && <SeenIt item={item} />}
                     </>
                   }
                 />
@@ -180,9 +172,7 @@ export function CatalogResults({
               onClick={() => void search.fetchNextPage()}
               disabled={search.isFetchingNextPage}
             >
-              {search.isFetchingNextPage && (
-                <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />
-              )}
+              {search.isFetchingNextPage && <Spines />}
               {search.isFetchingNextPage ? 'Loading' : 'Load more'}
             </Button>
           </div>

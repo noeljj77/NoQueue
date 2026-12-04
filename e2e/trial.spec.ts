@@ -94,6 +94,10 @@ test('How it’s built is open to anyone and fits a phone', async ({ browser, ba
     await page.getByRole('link', { name: 'How it’s built' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'How it’s built' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Try it first' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Noel John Jacob' })).toHaveAttribute(
+      'href',
+      'https://github.com/noeljj77',
+    )
     expect(await scan(page)).toEqual([])
     for (const width of [360, 1280]) {
       await page.setViewportSize({ width, height: 800 })

@@ -2,8 +2,8 @@ import type { ReactNode } from 'react'
 import { BackdropHero } from '@/components/media/BackdropHero'
 import { Poster } from '@/components/media/Poster'
 import { TitlePair } from '@/components/media/TitlePair'
-import { Skeleton } from '@/components/ui/skeleton'
 import type { MediaSummary } from '@/types/media'
+import { ShelfLoader } from '@/components/feedback/ShelfLoader'
 
 interface TitleViewProps {
   media: MediaSummary
@@ -67,14 +67,5 @@ export function TitleView({ media, facts, tagline, action, aside, children }: Ti
 }
 
 export function TitleSkeleton() {
-  return (
-    <div className="space-y-10" aria-busy aria-label="Loading title">
-      <Skeleton className="-mx-4 -mt-6 h-[22rem] rounded-none sm:mx-0 sm:mt-0 sm:rounded-2xl lg:h-[26rem]" />
-      <div className="max-w-[65ch] space-y-3">
-        <Skeleton className="h-5 w-full" />
-        <Skeleton className="h-5 w-11/12" />
-        <Skeleton className="h-5 w-2/3" />
-      </div>
-    </div>
-  )
+  return <ShelfLoader label="Finding the title…" className="min-h-[50dvh]" />
 }

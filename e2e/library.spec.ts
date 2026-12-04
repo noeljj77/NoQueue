@@ -32,6 +32,21 @@ test('search says what has been watched', { tag: '@catalog' }, async ({ person }
   await expect(results.getByText(/^(Completed|Watching|Planned)$/)).toHaveCount(0)
 })
 
+test('one tap from search says it has been seen', { tag: '@catalog' }, async ({ person }) => {
+  const { page } = await person('sid')
+  await page.goto('/search?q=frieren')
+  const card = page
+    .locator('#main article')
+    .filter({ has: page.locator('a[href="/title/tenrai-anime-52991"]') })
+  await card.getByRole('button', { name: /^Seen it/ }).click({ timeout: 30_000 })
+  await expect(card.getByText('Completed', { exact: true })).toBeVisible({ timeout: 30_000 })
+  await expect(card.getByText('28 of 28 episodes')).toBeVisible()
+  await expect(card.getByRole('button', { name: /^Seen it/ })).toHaveCount(0)
+  // The other catalogue's listing of it no longer offers to add it again.
+  await expect(page.getByText('Looks like one you have: Completed')).toBeVisible()
+  await expect(page.getByText('Only you can see it.')).toBeVisible()
+})
+
 test('a friend can browse everything shared, and nothing else', async ({ person }) => {
   const owner = await person('xan')
   const friend = await person('yara')

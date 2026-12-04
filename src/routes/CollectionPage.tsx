@@ -10,7 +10,6 @@ import { Poster } from '@/components/media/Poster'
 import { PosterCard } from '@/components/media/PosterCard'
 import { TitlePair } from '@/components/media/TitlePair'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { CollectionCover, VisibilityTag } from '@/features/collections/CollectionCover'
 import { CollectionDialog } from '@/features/collections/CollectionDialog'
@@ -26,6 +25,7 @@ import { ReportDialog } from '@/features/social/ProfileActions'
 import { EntryPicker } from '@/features/social/ProfileEditor'
 import { kindLabel } from '@/lib/format'
 import type { Visibility } from '@/types/media'
+import { ShelfLoader } from '@/components/feedback/ShelfLoader'
 
 const RANK: Record<Visibility, number> = { private: 0, followers: 1, public: 2 }
 
@@ -56,12 +56,7 @@ export function CollectionPage() {
   }, [isOwn, query.data, library.data])
 
   if (query.isPending) {
-    return (
-      <div className="space-y-6" role="status" aria-label="Loading collection">
-        <Skeleton className="aspect-[3/1] w-full max-w-xl rounded-xl" />
-        <Skeleton className="h-8 w-64" />
-      </div>
-    )
+    return <ShelfLoader label="Opening the collection…" />
   }
   if (query.isError)
     return <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />

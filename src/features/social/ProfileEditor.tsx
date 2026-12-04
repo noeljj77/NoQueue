@@ -1,14 +1,4 @@
-import {
-  ArrowDown,
-  ArrowUp,
-  Eye,
-  ImagePlus,
-  LoaderCircle,
-  Plus,
-  Search,
-  Trash2,
-  X,
-} from 'lucide-react'
+import { ArrowDown, ArrowUp, Eye, ImagePlus, Plus, Search, Trash2, X } from 'lucide-react'
 import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -49,18 +39,14 @@ import {
 } from './layout'
 import { useProfileContent, useSaveProfile, useSetFavorites, type ProfilePatch } from './queries'
 import { imageProblem, removeProfileImage, uploadProfileImage } from './upload'
+import { ShelfLoader, Spines } from '@/components/feedback/ShelfLoader'
 
 /** Settings › Profile: identity, images, accent, sections, Top 10. */
 export function ProfileEditor() {
   const profile = useMyProfile()
 
   if (profile.isPending) {
-    return (
-      <div className="space-y-6" role="status" aria-label="Loading your profile">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-64 w-full rounded-2xl" />
-      </div>
-    )
+    return <ShelfLoader label="Getting your profile…" />
   }
   if (profile.isError)
     return <ErrorState message={profile.error.message} onRetry={() => void profile.refetch()} />
@@ -187,9 +173,7 @@ function IdentityForm({ row }: { row: ProfileRow }) {
         )}
         <div>
           <Button type="submit" disabled={save.isPending}>
-            {save.isPending && (
-              <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />
-            )}
+            {save.isPending && <Spines />}
             Save
           </Button>
         </div>
@@ -283,11 +267,7 @@ function ImagesSection({ row }: { row: ProfileRow }) {
               disabled={busy !== null}
               onClick={() => avatarInput.current?.click()}
             >
-              {busy === 'avatar' ? (
-                <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />
-              ) : (
-                <ImagePlus data-icon="inline-start" aria-hidden />
-              )}
+              {busy === 'avatar' ? <Spines /> : <ImagePlus data-icon="inline-start" aria-hidden />}
               Upload photo
             </Button>
             {row.avatar_url && (
@@ -327,11 +307,7 @@ function ImagesSection({ row }: { row: ProfileRow }) {
               disabled={busy !== null}
               onClick={() => bannerInput.current?.click()}
             >
-              {busy === 'banner' ? (
-                <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" />
-              ) : (
-                <ImagePlus data-icon="inline-start" aria-hidden />
-              )}
+              {busy === 'banner' ? <Spines /> : <ImagePlus data-icon="inline-start" aria-hidden />}
               Upload banner
             </Button>
             <Button variant="outline" disabled={busy !== null} onClick={() => setPicking(true)}>
