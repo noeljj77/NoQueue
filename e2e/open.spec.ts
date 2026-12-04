@@ -83,10 +83,22 @@ test('nobody can find or open someone who has not chosen a name', async ({ newco
   await expect(seeker.page.getByText(`@${username}`, { exact: true })).toHaveCount(0)
 })
 
-test('an invite link leads to the profile, through signing in', async ({ person, browser }) => {
+test('an invite link leads to the profile, through signing in', async ({
+  person,
+  browser,
+  browserName,
+}) => {
   const host = await person('vera')
   await host.db.from('profiles').update({ profile_visibility: 'public' }).eq('id', host.id)
-  await host.page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  // Only Chromium lets a test read the clipboard; elsewhere, note what was written to it.
+  if (browserName === 'chromium')
+    await host.page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  else
+    await host.page.addInitScript(() => {
+      const copied = window as unknown as { copied?: string }
+      navigator.clipboard.writeText = async (text) => void (copied.copied = text)
+      navigator.clipboard.readText = async () => copied.copied ?? ''
+    })
   await host.page.goto('/friends')
   await host.page.getByRole('button', { name: 'Invite someone' }).click()
   await expect(host.page.getByRole('button', { name: 'Copied' })).toBeVisible()

@@ -1,4 +1,5 @@
 import { LogOut, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
+import { useReducedMotion } from 'motion/react'
 import * as m from 'motion/react-m'
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
@@ -28,6 +29,7 @@ const COLLAPSE_KEY = 'noqueue-rail-collapsed'
  */
 export function AppShell() {
   const location = useLocation()
+  const still = useReducedMotion()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1')
   const profile = useMyProfile()
   const { isTrial } = useAuth()
@@ -84,7 +86,8 @@ export function AppShell() {
         <m.main
           id="main"
           key={location.pathname}
-          initial={{ opacity: 0.35, y: 6 }}
+          // Asked for less motion: the page is simply there.
+          initial={still ? false : { opacity: 0.35, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-16"

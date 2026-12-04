@@ -148,8 +148,20 @@ export async function removeTitles(ids: string[]) {
 
 /** Accessibility problems on the page as it is now (WCAG 2.1 A and AA). */
 export async function scan(page: Page) {
+  // Judge the page as it settles: some browsers leave a theme change or a fade half drawn.
+  const settled = await page.addStyleTag({
+    content: '*, *::before, *::after { transition: none !important; }',
+  })
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  )
   await page.evaluate(AxeSource.source)
-  return page.evaluate(async () => {
+  const found = await page.evaluate(async () => {
     const axe = (window as unknown as { axe: typeof import('axe-core') }).axe
     const result = await axe.run(document, {
       runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
@@ -157,4 +169,6 @@ export async function scan(page: Page) {
     })
     return result.violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 120)}`)
   })
+  await settled.evaluate((style) => style.remove())
+  return found
 }
