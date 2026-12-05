@@ -49,6 +49,8 @@ test('marking titles works by mouse and by keyboard, and survives a reload', asy
   await page.goto('/')
   await page.getByRole('button', { name: /^Akira/ }).hover()
   await page.getByRole('button', { name: /Seen it.*, Akira/ }).click()
+  // From here on by keyboard alone, the mouse out of the way of spines that move.
+  await page.mouse.move(0, 0)
   await page.getByRole('button', { name: /^Akira/ }).focus()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Tab')
@@ -175,7 +177,8 @@ test(
 test('a poster that will not load leaves the title in its place', async ({ page }) => {
   await page.route('https://image.tmdb.org/**', (route) => route.abort())
   await page.goto('/')
-  await page.getByRole('button', { name: /^Akira/ }).click()
+  // Opened without the mouse, whose arrival already opens it in some browsers.
+  await page.getByRole('button', { name: /^Akira/ }).focus()
   await expect(page.locator('.shelf-poster').getByText('Akira')).toBeVisible()
   await expect(page.locator('.shelf-poster img')).toBeHidden()
 })
