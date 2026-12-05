@@ -13,6 +13,8 @@ export function useStatusSuggestion() {
     message: string,
     uniqueWatched = 0,
     totalEpisodes: number | null = null,
+    /** Offered beside any suggestion, to take the watch back. */
+    undo?: () => void,
   ) => {
     const next = statusSuggestion(entry.status, kind, uniqueWatched, totalEpisodes)
     const allDone = kind === 'series' && next === 'completed'
@@ -34,7 +36,8 @@ export function useStatusSuggestion() {
               ),
           }
         : undefined,
-      duration: next ? 10_000 : 4000,
+      cancel: undo ? { label: 'Undo', onClick: undo } : undefined,
+      duration: next ? 10_000 : undo ? 8000 : 4000,
     })
   }
 }

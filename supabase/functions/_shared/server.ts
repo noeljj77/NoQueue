@@ -143,7 +143,8 @@ async function sha256(text: string): Promise<string> {
 
 /** catalog_cache-backed memo. Cache trouble is logged and never fails a request. */
 export const dbCached: Cached = async (provider, parts, ttl, load) => {
-  const key = `v1:${provider}:${ttl}:${await sha256(JSON.stringify(parts))}`
+  // Bumped when what's stored gains a field, so older entries aren't served without it.
+  const key = `v2:${provider}:${ttl}:${await sha256(JSON.stringify(parts))}`
   const db = admin()
   try {
     const { data } = await db

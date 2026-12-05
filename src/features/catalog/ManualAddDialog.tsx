@@ -181,7 +181,7 @@ export function ManualAddDialog({ open, onOpenChange, initialTitle }: ManualAddD
             />
           </div>
         </form>
-        <DialogFooter>
+        <DialogFooter className="flex-row justify-end">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>

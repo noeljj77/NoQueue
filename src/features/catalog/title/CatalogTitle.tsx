@@ -1,3 +1,5 @@
+import { today } from '@/features/library/entry'
+import { airingLine, upcoming } from '@/features/watch/airing'
 import type { CatalogDetails } from '@catalog/contract'
 import { ExternalLink, Film } from 'lucide-react'
 import { Link } from 'react-router'
@@ -55,7 +57,8 @@ function Credits({ credits }: { credits: CatalogDetails['credits'] }) {
   )
 }
 
-function factsFor(d: CatalogDetails) {
+function factsFor(d: CatalogDetails, now = today()) {
+  const coming = upcoming(d, now)
   return [
     d.releaseYear,
     kindLabel(d),
@@ -64,6 +67,7 @@ function factsFor(d: CatalogDetails) {
     d.seasonCount ? `${d.seasonCount} ${d.seasonCount === 1 ? 'season' : 'seasons'}` : null,
     d.kind === 'series' && d.episodeCount ? `${d.episodeCount} episodes` : null,
     d.status,
+    coming && airingLine(coming, now),
   ]
 }
 

@@ -28,7 +28,8 @@ testers for now.
 - **Search in any script.** Films and series from TMDB, anime from a second catalogue, searched together. If neither
   has a title, add it by hand. Seen it already? One tap on the result adds it as completed.
 - **Exact episode tracking.** Mark one episode, a season, or how far you've got. Rewatching never inflates a count, and
-  a show that is still airing is never given a made-up percentage.
+  a show that is still airing is never given a made-up percentage. Home says when the next episode comes out, and a
+  tap logged by mistake is undone from the same message.
 - **A library that says what you've completed,** with filters, optional ratings, notes and favourites.
 - **A showcase.** Arrange what you've finished on shelves of your own: drag, colour, turn posters out, name each shelf,
   and share it with a link.
@@ -88,7 +89,7 @@ Some problems that were more interesting than they look:
 | Layer         | What is checked                                                                               |
 | ------------- | --------------------------------------------------------------------------------------------- |
 | Database      | 268 pgTAP checks on privacy, blocking, trials, limits and integrity                           |
-| Code          | 134 unit tests, strict TypeScript, ESLint                                                     |
+| Code          | 137 unit tests, strict TypeScript, ESLint                                                     |
 | Whole app     | 68 Playwright tests on a production build, with the production security headers               |
 | Accessibility | axe scans (WCAG 2.1 A and AA) of the pages at phone size and the main dialogs, dark and light |
 

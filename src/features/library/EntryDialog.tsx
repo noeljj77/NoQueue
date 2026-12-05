@@ -387,7 +387,7 @@ export function EntryDialog({
             </fieldset>
           </form>
 
-          <DialogFooter className="gap-2 sm:justify-between">
+          <DialogFooter className="flex-row items-center justify-between gap-2">
             {entry ? (
               <Button
                 type="button"
@@ -399,10 +399,16 @@ export function EntryDialog({
                 Remove
               </Button>
             ) : (
-              <span className="hidden sm:block" />
+              <span />
             )}
-            <div className="flex flex-col-reverse gap-2 sm:flex-row">
-              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+            <div className="flex gap-2">
+              {/* On a phone the close button in the corner does this, leaving room for Save. */}
+              <Button
+                type="button"
+                variant="ghost"
+                className="max-sm:hidden"
+                onClick={() => onOpenChange(false)}
+              >
                 Cancel
               </Button>
               <Button

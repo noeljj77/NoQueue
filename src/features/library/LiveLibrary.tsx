@@ -30,7 +30,7 @@ import { ShelfLoader } from '@/components/feedback/ShelfLoader'
 
 type View = 'grid' | 'list'
 const VIEW_KEY = 'noqueue-library-view'
-const GRID = 'grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5'
+const GRID = 'grid grid-cols-3 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 md:grid-cols-4 xl:grid-cols-5'
 const KIND_LABELS = { all: 'All types', movie: 'Films', series: 'Series', anime: 'Anime' }
 
 function LibraryFields({

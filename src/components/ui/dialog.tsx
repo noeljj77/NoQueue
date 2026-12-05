@@ -88,7 +88,8 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        'bg-muted/40 -mx-6 -mb-6 flex flex-col-reverse gap-2 rounded-b-2xl border-t px-6 py-4 sm:flex-row sm:justify-end',
+        // Opaque and pinned to the bottom, so a long form scrolls under it and Save stays in reach.
+        'sticky -bottom-6 z-10 -mx-6 -mb-6 flex flex-col-reverse gap-2 rounded-b-2xl border-t bg-[color-mix(in_oklab,var(--muted)_40%,var(--popover))] px-6 py-4 sm:flex-row sm:justify-end',
         className,
       )}
       {...props}

@@ -238,6 +238,14 @@ test(
         timeout: 25_000,
       })
       .toBe(2)
+
+    // A tap too many is taken back from the same message, and only that one.
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.getByText(/^Took back Frieren.* S1 E2$/)).toBeVisible()
+    const after = await db.from('episode_progress').select('episode_number, times_watched')
+    expect(after.data).toEqual([{ episode_number: 1, times_watched: 2 }])
+    const entry = await db.from('library_entries').select('current_episode_number').single()
+    expect(entry.data).toEqual({ current_episode_number: 1 })
   },
 )
 

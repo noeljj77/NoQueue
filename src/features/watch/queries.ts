@@ -90,18 +90,22 @@ export function useLogEpisodes() {
       position: Position
     }) => {
       if (!user) throw new Error('Sign in to log watches')
-      if (episodes.length === 0) return
+      if (episodes.length === 0) return { logged: [] }
       const db = requireSupabase()
-      const { error } = await db.from('watch_events').insert(
-        episodes.map((e) => ({
-          user_id: user.id,
-          library_entry_id: entryId,
-          event_type: 'episode_watch' as const,
-          season_number: e.season,
-          episode_number: e.episode,
-        })),
-      )
+      const { data, error } = await db
+        .from('watch_events')
+        .insert(
+          episodes.map((e) => ({
+            user_id: user.id,
+            library_entry_id: entryId,
+            event_type: 'episode_watch' as const,
+            season_number: e.season,
+            episode_number: e.episode,
+          })),
+        )
+        .select('id')
       if (error) throw error
+      const logged = data.map((row) => row.id)
       // Specials (season 0) don't move the main position.
       const furthest = episodes
         .filter((e) => e.season > 0)
@@ -116,6 +120,36 @@ export function useLogEpisodes() {
           .eq('id', entryId)
         if (moveError) throw moveError
       }
+      return { logged }
+    },
+    onSuccess: () => invalidateWatches(queryClient),
+  })
+}
+
+/** Takes back exactly the viewings just logged, and the position as it was before. */
+export function useUndoLog() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      entryId,
+      logged,
+      position,
+    }: {
+      entryId: string
+      logged: string[]
+      position: Position
+    }) => {
+      const db = requireSupabase()
+      const { error } = await db.from('watch_events').delete().in('id', logged)
+      if (error) throw error
+      const { error: moveError } = await db
+        .from('library_entries')
+        .update({
+          current_season_number: position.season,
+          current_episode_number: position.episode,
+        })
+        .eq('id', entryId)
+      if (moveError) throw moveError
     },
     onSuccess: () => invalidateWatches(queryClient),
   })

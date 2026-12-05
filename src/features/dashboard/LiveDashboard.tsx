@@ -16,12 +16,19 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useIdentity } from '@/features/account/useIdentity'
 import { loadCatalogDetails } from '@/features/catalog/api'
 import { ManualAddDialog } from '@/features/catalog/ManualAddDialog'
-import { catalogKeys, toMediaSummary, useCatalogSearch } from '@/features/catalog/queries'
+import {
+  catalogKeys,
+  toMediaSummary,
+  useCatalogDetails,
+  useCatalogSearch,
+} from '@/features/catalog/queries'
+import { today } from '@/features/library/entry'
+import { airingLine, upcoming } from '@/features/watch/airing'
 import { useMyLibrary, type LibraryEntry } from '@/features/library/queries'
 import { ShowcaseInvite } from '@/features/showcase/ShowcaseInvite'
 import { useMyStats } from '@/features/stats/queries'
 import { watchTime } from '@/features/stats/scale'
-import { countEpisodesWatched, useLogEpisodes } from '@/features/watch/queries'
+import { countEpisodesWatched, useLogEpisodes, useUndoLog } from '@/features/watch/queries'
 import { useStatusSuggestion } from '@/features/watch/useStatusSuggestion'
 import { kindLabel, languageName } from '@/lib/format'
 import type { MediaSummary } from '@/types/media'
@@ -46,25 +53,27 @@ export function LiveDashboard() {
   }
 
   return (
-    <div className="space-y-9 sm:space-y-14">
+    // On a phone, what's being watched comes straight after the greeting.
+    <div className="flex flex-col gap-9 sm:gap-14">
       <header className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-4">
           {identity && (
             <Link to={`/profile/${identity.username}`} className="rounded-full">
               <UserAvatar
                 name={identity.displayName}
                 src={identity.avatarUrl}
-                className="size-14 sm:size-16"
+                className="size-11 sm:size-16"
               />
               <span className="sr-only">Your profile</span>
             </Link>
           )}
-          <h1 className="font-display min-w-0 text-4xl leading-tight [overflow-wrap:anywhere] sm:text-5xl">
+          <h1 className="font-display min-w-0 text-2xl leading-tight [overflow-wrap:anywhere] sm:text-5xl">
             {greeting()}
             {identity ? <>, {identity.displayName.split(' ')[0]}</> : null}.
           </h1>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {/* On a phone the tab bar and the search page already offer these. */}
+        <div className="flex flex-wrap gap-2 max-sm:hidden">
           <Button asChild>
             <Link to="/search">
               <Search data-icon="inline-start" aria-hidden />
@@ -106,14 +115,24 @@ export function LiveDashboard() {
         </EmptyState>
       ) : (
         <>
-          <Glance />
-          <ShowcaseInvite finished={library.data.filter((e) => e.status === 'completed').length} />
+          <div className="max-sm:order-1">
+            <Glance />
+          </div>
+          <div className="empty:hidden max-sm:order-1">
+            <ShowcaseInvite
+              finished={library.data.filter((e) => e.status === 'completed').length}
+            />
+          </div>
           <ContinueWatching entries={library.data.filter((e) => e.status === 'watching')} />
-          <RecentlyAdded entries={library.data} />
+          <div className="max-sm:order-2">
+            <RecentlyAdded entries={library.data} />
+          </div>
         </>
       )}
 
-      <Popular library={library.data ?? []} />
+      <div className="empty:hidden max-sm:order-2">
+        <Popular library={library.data ?? []} />
+      </div>
       <ManualAddDialog key={opening} open={adding} onOpenChange={setAdding} />
     </div>
   )
@@ -187,12 +206,24 @@ function ContinueWatching({ entries }: { entries: LibraryEntry[] }) {
 function ContinueCard({ entry }: { entry: LibraryEntry }) {
   const queryClient = useQueryClient()
   const log = useLogEpisodes()
+  const undo = useUndoLog()
   const suggest = useStatusSuggestion()
   const [busy, setBusy] = useState(false)
   const { media, progress, row } = entry
   const position = { season: row.current_season_number, episode: row.current_episode_number }
   const finished =
     progress?.total != null && progress.total > 0 && progress.watched >= progress.total
+  // Shows only: when the next episode comes out, and whether that's the one up next.
+  const details = useCatalogDetails(media.kind === 'series' ? parseCatalogKey(media.id) : null)
+  const now = today()
+  const coming = details.data ? upcoming(details.data, now) : null
+  const toLog = details.data ? nextEpisode(details.data.seasons, position) : null
+  const waiting =
+    !!coming &&
+    coming.airDate > now &&
+    (!toLog ||
+      toLog.season > coming.season ||
+      (toLog.season === coming.season && toLog.episode >= coming.episode))
 
   async function logNext() {
     setBusy(true)
@@ -214,13 +245,23 @@ function ContinueCard({ entry }: { entry: LibraryEntry }) {
         })
         return
       }
-      await log.mutateAsync({ entryId: entry.id, episodes: [next], position })
+      const { logged } = await log.mutateAsync({ entryId: entry.id, episodes: [next], position })
+      const label = `${media.title} S${next.season} E${next.episode}`
       suggest(
         row,
         'series',
-        `Logged ${media.title} S${next.season} E${next.episode}`,
+        `Logged ${label}`,
         await countEpisodesWatched(entry.id),
         media.episodeCount ?? null,
+        () =>
+          undo.mutate(
+            { entryId: entry.id, logged, position },
+            {
+              onSuccess: () => toast.success(`Took back ${label}`),
+              onError: (error) =>
+                toast.error('Couldn’t take it back', { description: error.message }),
+            },
+          ),
       )
     } catch (e) {
       toast.error('Couldn’t log the next episode', {
@@ -242,21 +283,26 @@ function ContinueCard({ entry }: { entry: LibraryEntry }) {
           <TitlePair media={media} size="md" as="h3" />
         </Link>
         {progress && <ProgressFilament progress={progress} className="mt-auto pt-3" />}
+        {coming && <p className="text-muted-foreground mt-2 text-xs">{airingLine(coming, now)}</p>}
         {media.kind === 'series' ? (
           <Button
             size="sm"
             variant="secondary"
             onClick={() => void logNext()}
-            disabled={busy || finished}
+            disabled={busy || finished || waiting}
             aria-label={
-              finished ? `${media.title}: all caught up` : `Log next episode of ${media.title}`
+              finished
+                ? `${media.title}: all caught up`
+                : waiting
+                  ? `${media.title}: caught up until ${airingLine(coming, now)}`
+                  : `Log next episode of ${media.title}`
             }
             className={
               progress ? 'relative z-10 mt-3 self-start' : 'relative z-10 mt-auto self-start'
             }
           >
-            {busy ? <Spines /> : <Plus data-icon="inline-start" aria-hidden />}
-            {finished ? 'All caught up' : 'Next episode'}
+            {busy ? <Spines /> : !waiting && <Plus data-icon="inline-start" aria-hidden />}
+            {finished ? 'All caught up' : waiting ? 'Caught up' : 'Next episode'}
           </Button>
         ) : (
           <p className="text-muted-foreground mt-auto text-sm">Open to mark it watched</p>

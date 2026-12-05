@@ -174,6 +174,10 @@ export const catalogDetailsSchema = catalogItemSchema.extend({
   tagline: z.string().nullable(),
   credits: z.array(z.object({ name: z.string(), role: z.string() })),
   seasons: z.array(seasonSummarySchema),
+  /** A show's next episode with a date, when its provider knows one. */
+  nextEpisode: z
+    .object({ season: z.number().int(), episode: z.number().int(), airDate: z.string() })
+    .nullish(),
 })
 export type CatalogDetails = z.infer<typeof catalogDetailsSchema>
 

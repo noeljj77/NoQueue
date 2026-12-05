@@ -7,6 +7,7 @@ import { mapTenraiAnime, parseDuration, tenraiKind } from './tenrai.ts'
 import {
   createTmdbAdapter,
   episodeLength,
+  nextAiring,
   mapTmdbResult,
   pickSize,
   type TmdbMappingContext,
@@ -182,6 +183,16 @@ describe('TMDB mapping', () => {
     expect(episodeLength({ episode_run_time: [0], 'season/1': season(null, 0, 42) })).toBe(42)
     expect(episodeLength({ episode_run_time: [], 'season/1': season(null) })).toBeNull()
     expect(episodeLength({})).toBeNull()
+  })
+
+  it('keeps the next episode only when TMDB gives it a date', () => {
+    const next = (air_date: string | null) => ({
+      next_episode_to_air: { season_number: 2, episode_number: 5, air_date },
+    })
+    expect(nextAiring(next('2026-12-12'))).toEqual({ season: 2, episode: 5, airDate: '2026-12-12' })
+    expect(nextAiring(next(null))).toBeNull()
+    expect(nextAiring({ next_episode_to_air: null })).toBeNull()
+    expect(nextAiring({})).toBeNull()
   })
 
   it('asks for season 1 in the same request as the details', async () => {

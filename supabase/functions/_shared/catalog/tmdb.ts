@@ -99,6 +99,9 @@ const rawTvDetails = rawTv.extend({
   'season/1': z.object({ episodes: z.array(z.object({ runtime: num })).nullish() }).nullish(),
   number_of_seasons: num,
   number_of_episodes: num,
+  next_episode_to_air: z
+    .object({ season_number: z.number().int(), episode_number: z.number().int(), air_date: str })
+    .nullish(),
   created_by: z.array(z.object({ name: z.string() })).nullish(),
   seasons: z
     .array(
@@ -301,6 +304,21 @@ export function episodeLength(raw: {
   return low === undefined || high === undefined ? null : Math.round((low + high) / 2)
 }
 
+/** The next episode TMDB has a date for, if any. */
+export function nextAiring(raw: {
+  next_episode_to_air?: {
+    season_number: number
+    episode_number: number
+    air_date?: string | null
+  } | null
+}): CatalogDetails['nextEpisode'] {
+  const next = raw.next_episode_to_air
+  const airDate = isoDate(next?.air_date)
+  return next && airDate
+    ? { season: next.season_number, episode: next.episode_number, airDate }
+    : null
+}
+
 export function mapTmdbTvDetails(
   raw: z.infer<typeof rawTvDetails>,
   ctx: TmdbMappingContext,
@@ -326,6 +344,7 @@ export function mapTmdbTvDetails(
       episodeCount: s.episode_count ?? null,
       airDate: isoDate(s.air_date),
     })),
+    nextEpisode: nextAiring(raw),
   }
 }
 
