@@ -169,6 +169,6 @@ export async function scan(page: Page) {
     })
     return result.violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 120)}`)
   })
-  await settled.evaluate((style) => style.remove())
+  await settled.evaluate((style) => (style as HTMLStyleElement).remove())
   return found
 }
