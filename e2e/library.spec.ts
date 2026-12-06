@@ -29,7 +29,7 @@ test('search says what has been watched', { tag: '@catalog' }, async ({ person }
   // Something never added carries no status.
   await page.goto('/search?q=severance')
   await expect(page.locator('a[href="/title/tmdb-tv-95396"]')).toBeVisible({ timeout: 30_000 })
-  await expect(results.getByText(/^(Completed|Watching|Planned)$/)).toHaveCount(0)
+  await expect(results.getByText(/^(Completed|Watching|Watchlist)$/)).toHaveCount(0)
 })
 
 test('one tap from search says it has been seen', { tag: '@catalog' }, async ({ person }) => {
@@ -46,6 +46,29 @@ test('one tap from search says it has been seen', { tag: '@catalog' }, async ({ 
   await expect(page.getByText('Looks like one you have: Completed')).toBeVisible()
   await expect(page.getByText('Only you can see it.')).toBeVisible()
 })
+
+test(
+  'the plus on a search result puts it on the watchlist',
+  { tag: '@catalog' },
+  async ({ person }) => {
+    const { page, db, id } = await person('wren')
+    await page.goto('/search?q=severance')
+    const card = page
+      .locator('#main article')
+      .filter({ has: page.locator('a[href="/title/tmdb-tv-95396"]') })
+    await card.getByRole('button', { name: /^Add to watchlist/ }).click({ timeout: 30_000 })
+    await expect(card.getByText('Watchlist', { exact: true })).toBeVisible({ timeout: 30_000 })
+    await expect(card.getByRole('button', { name: /^Add to watchlist/ })).toHaveCount(0)
+    await expect(page.getByText(/^Severance · Watchlist$/)).toBeVisible()
+    const { data } = await db.from('library_entries').select('status').eq('user_id', id)
+    expect(data).toEqual([{ status: 'planned' }])
+    const { count } = await db
+      .from('watch_events')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', id)
+    expect(count).toBe(0)
+  },
+)
 
 test('a friend can browse everything shared, and nothing else', async ({ person }) => {
   const owner = await person('xan')

@@ -31,7 +31,7 @@ const optionalInt = (value: FormDataEntryValue | null) => {
   return text ? Number(text) : undefined
 }
 
-/** For titles no catalogue has. Saved as a hand-entered title and added to the library as Planned. */
+/** For titles no catalogue has. Saved as a hand-entered title and put on the watchlist. */
 export function ManualAddDialog({ open, onOpenChange, initialTitle }: ManualAddDialogProps) {
   const add = useSaveEntry()
   const [preferences] = usePreferences()
@@ -62,7 +62,7 @@ export function ManualAddDialog({ open, onOpenChange, initialTitle }: ManualAddD
         entryId: null,
         values: { status: 'planned', visibility: preferences.defaultEntryVisibility },
       })
-      toast.success('Added to your library', { description: `${item.title} · Planned` })
+      toast.success('Added to your library', { description: `${item.title} · Watchlist` })
       onOpenChange(false)
       navigate(`/title/${mediaItemId}`)
     } catch (error) {
@@ -81,7 +81,7 @@ export function ManualAddDialog({ open, onOpenChange, initialTitle }: ManualAddD
         <DialogHeader>
           <DialogTitle>Add a title by hand</DialogTitle>
           <DialogDescription>
-            For films and series no catalogue lists yet. It goes into your library as Planned.
+            For films and series no catalogue lists yet. It goes on your watchlist.
           </DialogDescription>
         </DialogHeader>
         <form id={field('form')} onSubmit={submit} className="grid gap-4">

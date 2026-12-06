@@ -63,7 +63,7 @@ export function SampleDashboard() {
           <p className="text-muted-foreground mt-2">
             <span className="text-foreground tabular-nums">{counts.watching}</span> in progress ·{' '}
             <span className="text-foreground tabular-nums">{counts.completed}</span> finished ·{' '}
-            <span className="text-foreground tabular-nums">{counts.planned}</span> planned
+            <span className="text-foreground tabular-nums">{counts.planned}</span> on the watchlist
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

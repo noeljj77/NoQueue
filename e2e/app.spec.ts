@@ -219,7 +219,7 @@ test(
     await expect(first).toBeVisible({ timeout: 25_000 })
     await first.click()
     await expect(first).toHaveAttribute('aria-pressed', 'true')
-    // Planned until the suggestion is accepted: the status never changes by itself.
+    // On the watchlist until the suggestion is accepted: the status never changes by itself.
     expect((await db.from('library_entries').select('status').single()).data?.status).toBe(
       'planned',
     )

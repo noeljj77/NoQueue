@@ -10,7 +10,7 @@ import { statusMeta } from '@/lib/status'
 import { cn } from '@/lib/utils'
 import { toMediaSummary } from './queries'
 import { PROVIDER_NAMES } from './searchFilters'
-import { SeenIt } from './SeenIt'
+import { QuickAdd } from './QuickAdd'
 import { ShelfLoader, Spines } from '@/components/feedback/ShelfLoader'
 
 interface CatalogResultsProps {
@@ -156,7 +156,7 @@ export function CatalogResults({
                           Looks like one you have: {statusMeta[twin.status].label}
                         </p>
                       )}
-                      {!entry && !twin && library.isSuccess && <SeenIt item={item} />}
+                      {!entry && !twin && library.isSuccess && <QuickAdd item={item} />}
                     </>
                   }
                 />

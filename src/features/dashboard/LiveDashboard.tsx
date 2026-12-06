@@ -151,7 +151,7 @@ function Glance() {
       value: String(data.filmsCompleted + data.seriesCompleted + data.animeCompleted),
       label: 'completed',
     },
-    { value: String(data.planned), label: 'planned' },
+    { value: String(data.planned), label: 'on the watchlist' },
     { value: data.uniqueEpisodes.toLocaleString('en-GB'), label: 'episodes' },
     { value: `~${time.value}`, label: `${time.unit} watched` },
   ]

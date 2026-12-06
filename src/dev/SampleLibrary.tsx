@@ -10,7 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { sampleLibrary } from '@/dev/fixtures'
 import { usePreferences } from '@/features/preferences/usePreferences'
-import { statusMeta } from '@/lib/status'
+import { nothingIn, statusMeta } from '@/lib/status'
 import { LIBRARY_STATUSES, type LibraryStatus } from '@/types/media'
 
 type Tab = 'all' | LibraryStatus
@@ -94,11 +94,7 @@ export function SampleLibrary() {
       {entries.length === 0 ? (
         <EmptyState
           icon={LibraryIcon}
-          title={
-            tab === 'all'
-              ? 'Your library is empty'
-              : `Nothing ${statusMeta[tab].label.toLowerCase()}`
-          }
+          title={tab === 'all' ? 'Your library is empty' : nothingIn(tab)}
           action={
             <Button asChild>
               <Link to="/search">

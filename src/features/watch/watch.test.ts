@@ -11,7 +11,7 @@ describe('status suggestions after logging watches', () => {
     expect(statusSuggestion('watching', 'series', 500, null)).toBeNull()
   })
 
-  it('offers Watching from Planned or On hold, and leaves Dropped alone', () => {
+  it('offers Watching from the watchlist or On hold, and leaves Dropped alone', () => {
     expect(statusSuggestion('planned', 'series', 1, 12)).toBe('watching')
     expect(statusSuggestion('on_hold', 'series', 3, null)).toBe('watching')
     expect(statusSuggestion('dropped', 'series', 3, 12)).toBeNull()

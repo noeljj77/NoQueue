@@ -42,7 +42,7 @@ const filters = (overrides: Partial<LibraryFilters> = {}): LibraryFilters => ({
 })
 
 describe('entry form', () => {
-  it('starts as Planned with the default visibility and no rating', () => {
+  it('starts on the watchlist with the default visibility and no rating', () => {
     expect(blank).toMatchObject({ status: 'planned', visibility: 'followers', rating: null })
   })
 

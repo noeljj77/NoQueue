@@ -16,9 +16,15 @@ interface StatusMeta {
 }
 
 export const statusMeta: Record<LibraryStatus, StatusMeta> = {
-  planned: { label: 'Planned', icon: CircleDashed, tone: 'text-status-planned' },
+  planned: { label: 'Watchlist', icon: CircleDashed, tone: 'text-status-planned' },
   watching: { label: 'Watching', icon: CirclePlay, tone: 'text-status-watching' },
   completed: { label: 'Completed', icon: CircleCheck, tone: 'text-status-completed' },
   on_hold: { label: 'On hold', icon: CirclePause, tone: 'text-status-on-hold' },
   dropped: { label: 'Dropped', icon: CircleX, tone: 'text-status-dropped' },
 }
+
+/** What an empty tab of the library says. */
+export const nothingIn = (status: LibraryStatus) =>
+  status === 'planned'
+    ? 'Your watchlist is empty'
+    : `Nothing ${statusMeta[status].label.toLowerCase()}`

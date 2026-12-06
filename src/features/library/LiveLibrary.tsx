@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { usePreferences } from '@/features/preferences/usePreferences'
 import { languageName } from '@/lib/format'
-import { statusMeta } from '@/lib/status'
+import { nothingIn, statusMeta } from '@/lib/status'
 import { LIBRARY_STATUSES } from '@/types/media'
 import {
   applyLibraryFilters,
@@ -326,11 +326,7 @@ export function LiveLibrary() {
     body = (
       <EmptyState
         icon={SearchX}
-        title={
-          filtered || filters.tab === 'all'
-            ? 'Nothing matches'
-            : `Nothing ${statusMeta[filters.tab].label.toLowerCase()}`
-        }
+        title={filtered || filters.tab === 'all' ? 'Nothing matches' : nothingIn(filters.tab)}
         action={
           filtered ? (
             <Button variant="outline" onClick={clearFilters}>

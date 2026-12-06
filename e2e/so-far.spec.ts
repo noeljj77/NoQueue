@@ -32,7 +32,7 @@ test('adding a finished anime marks every episode', { tag: '@catalog' }, async (
   const { page } = who
   await page.goto('/title/tenrai-anime-52991')
   await page.getByRole('button', { name: 'Add to library' }).click({ timeout: 30_000 })
-  // Planned asks nothing; anything else asks how far.
+  // The watchlist asks nothing; anything else asks how far.
   await expect(dialogOf(who).getByText('How far have you watched?')).toHaveCount(0)
   await pick(who, 'Completed')
   await expect(dialogOf(who).getByRole('radio', { name: 'All of it' })).toBeChecked()

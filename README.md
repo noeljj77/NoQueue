@@ -26,7 +26,8 @@ testers for now.
 ## What it does
 
 - **Search in any script.** Films and series from TMDB, anime from a second catalogue, searched together. If neither
-  has a title, add it by hand. Seen it already? One tap on the result adds it as completed.
+  has a title, add it by hand. Seen it already? One tap on the result adds it as completed, and the + beside it puts
+  it on your watchlist.
 - **Exact episode tracking.** Mark one episode, a season, or how far you've got. Rewatching never inflates a count, and
   a show that is still airing is never given a made-up percentage. Home says when the next episode comes out, and a
   tap logged by mistake is undone from the same message.
