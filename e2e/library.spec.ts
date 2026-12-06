@@ -70,6 +70,57 @@ test(
   },
 )
 
+test(
+  'Back from a title returns to the same place in the results',
+  { tag: '@catalog' },
+  async ({ person }) => {
+    const { page } = await person('vic')
+    await page.goto('/search?q=harry')
+    const cards = page.locator('#main article')
+    await expect(cards.first()).toBeVisible({ timeout: 30_000 })
+    const before = await cards.count()
+    await page.getByRole('button', { name: 'Load more' }).click()
+    await expect.poll(() => cards.count(), { timeout: 30_000 }).toBeGreaterThan(before)
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight - 1500))
+    const place = await page.evaluate(() => window.scrollY)
+    expect(place).toBeGreaterThan(1000)
+    const href = await page.evaluate(
+      () =>
+        [...document.querySelectorAll('#main article a[href^="/title/"]')]
+          .find((a) => a.getBoundingClientRect().top > 150)
+          ?.getAttribute('href') ?? '',
+    )
+    await page.locator(`#main a[href="${href}"]`).click()
+    await expect(page).toHaveURL(href)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+    await page.goBack()
+    await expect(page).toHaveURL(/\/search\?q=harry$/)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(place - 200)
+    expect(await page.evaluate(() => window.scrollY)).toBeLessThan(place + 200)
+  },
+)
+
+test('a film shows its whole series, ready to add', { tag: '@catalog' }, async ({ person }) => {
+  const { page, db, id } = await person('una')
+  await page.goto('/title/tmdb-movie-671')
+  const series = page.getByRole('region', { name: 'Harry Potter Collection' })
+  await expect(series.getByRole('listitem')).toHaveCount(8, { timeout: 30_000 })
+  await expect(series.getByRole('listitem').first()).toContainText('This one')
+  await expect(series.getByRole('listitem').last()).toContainText('Deathly Hallows: Part 2')
+  await expect(page.getByRole('region', { name: 'More like this' })).toBeVisible()
+
+  const second = series.getByRole('listitem').nth(1)
+  await second.getByRole('button', { name: /^Add to watchlist/ }).click()
+  await expect(second.getByText('Watchlist', { exact: true })).toBeVisible({ timeout: 30_000 })
+  const { data } = await db.from('library_entries').select('status').eq('user_id', id)
+  expect(data).toEqual([{ status: 'planned' }])
+
+  // The next film opens at its top.
+  await second.getByRole('link').click()
+  await expect(page).toHaveURL('/title/tmdb-movie-672')
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+})
+
 test('a friend can browse everything shared, and nothing else', async ({ person }) => {
   const owner = await person('xan')
   const friend = await person('yara')

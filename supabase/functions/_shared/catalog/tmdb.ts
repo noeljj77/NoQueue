@@ -18,6 +18,7 @@ import {
   type FilterName,
   type SearchParams,
   type Skipped,
+  toRelated,
 } from './adapter.ts'
 import {
   catalogKey,
@@ -27,6 +28,7 @@ import {
   type EpisodesResponse,
   type MetaResponse,
   type ProviderMediaType,
+  type RelatedResponse,
 } from './contract.ts'
 import { fetchJson, ProviderError, type FetchJsonOptions } from './http.ts'
 
@@ -68,6 +70,14 @@ const rawPage = z.object({
   total_pages: z.number(),
   results: z.array(z.unknown()),
 })
+
+/** A film's collection, with what TMDB recommends after it, in one request. */
+const rawMovieRelated = z.object({
+  belongs_to_collection: z.object({ id: z.number() }).nullish(),
+  recommendations: z.object({ results: z.array(z.unknown()) }).nullish(),
+})
+const rawCollection = z.object({ name: str, parts: z.array(z.unknown()) })
+const rawRecommendations = z.object({ results: z.array(z.unknown()) })
 
 const rawGenres = z.object({ genres: z.array(z.object({ id: z.number(), name: z.string() })) })
 
@@ -348,6 +358,38 @@ export function mapTmdbTvDetails(
   }
 }
 
+/** How many "more like this" titles a page shows. */
+const SIMILAR = 12
+
+/**
+ * A film's collection in release order (this film included, so its place shows), and
+ * TMDB's recommendations minus anything already in that collection.
+ */
+export function mapTmdbRelated(
+  self: string,
+  collection: z.infer<typeof rawCollection> | null,
+  recommendations: unknown[],
+  type: 'movie' | 'tv',
+  ctx: TmdbMappingContext,
+): RelatedResponse {
+  const parts = (collection?.parts ?? [])
+    .flatMap((raw) => mapTmdbResult(raw, 'movie', ctx) ?? [])
+    // Announced films without a date go last.
+    .sort((a, b) => (a.releaseDate ?? '9999').localeCompare(b.releaseDate ?? '9999'))
+  const inSeries = new Set([self, ...parts.map((p) => p.key)])
+  return {
+    series:
+      parts.length > 1
+        ? { name: cleanText(collection?.name), items: parts.map((p) => toRelated(p)) }
+        : null,
+    similar: recommendations
+      .flatMap((raw) => mapTmdbResult(raw, type, ctx) ?? [])
+      .filter((item) => !inSeries.has(item.key))
+      .slice(0, SIMILAR)
+      .map((item) => toRelated(item)),
+  }
+}
+
 /* ───────────────────────────── Adapter ────────────────────────────── */
 
 const SORTS: Record<'movie' | 'tv', Record<CatalogSort, string>> = {
@@ -512,6 +554,34 @@ export function createTmdbAdapter({ token, cached = noCache, http }: TmdbOptions
           recap: false,
         })),
       }
+    },
+
+    async related(type: ProviderMediaType, id: string): Promise<RelatedResponse> {
+      const ctx = await mappingContext()
+      if (type === 'movie') {
+        const raw = await load(
+          `/movie/${id}`,
+          { append_to_response: 'recommendations' },
+          rawMovieRelated,
+          'details',
+        )
+        const collection = raw.belongs_to_collection
+          ? await load(`/collection/${raw.belongs_to_collection.id}`, {}, rawCollection, 'details')
+          : null
+        const recommended = raw.recommendations?.results ?? []
+        return mapTmdbRelated(
+          catalogKey('tmdb', 'movie', id),
+          collection,
+          recommended,
+          'movie',
+          ctx,
+        )
+      }
+      if (type === 'tv') {
+        const raw = await load(`/tv/${id}/recommendations`, {}, rawRecommendations, 'details')
+        return mapTmdbRelated(catalogKey('tmdb', 'tv', id), null, raw.results, 'tv', ctx)
+      }
+      throw new ProviderError('tmdb', 'not_found', 'Title not found')
     },
   }
 }

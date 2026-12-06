@@ -27,7 +27,9 @@ testers for now.
 
 - **Search in any script.** Films and series from TMDB, anime from a second catalogue, searched together. If neither
   has a title, add it by hand. Seen it already? One tap on the result adds it as completed, and the + beside it puts
-  it on your watchlist.
+  it on your watchlist. Back returns to the same place in the results.
+- **Every title shows its neighbours.** A film lists the rest of its collection in order, an anime its prequels and
+  sequels, and anything shows more like it, each ready to add from there.
 - **Exact episode tracking.** Mark one episode, a season, or how far you've got. Rewatching never inflates a count, and
   a show that is still airing is never given a made-up percentage. Home says when the next episode comes out, and a
   tap logged by mistake is undone from the same message.
@@ -90,7 +92,7 @@ Some problems that were more interesting than they look:
 | Layer         | What is checked                                                                               |
 | ------------- | --------------------------------------------------------------------------------------------- |
 | Database      | 268 pgTAP checks on privacy, blocking, trials, limits and integrity                           |
-| Code          | 139 unit tests, strict TypeScript, ESLint                                                     |
+| Code          | 142 unit tests, strict TypeScript, ESLint                                                     |
 | Whole app     | 68 Playwright tests on a production build, with the production security headers               |
 | Accessibility | axe scans (WCAG 2.1 A and AA) of the pages at phone size and the main dialogs, dark and light |
 

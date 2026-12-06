@@ -7,6 +7,8 @@ import type {
   KindFilter,
   Provider,
   ProviderMediaType,
+  RelatedItem,
+  RelatedResponse,
 } from './contract.ts'
 
 export type FilterName = 'year' | 'language' | 'genre'
@@ -60,9 +62,26 @@ export interface CatalogAdapter {
     season: number,
     page: number,
   ): Promise<EpisodesResponse>
+  /** The titles around one: its series and what's like it. */
+  related(type: ProviderMediaType, id: string): Promise<RelatedResponse>
 }
 
 /* Small mapping helpers shared by the adapters. */
+
+/** A catalogue item cut down to what a row of related titles shows. */
+export function toRelated(item: CatalogItem, relation: string | null = null): RelatedItem {
+  return {
+    key: item.key,
+    provider: item.provider,
+    providerId: item.providerId,
+    providerMediaType: item.providerMediaType,
+    kind: item.kind,
+    title: item.title,
+    releaseYear: item.releaseYear,
+    posterUrl: item.posterUrl,
+    relation,
+  }
+}
 
 export function cleanText(value: string | null | undefined): string | null {
   const trimmed = value?.trim()

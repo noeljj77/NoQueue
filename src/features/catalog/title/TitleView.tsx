@@ -15,10 +15,20 @@ interface TitleViewProps {
   aside?: ReactNode
   /** Below the overview, e.g. the episode guide. */
   children?: ReactNode
+  /** Full width under everything, e.g. related titles. */
+  footer?: ReactNode
 }
 
 /** Shared layout for a title: backdrop hero, credit pair, overview, then detail sections. */
-export function TitleView({ media, facts, tagline, action, aside, children }: TitleViewProps) {
+export function TitleView({
+  media,
+  facts,
+  tagline,
+  action,
+  aside,
+  children,
+  footer,
+}: TitleViewProps) {
   return (
     <div className="space-y-10">
       <BackdropHero
@@ -62,6 +72,7 @@ export function TitleView({ media, facts, tagline, action, aside, children }: Ti
         </div>
         {aside && <aside className="space-y-6 self-start">{aside}</aside>}
       </div>
+      {footer}
     </div>
   )
 }

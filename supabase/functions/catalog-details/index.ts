@@ -1,5 +1,6 @@
 /**
- * catalog-details: one title's normalised details, or one season's episodes.
+ * catalog-details: one title's normalised details, one season's episodes, or the
+ * titles around it (its series and what's like it).
  * Body: DetailsRequest (see _shared/catalog/contract.ts). Signed-in users only.
  */
 import { detailsRequestSchema, type CatalogDetails } from '../_shared/catalog/contract.ts'
@@ -33,11 +34,12 @@ async function fillMissingLength(d: CatalogDetails) {
 serve({ name: 'details', perMinute: 180, perDay: 6000 }, async (_req, body) => {
   const parsed = detailsRequestSchema.safeParse(body)
   if (!parsed.success) throw new HttpError(400, 'invalid_request', 'Unknown title')
-  const { provider, providerMediaType, providerId, season, page } = parsed.data
+  const { provider, providerMediaType, providerId, season, page, related } = parsed.data
 
   const adapter = adapters()[provider]
   if (!adapter) throw new HttpError(503, 'not_configured', `${provider} isn’t configured yet`)
 
+  if (related) return { related: await adapter.related(providerMediaType, providerId) }
   if (season === undefined) {
     const details = await adapter.details(providerMediaType, providerId)
     await fillMissingLength(details)

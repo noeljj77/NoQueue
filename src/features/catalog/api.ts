@@ -7,6 +7,7 @@ import {
   type CatalogDetails,
   type DetailsRequest,
   type EpisodesResponse,
+  type RelatedResponse,
   type SaveRequest,
   type SearchRequest,
 } from '@catalog/contract'
@@ -71,6 +72,21 @@ export async function loadCatalogEpisodes(
   if (!('episodes' in result))
     throw new CatalogError('The catalogue sent something unexpected.', 'internal')
   return result.episodes
+}
+
+export async function loadCatalogRelated(
+  request: Omit<DetailsRequest, 'season' | 'page' | 'related'>,
+  signal?: AbortSignal,
+): Promise<RelatedResponse> {
+  const result = await invoke(
+    'catalog-details',
+    { ...request, related: true },
+    detailsResponseSchema,
+    signal,
+  )
+  if (!('related' in result))
+    throw new CatalogError('The catalogue sent something unexpected.', 'internal')
+  return result.related
 }
 
 export const saveCatalogItem = (request: SaveRequest) =>

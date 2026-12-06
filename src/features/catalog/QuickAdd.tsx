@@ -19,7 +19,11 @@ const WHO_SEES: Record<Visibility, string> = {
  * One tap from a search result into the library: "Seen it" for Completed with every
  * episode counted, or the plus for the watchlist, which needs no episode list at all.
  */
-export function QuickAdd({ item }: { item: CatalogItem }) {
+export function QuickAdd({
+  item,
+}: {
+  item: Pick<CatalogItem, 'provider' | 'providerMediaType' | 'providerId' | 'title'>
+}) {
   const { user } = useAuth()
   const [preferences, , { loading }] = usePreferences()
   const queryClient = useQueryClient()

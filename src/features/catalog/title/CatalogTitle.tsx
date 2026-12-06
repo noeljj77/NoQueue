@@ -20,6 +20,7 @@ import { PROVIDER_NAMES } from '../searchFilters'
 import { EpisodeGuide } from './EpisodeGuide'
 import { LibraryAction } from './LibraryAction'
 import { YourEntry } from './YourEntry'
+import { RelatedTitles } from './RelatedTitles'
 import { TitleSkeleton, TitleView } from './TitleView'
 
 export function TitleNotFound() {
@@ -90,6 +91,7 @@ export function CatalogTitle({ catalogRef }: { catalogRef: CatalogRef }) {
       media={toMediaSummary(d)}
       facts={factsFor(d)}
       tagline={d.tagline}
+      footer={<RelatedTitles catalogRef={catalogRef} self={d.key} />}
       action={
         <LibraryAction
           media={d}

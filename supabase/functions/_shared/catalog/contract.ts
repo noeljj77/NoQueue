@@ -72,6 +72,8 @@ export const detailsRequestSchema = z.object({
   season: z.number().int().min(0).max(500).optional(),
   /** Episode page (Tenrai pages its episode lists). */
   page: pageSchema,
+  /** Set instead of season for the titles around this one. */
+  related: z.literal(true).optional(),
 })
 export type DetailsRequest = z.input<typeof detailsRequestSchema>
 
@@ -181,6 +183,30 @@ export const catalogDetailsSchema = catalogItemSchema.extend({
 })
 export type CatalogDetails = z.infer<typeof catalogDetailsSchema>
 
+/** A title next to another one: just enough to show it and add it. */
+export const relatedItemSchema = z.object({
+  key: z.string(),
+  provider: providerSchema,
+  providerId,
+  providerMediaType: providerMediaTypeSchema,
+  /** Unknown for some anime picks, which arrive without a type. */
+  kind: mediaKindSchema.nullable(),
+  title: z.string(),
+  releaseYear: z.number().int().nullable(),
+  posterUrl: httpsUrl.nullable(),
+  /** How it relates, e.g. "Sequel", when the catalogue says. */
+  relation: z.string().nullable(),
+})
+export type RelatedItem = z.infer<typeof relatedItemSchema>
+
+export const relatedResponseSchema = z.object({
+  /** The films of a collection, or an anime's prequels, sequels and side stories. */
+  series: z.object({ name: z.string().nullable(), items: z.array(relatedItemSchema) }).nullable(),
+  /** What people who liked this one also liked. */
+  similar: z.array(relatedItemSchema),
+})
+export type RelatedResponse = z.infer<typeof relatedResponseSchema>
+
 export const episodeSchema = z.object({
   number: z.number().int(),
   title: z.string().nullable(),
@@ -204,6 +230,7 @@ export type EpisodesResponse = z.infer<typeof episodesResponseSchema>
 export const detailsResponseSchema = z.union([
   z.object({ details: catalogDetailsSchema }),
   z.object({ episodes: episodesResponseSchema }),
+  z.object({ related: relatedResponseSchema }),
 ])
 
 export const saveResponseSchema = z.object({

@@ -3,11 +3,12 @@ import type { CatalogAdapter } from './adapter.ts'
 import { catalogKey, parseCatalogKey, type CatalogItem } from './contract.ts'
 import { fetchJson, parseRetryAfter, ProviderError } from './http.ts'
 import { applyLocalFilters, mergeResults, normalizeTitle, runCatalogQuery } from './search.ts'
-import { mapTenraiAnime, parseDuration, tenraiKind } from './tenrai.ts'
+import { mapTenraiAnime, mapTenraiRelated, parseDuration, tenraiKind } from './tenrai.ts'
 import {
   createTmdbAdapter,
   episodeLength,
   nextAiring,
+  mapTmdbRelated,
   mapTmdbResult,
   pickSize,
   type TmdbMappingContext,
@@ -342,6 +343,7 @@ describe('runCatalogQuery', () => {
     browse: () => Promise.resolve({ items: [], hasMore: false, upstream: [] }),
     details: () => Promise.reject(new Error('unused')),
     episodes: () => Promise.reject(new Error('unused')),
+    related: () => Promise.reject(new Error('unused')),
     ...overrides,
   })
 
@@ -394,5 +396,96 @@ describe('catalogue keys', () => {
     expect(parseCatalogKey('tmdb-anime-1')).toBeNull()
     expect(parseCatalogKey('tenrai-movie-1')).toBeNull()
     expect(parseCatalogKey('d3b07384-d9a0-4c9b-8f6e-1a2b3c4d5e6f')).toBeNull()
+  })
+})
+
+describe('related titles', () => {
+  const film = (id: number, title: string, release_date: string | null) => ({
+    id,
+    title,
+    release_date,
+    media_type: 'movie',
+  })
+  const titles = (items: { title: string }[]) => items.map((i) => i.title)
+
+  it('lists a film’s collection in release order, itself included, and leaves it out of the picks', () => {
+    const related = mapTmdbRelated(
+      'tmdb-movie-2',
+      {
+        name: 'Saga Collection',
+        parts: [
+          film(3, 'Three', '2005-01-01'),
+          film(9, 'Untitled', null),
+          film(1, 'One', '2001-01-01'),
+          film(2, 'Two', '2003-01-01'),
+        ],
+      },
+      [film(2, 'Two', '2003-01-01'), film(1, 'One', '2001-01-01'), film(7, 'Other', '1999-01-01')],
+      'movie',
+      ctx,
+    )
+    expect(related.series?.name).toBe('Saga Collection')
+    expect(titles(related.series?.items ?? [])).toEqual(['One', 'Two', 'Three', 'Untitled'])
+    expect(related.series?.items[0]).toMatchObject({
+      key: 'tmdb-movie-1',
+      releaseYear: 2001,
+      kind: 'movie',
+    })
+    expect(titles(related.similar)).toEqual(['Other'])
+  })
+
+  it('shows no series for a film on its own or a show, and at most twelve picks', () => {
+    const many = Array.from({ length: 20 }, (_, i) => ({ id: i + 10, name: `Show ${i}` }))
+    const related = mapTmdbRelated('tmdb-tv-1', null, many, 'tv', ctx)
+    expect(related.series).toBeNull()
+    expect(related.similar).toHaveLength(12)
+    expect(related.similar[0]).toMatchObject({ key: 'tmdb-tv-10', kind: 'series' })
+    const alone = { name: 'Just one', parts: [film(1, 'One', '2001-01-01')] }
+    expect(mapTmdbRelated('tmdb-movie-1', alone, [], 'movie', ctx).series).toBeNull()
+  })
+
+  it('puts an anime’s story in order, without manga or music videos', () => {
+    const entry = (
+      mal_id: number,
+      name: string,
+      type = 'anime',
+      media_type: string | null = 'TV',
+    ) => ({
+      mal_id,
+      name,
+      type,
+      media_type,
+      images: { jpg: { large_image_url: `https://cdn.myanimelist.net/${mal_id}.jpg` } },
+    })
+    const related = mapTenraiRelated(
+      {
+        data: [
+          { relation: 'Side Story', entry: [entry(5, 'Extra', 'anime', 'Special')] },
+          { relation: 'Adaptation', entry: [entry(6, 'The manga', 'manga', 'Manga')] },
+          { relation: 'Sequel', entry: [entry(3, 'Season 2')] },
+          { relation: 'Other', entry: [entry(7, 'Opening song', 'anime', 'Music')] },
+          { relation: 'Prequel', entry: [entry(1, 'Before')] },
+        ],
+      },
+      {
+        data: [
+          { entry: { mal_id: 3, title: 'Season 2', images: null } },
+          { entry: { mal_id: 8, title: 'Something like it', images: null } },
+        ],
+      },
+    )
+    expect(related.series?.items.map((i) => `${i.relation}: ${i.title}`)).toEqual([
+      'Prequel: Before',
+      'Sequel: Season 2',
+      'Side Story: Extra',
+    ])
+    expect(related.series?.items[0]).toMatchObject({
+      key: 'tenrai-anime-1',
+      kind: 'series',
+      posterUrl: 'https://cdn.myanimelist.net/1.jpg',
+    })
+    expect(related.similar).toEqual([
+      expect.objectContaining({ key: 'tenrai-anime-8', kind: null, posterUrl: null }),
+    ])
   })
 })

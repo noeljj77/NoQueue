@@ -28,6 +28,8 @@ import {
   type EpisodesResponse,
   type KindFilter,
   type ProviderMediaType,
+  type RelatedItem,
+  type RelatedResponse,
 } from './contract.ts'
 import { fetchJson, ProviderError, type FetchJsonOptions } from './http.ts'
 
@@ -63,6 +65,28 @@ const rawPagination = z.object({ has_next_page: z.boolean().nullish() }).nullish
 
 const rawList = z.object({ data: z.array(z.unknown()), pagination: rawPagination })
 const rawSingle = z.object({ data: z.unknown() })
+const images = z.object({ jpg: imageSet, webp: imageSet }).partial().nullish()
+const rawRelations = z.object({
+  data: z.array(
+    z.object({
+      relation: z.string(),
+      entry: z.array(
+        z.object({
+          mal_id: z.number().int(),
+          type: str,
+          name: z.string(),
+          media_type: str,
+          images,
+        }),
+      ),
+    }),
+  ),
+})
+const rawRecommendations = z.object({
+  data: z.array(
+    z.object({ entry: z.object({ mal_id: z.number().int(), title: z.string(), images }) }),
+  ),
+})
 const rawEpisodes = z.object({
   data: z.array(
     z.object({
@@ -135,6 +159,61 @@ export function mapTenraiAnime(raw: RawAnime): CatalogItem | null {
     episodeCount: kind === 'series' ? (raw.episodes ?? null) : null,
     externalUrl: httpsOrNull(raw.url),
     possibleDuplicateOf: [],
+  }
+}
+
+/** The story in order: what came before, what comes after, then the rest. */
+const RELATION_ORDER = ['Prequel', 'Sequel', 'Parent Story', 'Side Story', 'Spin-Off']
+const rank = (relation: string) => {
+  const i = RELATION_ORDER.indexOf(relation)
+  return i === -1 ? RELATION_ORDER.length : i
+}
+
+function related(
+  id: number,
+  title: string,
+  pictures: z.infer<typeof images>,
+  kind: RelatedItem['kind'],
+  relation: string | null,
+): RelatedItem {
+  const poster =
+    pictures?.webp?.large_image_url ?? pictures?.jpg?.large_image_url ?? pictures?.jpg?.image_url
+  return {
+    key: catalogKey('tenrai', 'anime', String(id)),
+    provider: 'tenrai',
+    providerId: String(id),
+    providerMediaType: 'anime',
+    kind,
+    title,
+    releaseYear: null,
+    posterUrl: httpsOrNull(poster),
+    relation,
+  }
+}
+
+/** Prequels, sequels and side stories (anime only: MAL relates manga too), and picks like it. */
+export function mapTenraiRelated(
+  relations: z.infer<typeof rawRelations>,
+  recommendations: z.infer<typeof rawRecommendations>,
+): RelatedResponse {
+  const series = [...relations.data]
+    .sort((a, b) => rank(a.relation) - rank(b.relation))
+    .flatMap(({ relation, entry }) =>
+      entry.flatMap((e) => {
+        if (e.type !== 'anime') return []
+        const kind = tenraiKind(e.media_type)
+        // Music videos and adverts are listed as relations too.
+        if (e.media_type && !kind) return []
+        return [related(e.mal_id, e.name, e.images, kind, relation)]
+      }),
+    )
+  const inSeries = new Set(series.map((s) => s.key))
+  return {
+    series: series.length > 0 ? { name: null, items: series } : null,
+    similar: recommendations.data
+      .map(({ entry }) => related(entry.mal_id, entry.title, entry.images, null, null))
+      .filter((item) => !inSeries.has(item.key))
+      .slice(0, 12),
   }
 }
 
@@ -295,6 +374,14 @@ export function createTenraiAdapter({
           recap: e.recap ?? false,
         })),
       }
+    },
+
+    async related(type: ProviderMediaType, id: string) {
+      if (type !== 'anime') throw new ProviderError('tenrai', 'not_found', 'Title not found')
+      // One after the other: Tenrai's rate limit is tight.
+      const relations = await get(`/anime/${id}/relations`, {}, rawRelations, 'details')
+      const picks = await get(`/anime/${id}/recommendations`, {}, rawRecommendations, 'details')
+      return mapTenraiRelated(relations, picks)
     },
   }
 }
