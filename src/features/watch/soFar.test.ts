@@ -3,6 +3,7 @@ import {
   aired,
   availableEpisodes,
   episodesSoFar,
+  inBatches,
   SoFarError,
   type EpisodeSource,
   type LoadEpisodes,
@@ -148,5 +149,48 @@ describe('episodesSoFar', () => {
     const failing: LoadEpisodes = (ref, n, page) =>
       n === 2 ? Promise.reject(new Error('provider down')) : load(ref, n, page)
     await expect(text(show, { type: 'all' }, failing)).rejects.toThrow('provider down')
+  })
+
+  it('fetches a long show’s seasons together, a few at a time, and keeps their order', async () => {
+    const long: EpisodeSource = {
+      ref: tmdb,
+      seasons: Array.from({ length: 25 }, (_, i) => season(i + 1, 2)),
+      total: 50,
+    }
+    let open = 0
+    let most = 0
+    const slow: LoadEpisodes = async (ref, n, page) => {
+      most = Math.max(most, ++open)
+      // Later seasons answer first, so order can only come from the code.
+      await new Promise((r) => setTimeout(r, 30 - n))
+      open--
+      return lists({ [n]: run(1, 2) })(ref, n, page)
+    }
+    const marked = await episodesSoFar(long, { type: 'all' }, slow, TODAY)
+    expect(marked).toHaveLength(50)
+    expect(marked.map((e) => e.season)).toEqual(
+      Array.from({ length: 25 }, (_, i) => [i + 1, i + 1]).flat(),
+    )
+    expect(most).toBeGreaterThan(1)
+    expect(most).toBeLessThanOrEqual(8)
+  })
+})
+
+describe('inBatches', () => {
+  it('answers in the order asked, never more than the batch at once', async () => {
+    let open = 0
+    let most = 0
+    const out = await inBatches(
+      [5, 1, 4, 2, 3],
+      async (n) => {
+        most = Math.max(most, ++open)
+        await new Promise((r) => setTimeout(r, n))
+        open--
+        return n * 10
+      },
+      2,
+    )
+    expect(out).toEqual([50, 10, 40, 20, 30])
+    expect(most).toBe(2)
   })
 })

@@ -89,7 +89,7 @@ Some problems that were more interesting than they look:
 | Layer         | What is checked                                                                               |
 | ------------- | --------------------------------------------------------------------------------------------- |
 | Database      | 268 pgTAP checks on privacy, blocking, trials, limits and integrity                           |
-| Code          | 137 unit tests, strict TypeScript, ESLint                                                     |
+| Code          | 139 unit tests, strict TypeScript, ESLint                                                     |
 | Whole app     | 68 Playwright tests on a production build, with the production security headers               |
 | Accessibility | axe scans (WCAG 2.1 A and AA) of the pages at phone size and the main dialogs, dark and light |
 

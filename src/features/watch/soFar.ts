@@ -96,6 +96,17 @@ export async function availableEpisodes(
   return list && aired(list, today)
 }
 
+/** How many seasons are asked for at once: quick for a long show, gentle on the catalogue. */
+const AT_ONCE = 8
+
+/** Each item through `run`, a few at a time, with the results in the original order. */
+export async function inBatches<T, R>(items: T[], run: (item: T) => Promise<R>, size = AT_ONCE) {
+  const results: R[] = []
+  for (let i = 0; i < items.length; i += size)
+    results.push(...(await Promise.all(items.slice(i, i + size).map(run))))
+  return results
+}
+
 const plural = (n: number) => `${n} ${n === 1 ? 'episode' : 'episodes'}`
 
 /** The episodes an answer means. Throws SoFarError when it can't be worked out. */
@@ -123,10 +134,13 @@ export async function episodesSoFar(
     return Array.from({ length: answer.episode }, (_, i) => ({ season: 1, episode: i + 1 }))
   }
 
+  // A long show has dozens of seasons: their lists are fetched together, then read in order.
+  const toList = seasons.length > 0 ? wanted : [null]
+  const lists = await inBatches(toList, (season) => listSeason(source, season, load))
   const result: EpisodeRef[] = []
-  for (const season of seasons.length > 0 ? wanted : [null]) {
+  for (const [i, season] of toList.entries()) {
     const number = season?.number ?? 1
-    const list = await listSeason(source, season, load)
+    const list = lists[i] ?? null
     if (!list) {
       // An announced season without a date or list is fine to pass over. One that has
       // aired isn't: marking only part of the show would look like all of it.
