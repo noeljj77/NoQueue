@@ -204,7 +204,10 @@ function OwnProfile({ card }: { card: ProfileCard }) {
         value={audience}
         onValueChange={(next) => {
           if (!next) return
-          setParams(next === 'owner' ? {} : { as: next }, { replace: true })
+          setParams(next === 'owner' ? {} : { as: next }, {
+            replace: true,
+            preventScrollReset: true,
+          })
         }}
         className="bg-secondary flex-wrap rounded-xl p-1"
       >

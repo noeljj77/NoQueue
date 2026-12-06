@@ -4,7 +4,13 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { requireSupabase } from '@/lib/supabase'
 import type { EntryRow } from '@/features/library/entry'
 import type { MediaSummary } from '@/types/media'
-import { loadCatalogDetails, loadCatalogEpisodes, loadCatalogMeta, searchCatalog } from './api'
+import {
+  loadCatalogDetails,
+  loadCatalogEpisodes,
+  loadCatalogMeta,
+  loadCatalogRelated,
+  searchCatalog,
+} from './api'
 
 export interface CatalogRef {
   provider: Provider
@@ -19,6 +25,7 @@ export const catalogKeys = {
   meta: ['catalog', 'meta'] as const,
   details: (ref: CatalogRef) => ['catalog', 'details', ref] as const,
   episodes: (ref: CatalogRef, season: number) => ['catalog', 'episodes', ref, season] as const,
+  related: (ref: CatalogRef) => ['catalog', 'related', ref] as const,
   entryForSource: (ref: CatalogRef) => ['library', 'by-source', ref] as const,
   mediaItem: (id: string) => ['media-item', id] as const,
 }
@@ -50,6 +57,8 @@ export function useCatalogSearch(filters: SearchFilters) {
     getNextPageParam: (last) => (last.hasMore && last.page < 50 ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,
+    // Kept a while after leaving, so Back returns to every page already scrolled through.
+    gcTime: 30 * 60_000,
   })
 }
 
@@ -67,6 +76,16 @@ export function useCatalogDetails(ref: CatalogRef | null) {
     enabled: !!ref,
     queryFn: ({ signal }) => loadCatalogDetails(ref as CatalogRef, signal),
     staleTime: 30 * 60_000,
+  })
+}
+
+/** A title's series and what's like it. Asked for once, and never retried: it's extra. */
+export function useCatalogRelated(ref: CatalogRef) {
+  return useQuery({
+    queryKey: catalogKeys.related(ref),
+    queryFn: ({ signal }) => loadCatalogRelated(ref, signal),
+    staleTime: 60 * 60_000,
+    retry: false,
   })
 }
 

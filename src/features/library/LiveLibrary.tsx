@@ -272,7 +272,7 @@ export function LiveLibrary() {
         }
         return next
       },
-      { replace: true },
+      { replace: true, preventScrollReset: true },
     )
   }
 

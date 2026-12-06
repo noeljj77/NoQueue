@@ -1,5 +1,11 @@
 import type { ComponentType } from 'react'
-import { createBrowserRouter, Navigate, Outlet, type RouteObject } from 'react-router'
+import {
+  createBrowserRouter,
+  Navigate,
+  Outlet,
+  ScrollRestoration,
+  type RouteObject,
+} from 'react-router'
 import { FullScreenLoader, RequireAuth } from '@/features/auth/RequireAuth'
 import { RouteError } from '@/routes/RouteError'
 
@@ -11,7 +17,13 @@ function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, n
 /** Every route. App routes sit behind <RequireAuth>. */
 export const routeObjects: RouteObject[] = [
   {
-    element: <Outlet />,
+    // A new page opens at its top; Back and Forward return to where you were.
+    element: (
+      <>
+        <Outlet />
+        <ScrollRestoration />
+      </>
+    ),
     errorElement: <RouteError />,
     HydrateFallback: FullScreenLoader,
     children: [

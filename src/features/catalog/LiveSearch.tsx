@@ -20,6 +20,9 @@ export function LiveSearch() {
   const search = useCatalogSearch(toRequest(query, filters))
 
   useEffect(() => {
+    // Coming back to a search already in the address leaves the history entry alone,
+    // so the place in the results it remembers still applies.
+    if ((new URLSearchParams(window.location.search).get('q') ?? '') === query) return
     setParams(
       (current) => {
         const next = new URLSearchParams(current)
@@ -27,7 +30,7 @@ export function LiveSearch() {
         else next.delete('q')
         return next
       },
-      { replace: true },
+      { replace: true, preventScrollReset: true },
     )
   }, [query, setParams])
 
@@ -41,7 +44,7 @@ export function LiveSearch() {
         }
         return next
       },
-      { replace: true },
+      { replace: true, preventScrollReset: true },
     )
   }
 

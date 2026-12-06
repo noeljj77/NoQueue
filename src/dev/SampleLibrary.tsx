@@ -36,7 +36,7 @@ export function SampleLibrary() {
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 
   function changeTab(value: string) {
-    setParams(value === 'all' ? {} : { status: value }, { replace: true })
+    setParams(value === 'all' ? {} : { status: value }, { replace: true, preventScrollReset: true })
   }
 
   function changeView(value: string) {

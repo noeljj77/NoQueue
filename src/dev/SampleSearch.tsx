@@ -41,7 +41,7 @@ export function SampleSearch() {
         else next.delete('q')
         return next
       },
-      { replace: true },
+      { replace: true, preventScrollReset: true },
     )
   }, [query, setParams])
 
@@ -58,7 +58,7 @@ export function SampleSearch() {
         else next.set('kind', value)
         return next
       },
-      { replace: true },
+      { replace: true, preventScrollReset: true },
     )
   }
 
