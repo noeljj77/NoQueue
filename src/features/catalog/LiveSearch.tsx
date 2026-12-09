@@ -1,13 +1,21 @@
-import type { KindFilter } from '@catalog/contract'
+import type { KindFilter, Person } from '@catalog/contract'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { CatalogFilterPanel, type FilterPatch } from './CatalogFilterPanel'
 import { CatalogResults } from './CatalogResults'
 import { ManualAddDialog } from './ManualAddDialog'
-import { useCatalogSearch } from './queries'
+import { useCatalogMeta, useCatalogSearch } from './queries'
 import { KindToggle, SearchBox } from './SearchControls'
-import { browseHeading, readFilters, toRequest } from './searchFilters'
+import { Button } from '@/components/ui/button'
+import {
+  browseHeading,
+  COMMON_LANGUAGES,
+  languageLookup,
+  readFilters,
+  toRequest,
+  type Lookup,
+} from './searchFilters'
 
 /** Universal search over TMDB and Tenrai through the catalogue Edge Functions. */
 export function LiveSearch() {
@@ -17,7 +25,17 @@ export function LiveSearch() {
   // 300 ms debounce; a new key cancels the stale request through its AbortSignal.
   const query = useDebouncedValue(input.trim(), 300)
   const filters = readFilters(params)
-  const search = useCatalogSearch(toRequest(query, filters))
+  const meta = useCatalogMeta()
+  const personId = params.get('person')
+  // A name opens that person's work; a language on its own browses it, unless the
+  // words themselves were asked for.
+  const lookup: Lookup | null =
+    personId && /^\d+$/.test(personId)
+      ? { type: 'person', id: personId, name: params.get('pname') ?? 'this person' }
+      : query && !filters.language && params.get('words') !== '1'
+        ? languageLookup(query, meta.data?.languages ?? COMMON_LANGUAGES)
+        : null
+  const search = useCatalogSearch(toRequest(query, filters, lookup))
 
   useEffect(() => {
     // Coming back to a search already in the address leaves the history entry alone,
@@ -28,11 +46,43 @@ export function LiveSearch() {
         const next = new URLSearchParams(current)
         if (query) next.set('q', query)
         else next.delete('q')
+        // A new search leaves the person or the plain-words choice behind.
+        for (const key of ['person', 'pname', 'words']) next.delete(key)
         return next
       },
       { replace: true, preventScrollReset: true },
     )
   }, [query, setParams])
+
+  // Its own history entry, so Back returns to the results it came from.
+  function openPerson(person: Person) {
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      next.set('person', person.id)
+      next.set('pname', person.name)
+      return next
+    })
+  }
+
+  function searchWords() {
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        next.set('words', '1')
+        return next
+      },
+      { replace: true, preventScrollReset: true },
+    )
+  }
+
+  const heading =
+    lookup?.type === 'person'
+      ? `With ${lookup.name}`
+      : lookup?.type === 'language'
+        ? `${browseHeading({ ...filters, kind: lookup.kind ?? filters.kind })} in ${lookup.name}`
+        : query
+          ? `Results for “${query}”`
+          : browseHeading(filters)
 
   function patch(changes: FilterPatch) {
     setParams(
@@ -82,8 +132,19 @@ export function LiveSearch() {
       <CatalogResults
         search={search}
         query={query}
-        heading={query ? `Results for “${query}”` : browseHeading(filters)}
+        heading={heading}
+        aside={
+          lookup?.type === 'language' && (
+            <p className="text-muted-foreground text-sm">
+              Looking for a title with that name?{' '}
+              <Button variant="link" className="h-auto p-0" onClick={searchWords}>
+                Search the words instead
+              </Button>
+            </p>
+          )
+        }
         kind={filters.kind}
+        onPerson={openPerson}
         hasFilters={hasFilters}
         onClearFilters={clearFilters}
         onManualAdd={() => setManualOpen(true)}

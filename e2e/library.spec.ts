@@ -121,6 +121,53 @@ test('a film shows its whole series, ready to add', { tag: '@catalog' }, async (
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
 })
 
+test(
+  'a language or a name in the search box finds what fits it',
+  { tag: '@catalog' },
+  async ({ person }) => {
+    const { page } = await person('lia')
+    const heading = page.locator('#results-heading')
+    await page.goto('/search?q=malayalam')
+    await expect(heading).toHaveText('Popular films & series in Malayalam', { timeout: 30_000 })
+    await expect(page.locator('#main article').first()).toBeVisible({ timeout: 30_000 })
+    await page.getByRole('button', { name: 'Search the words instead' }).click()
+    await expect(heading).toHaveText('Results for “malayalam”')
+
+    await page.goto('/search?q=mohanlal')
+    await page.getByRole('button', { name: /^Mohanlal Actor$/ }).click({ timeout: 30_000 })
+    await expect(heading).toHaveText('With Mohanlal')
+    await expect(page.locator('#main article h3', { hasText: /^Drishyam$/ })).toBeVisible({
+      timeout: 30_000,
+    })
+    await page.getByRole('radio', { name: 'Series' }).click()
+    await expect(page.locator('#main article h3', { hasText: /^Drishyam$/ })).toHaveCount(0)
+    // Filters change the same history entry, so one step back is the search again.
+    await page.goBack()
+    await expect(heading).toHaveText('Results for “mohanlal”')
+  },
+)
+
+test('it can go on a phone’s home screen', async ({ person }) => {
+  const { page } = await person('ola')
+  await page.goto('/settings')
+  await expect(page.getByRole('region', { name: 'On your phone' })).toContainText(
+    'Add to Home Screen',
+  )
+  const manifest = await (await page.request.get('/manifest.webmanifest')).json()
+  expect(manifest).toMatchObject({ name: 'NoQueue', start_url: '/app', display: 'standalone' })
+  for (const href of [
+    '/apple-touch-icon.png',
+    ...manifest.icons.map((i: { src: string }) => i.src),
+  ]) {
+    const icon = await page.request.get(href)
+    expect(icon.headers()['content-type']).toBe('image/png')
+  }
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
+    'href',
+    '/apple-touch-icon.png',
+  )
+})
+
 test('a friend can browse everything shared, and nothing else', async ({ person }) => {
   const owner = await person('xan')
   const friend = await person('yara')

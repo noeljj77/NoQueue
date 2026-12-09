@@ -36,12 +36,61 @@ export function readFilters(params: URLSearchParams): CatalogFilters {
   }
 }
 
+/** What the search box turned out to mean, beyond plain words. */
+export type Lookup =
+  | { type: 'person'; id: string; name: string }
+  | { type: 'language'; code: string; name: string; kind?: KindFilter }
+
+const KIND_WORDS: Record<string, KindFilter> = {
+  movie: 'movie',
+  movies: 'movie',
+  film: 'movie',
+  films: 'movie',
+  series: 'series',
+  show: 'series',
+  shows: 'series',
+  tv: 'series',
+  drama: 'series',
+  dramas: 'series',
+  anime: 'anime',
+}
+
+/** "malayalam" or "tamil movies": a language, and maybe a kind, rather than a title. */
+export function languageLookup(
+  query: string,
+  languages: { code: string; name: string }[],
+): Extract<Lookup, { type: 'language' }> | null {
+  const [first, second, ...rest] = query.trim().toLocaleLowerCase().split(/\s+/)
+  if (!first || rest.length > 0) return null
+  const kind = second === undefined ? undefined : KIND_WORDS[second]
+  if (second !== undefined && !kind) return null
+  const language = languages.find((l) => l.name.toLocaleLowerCase() === first)
+  return language ? { type: 'language', code: language.code, name: language.name, kind } : null
+}
+
 /** A typed query searches; an empty box browses with the extra browse-only filters. */
 export function toRequest(
   query: string,
   f: CatalogFilters,
+  lookup: Lookup | null = null,
 ): Exclude<SearchRequest, { mode: 'meta' }> {
   const shared = { kind: f.kind, year: f.year, language: f.language, genre: f.genre }
+  if (lookup?.type === 'person')
+    return {
+      mode: 'person',
+      personId: lookup.id,
+      kind: f.kind,
+      year: f.year,
+      language: f.language,
+    }
+  if (lookup?.type === 'language')
+    return {
+      mode: 'browse',
+      ...shared,
+      kind: lookup.kind ?? f.kind,
+      language: lookup.code,
+      sort: f.sort,
+    }
   return query
     ? { mode: 'search', query, ...shared }
     : { mode: 'browse', ...shared, country: f.country, sort: f.sort }

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { browseHeading, readFilters, toRequest } from './searchFilters'
+import {
+  browseHeading,
+  COMMON_LANGUAGES,
+  languageLookup,
+  readFilters,
+  toRequest,
+} from './searchFilters'
 
 describe('search filters from the URL', () => {
   it('reads valid filters and ignores junk', () => {
@@ -42,5 +48,43 @@ describe('search filters from the URL', () => {
     })
     expect(toRequest('', f)).toMatchObject({ mode: 'browse', country: 'IN', sort: 'release_date' })
     expect(browseHeading(f)).toBe('Newest series')
+  })
+})
+
+describe('what the search box means', () => {
+  const filters = readFilters(new URLSearchParams('year=2016'))
+
+  it('reads a language on its own, or with a kind, as that language', () => {
+    expect(languageLookup('Malayalam', COMMON_LANGUAGES)).toEqual({
+      type: 'language',
+      code: 'ml',
+      name: 'Malayalam',
+      kind: undefined,
+    })
+    expect(languageLookup('tamil movies', COMMON_LANGUAGES)).toMatchObject({
+      code: 'ta',
+      kind: 'movie',
+    })
+    expect(languageLookup('hindi shows', COMMON_LANGUAGES)).toMatchObject({ kind: 'series' })
+  })
+
+  it('leaves titles that only start with a language alone', () => {
+    expect(languageLookup('malayalam classics', COMMON_LANGUAGES)).toBeNull()
+    expect(languageLookup('english vinglish', COMMON_LANGUAGES)).toBeNull()
+    expect(languageLookup('premam', COMMON_LANGUAGES)).toBeNull()
+  })
+
+  it('browses a language and opens a person, keeping the other filters', () => {
+    const malayalam = languageLookup('malayalam films', COMMON_LANGUAGES)
+    expect(toRequest('malayalam films', filters, malayalam)).toMatchObject({
+      mode: 'browse',
+      kind: 'movie',
+      language: 'ml',
+      year: 2016,
+    })
+    expect(
+      toRequest('mohanlal', filters, { type: 'person', id: '82732', name: 'Mohanlal' }),
+    ).toEqual({ mode: 'person', personId: '82732', kind: 'all', year: 2016, language: undefined })
+    expect(toRequest('premam', filters, null)).toMatchObject({ mode: 'search', query: 'premam' })
   })
 })

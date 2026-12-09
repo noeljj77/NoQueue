@@ -12,6 +12,7 @@ import {
   roundScore,
   yearOf,
   type AdapterPage,
+  type PersonFilters,
   type BrowseParams,
   type CatalogAdapter,
   type Cached,
@@ -26,7 +27,9 @@ import {
   type CatalogItem,
   type CatalogSort,
   type EpisodesResponse,
+  type KindFilter,
   type MetaResponse,
+  type Person,
   type ProviderMediaType,
   type RelatedResponse,
 } from './contract.ts'
@@ -78,6 +81,23 @@ const rawMovieRelated = z.object({
 })
 const rawCollection = z.object({ name: str, parts: z.array(z.unknown()) })
 const rawRecommendations = z.object({ results: z.array(z.unknown()) })
+
+const rawPerson = z.object({
+  media_type: z.literal('person'),
+  id: z.number(),
+  name: z.string(),
+  known_for_department: str,
+  profile_path: str,
+  known_for: z.array(z.unknown()).nullish(),
+})
+const rawPersonCredits = z.object({ cast: z.array(z.unknown()), crew: z.array(z.unknown()) })
+/** Just what sorting and sifting one person's credits needs; the rest is mapped as usual. */
+const rawCredit = z.object({
+  vote_count: num,
+  popularity: num,
+  job: str,
+  genre_ids: z.array(z.number()).nullish(),
+})
 
 const rawGenres = z.object({ genres: z.array(z.object({ id: z.number(), name: z.string() })) })
 
@@ -358,6 +378,84 @@ export function mapTmdbTvDetails(
   }
 }
 
+const words = (text: string) =>
+  text
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLocaleLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+
+/**
+ * The people in a mixed search whose name holds every word typed, so "mohanlal" finds
+ * Mohanlal but "dune" finds no one called Dune by chance. Only those known for something.
+ */
+export function mapTmdbPeople(
+  results: unknown[],
+  query: string,
+  ctx: TmdbMappingContext,
+): Person[] {
+  const typed = words(query)
+  return results
+    .flatMap((raw) => {
+      const person = rawPerson.safeParse(raw)
+      if (!person.success || !person.data.known_for?.length) return []
+      const name = words(person.data.name)
+      if (!typed.every((w) => name.some((n) => n.startsWith(w)))) return []
+      return [
+        {
+          id: String(person.data.id),
+          name: person.data.name,
+          role: cleanText(person.data.known_for_department),
+          photoUrl: person.data.profile_path
+            ? httpsOrNull(
+                `${ctx.images.secure_base_url}${pickSize(ctx.images.poster_sizes, 'w185')}${person.data.profile_path}`,
+              )
+            : null,
+        },
+      ]
+    })
+    .slice(0, 4)
+}
+
+/** Talk, news and reality shows: guest spots, not part of anyone's work worth listing. */
+const APPEARANCES = new Set([10763, 10764, 10767])
+const PERSON_PAGE = 40
+
+/** One person's acting and directing, best known first, a page at a time. */
+export function mapTmdbCredits(
+  credits: z.infer<typeof rawPersonCredits>,
+  { kind, year, language }: PersonFilters,
+  page: number,
+  ctx: TmdbMappingContext,
+): AdapterPage {
+  const directed = credits.crew.filter((raw) => rawCredit.safeParse(raw).data?.job === 'Director')
+  const ranked = [...credits.cast, ...directed]
+    .flatMap((raw) => {
+      const credit = rawCredit.safeParse(raw).data
+      if (!credit || credit.genre_ids?.some((g) => APPEARANCES.has(g))) return []
+      const item = mapTmdbResult(raw, 'movie', ctx)
+      return item ? [{ item, votes: credit.vote_count ?? 0, buzz: credit.popularity ?? 0 }] : []
+    })
+    .sort((a, b) => b.votes - a.votes || b.buzz - a.buzz)
+  const seen = new Set<string>()
+  const items = ranked
+    .map((r) => r.item)
+    .filter((item) => (seen.has(item.key) ? false : (seen.add(item.key), true)))
+    .filter(
+      (item) =>
+        (kind === 'all' || (kind === 'anime' ? item.category === 'anime' : item.kind === kind)) &&
+        (year === undefined || item.releaseYear === year) &&
+        (language === undefined || item.originalLanguage === language),
+    )
+  const start = (page - 1) * PERSON_PAGE
+  return {
+    items: items.slice(start, start + PERSON_PAGE),
+    hasMore: start + PERSON_PAGE < items.length,
+    upstream: [],
+  }
+}
+
 /** How many "more like this" titles a page shows. */
 const SIMILAR = 12
 
@@ -455,12 +553,19 @@ export function createTmdbAdapter({ token, cached = noCache, http }: TmdbOptions
     fallbackType: 'movie' | 'tv',
     upstream: FilterName[],
     keep: (item: CatalogItem) => boolean = () => true,
+    query?: string,
   ): Promise<AdapterPage> {
     const [ctx, page] = await Promise.all([mappingContext(), load(path, params, rawPage, 'search')])
     const items = page.results
       .map((raw) => mapTmdbResult(raw, fallbackType, ctx))
       .filter((item): item is CatalogItem => item !== null && keep(item))
-    return { items, hasMore: page.page < Math.min(page.total_pages, 500), upstream }
+    return {
+      items,
+      hasMore: page.page < Math.min(page.total_pages, 500),
+      upstream,
+      // Only a mixed search lists people, and only its first page is worth asking.
+      people: query && page.page === 1 ? mapTmdbPeople(page.results, query, ctx) : undefined,
+    }
   }
 
   const isAnime = (item: CatalogItem) => item.category === 'anime'
@@ -494,7 +599,14 @@ export function createTmdbAdapter({ token, cached = noCache, http }: TmdbOptions
         return pageOf('/search/movie', { ...base, primary_release_year: p.year }, 'movie', ['year'])
       if (p.kind === 'series')
         return pageOf('/search/tv', { ...base, first_air_date_year: p.year }, 'tv', ['year'])
-      return pageOf('/search/multi', base, 'movie', [], p.kind === 'anime' ? isAnime : undefined)
+      return pageOf(
+        '/search/multi',
+        base,
+        'movie',
+        [],
+        p.kind === 'anime' ? isAnime : undefined,
+        p.kind === 'all' ? p.query : undefined,
+      )
     },
 
     async browse(p: BrowseParams): Promise<AdapterPage | Skipped> {
@@ -554,6 +666,14 @@ export function createTmdbAdapter({ token, cached = noCache, http }: TmdbOptions
           recap: false,
         })),
       }
+    },
+
+    async person(id: string, only: PersonFilters, page: number) {
+      const [ctx, credits] = await Promise.all([
+        mappingContext(),
+        load(`/person/${id}/combined_credits`, {}, rawPersonCredits, 'details'),
+      ])
+      return mapTmdbCredits(credits, only, page, ctx)
     },
 
     async related(type: ProviderMediaType, id: string): Promise<RelatedResponse> {

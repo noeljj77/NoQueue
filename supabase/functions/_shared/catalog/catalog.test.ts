@@ -8,6 +8,8 @@ import {
   createTmdbAdapter,
   episodeLength,
   nextAiring,
+  mapTmdbCredits,
+  mapTmdbPeople,
   mapTmdbRelated,
   mapTmdbResult,
   pickSize,
@@ -487,5 +489,83 @@ describe('related titles', () => {
     expect(related.similar).toEqual([
       expect.objectContaining({ key: 'tenrai-anime-8', kind: null, posterUrl: null }),
     ])
+  })
+})
+
+describe('people', () => {
+  const person = (id: number, name: string, extra: object = {}) => ({
+    media_type: 'person',
+    id,
+    name,
+    known_for_department: 'Acting',
+    profile_path: '/p.jpg',
+    known_for: [{ id: 1 }],
+    ...extra,
+  })
+
+  it('finds people whose name holds every word typed, and only those known for something', () => {
+    const results = [
+      { media_type: 'movie', id: 1, title: 'Mohanlal' },
+      person(1, 'Mohanlal'),
+      person(2, 'Pranav Mohanlal'),
+      person(3, 'Mohan Lal Sharma'),
+      person(4, 'Mohanlal Fan', { known_for: [] }),
+    ]
+    const found = mapTmdbPeople(results, 'mohanlal', ctx)
+    expect(found.map((p) => p.name)).toEqual(['Mohanlal', 'Pranav Mohanlal'])
+    expect(found[0]).toMatchObject({ id: '1', role: 'Acting' })
+    expect(found[0]?.photoUrl).toMatch(/^https:\/\/image\.tmdb\.org\/t\/p\/.+\/p\.jpg$/)
+    expect(mapTmdbPeople([person(5, 'Fahadh Faasil')], 'fahadh f', ctx)).toHaveLength(1)
+    expect(mapTmdbPeople([person(6, 'Dune Smith')], 'dune part two', ctx)).toEqual([])
+  })
+
+  it('lists someone’s work best known first, once each, without talk-show guest spots', () => {
+    const credit = (id: number, votes: number, extra: object = {}) => ({
+      id,
+      title: `Film ${id}`,
+      media_type: 'movie',
+      vote_count: votes,
+      popularity: 1,
+      genre_ids: [18],
+      ...extra,
+    })
+    const credits = {
+      cast: [
+        credit(1, 10),
+        credit(2, 900),
+        { id: 9, name: 'Late Show', media_type: 'tv', vote_count: 5000, genre_ids: [10767] },
+        credit(3, 50, { original_language: 'ta', release_date: '2016-01-01' }),
+      ],
+      crew: [
+        credit(2, 900, { job: 'Director' }),
+        credit(4, 300, { job: 'Director' }),
+        credit(5, 999, { job: 'Producer' }),
+      ],
+    }
+    const all = mapTmdbCredits(credits, { kind: 'all' }, 1, ctx)
+    expect(all.items.map((i) => i.title)).toEqual(['Film 2', 'Film 4', 'Film 3', 'Film 1'])
+    expect(all.hasMore).toBe(false)
+    expect(mapTmdbCredits(credits, { kind: 'series' }, 1, ctx).items).toEqual([])
+    expect(
+      mapTmdbCredits(credits, { kind: 'all', language: 'ta', year: 2016 }, 1, ctx).items.map(
+        (i) => i.title,
+      ),
+    ).toEqual(['Film 3'])
+  })
+
+  it('pages a long career forty at a time', () => {
+    const cast = Array.from({ length: 95 }, (_, i) => ({
+      id: i + 1,
+      title: `Film ${i + 1}`,
+      media_type: 'movie',
+      vote_count: 1000 - i,
+    }))
+    const page = (n: number) => mapTmdbCredits({ cast, crew: [] }, { kind: 'all' }, n, ctx)
+    expect(page(1).items).toHaveLength(40)
+    expect(page(3).items.map((i) => i.title)).toEqual(
+      Array.from({ length: 15 }, (_, i) => `Film ${i + 81}`),
+    )
+    expect(page(3).hasMore).toBe(false)
+    expect(page(2).hasMore).toBe(true)
   })
 })

@@ -5,6 +5,7 @@ import type {
   CatalogSort,
   EpisodesResponse,
   KindFilter,
+  Person,
   Provider,
   ProviderMediaType,
   RelatedItem,
@@ -27,11 +28,20 @@ export interface BrowseParams extends Omit<SearchParams, 'query'> {
   sort: CatalogSort
 }
 
+/** What one person's list can be narrowed to. */
+export interface PersonFilters {
+  kind: KindFilter
+  year?: number
+  language?: string
+}
+
 export interface AdapterPage {
   items: CatalogItem[]
   hasMore: boolean
   /** Filters the provider applied itself. The rest are applied to `items` locally. */
   upstream: FilterName[]
+  /** People whose name matched a search, when the provider finds people too. */
+  people?: Person[]
 }
 
 /** The provider can't serve this combination (e.g. a non-Japanese language for an anime-only source). */
@@ -64,6 +74,8 @@ export interface CatalogAdapter {
   ): Promise<EpisodesResponse>
   /** The titles around one: its series and what's like it. */
   related(type: ProviderMediaType, id: string): Promise<RelatedResponse>
+  /** One person's films and series, best known first. Only providers that list people. */
+  person?(id: string, only: PersonFilters, page: number): Promise<AdapterPage>
 }
 
 /* Small mapping helpers shared by the adapters. */

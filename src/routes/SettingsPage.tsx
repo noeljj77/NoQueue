@@ -6,6 +6,7 @@ import {
   Monitor,
   Moon,
   Pencil,
+  Share,
   Sun,
   Users,
   type LucideIcon,
@@ -97,6 +98,8 @@ export function SettingsPage() {
           />
         </SettingRow>
       </SettingsSection>
+
+      {!openedFromHomeScreen() && <HomeScreen />}
 
       <SettingsSection title="Ratings">
         <SettingRow
@@ -251,8 +254,42 @@ function BlockedPeople() {
   )
 }
 
+/** True when NoQueue was opened from a phone's home screen rather than a browser tab. */
+function openedFromHomeScreen() {
+  return (
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    (navigator as { standalone?: boolean }).standalone === true
+  )
+}
+
+function HomeScreen() {
+  return (
+    <SettingsSection title="On your phone">
+      <div className="space-y-3 p-5 text-sm leading-relaxed">
+        <p className="text-[0.9375rem] font-medium">Add NoQueue to your Home Screen</p>
+        <ul className="text-muted-foreground space-y-2">
+          <li>
+            <span className="text-foreground">iPhone:</span> open this site in Safari, tap{' '}
+            <Share aria-hidden className="inline size-4 align-[-0.15em]" />
+            <span className="sr-only">Share</span>, then{' '}
+            <span className="text-foreground">Add to Home Screen</span>.
+          </li>
+          <li>
+            <span className="text-foreground">Android:</span> in Chrome, open the ⋮ menu, then{' '}
+            <span className="text-foreground">Add to Home screen</span>.
+          </li>
+        </ul>
+        <p className="text-muted-foreground">
+          It opens full screen with its own icon, like an app. Sign in once inside it: a phone keeps
+          home-screen apps apart from the browser.
+        </p>
+      </div>
+    </SettingsSection>
+  )
+}
+
 function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
-  const id = `settings-${title.toLowerCase().replace(' ', '-')}`
+  const id = `settings-${title.toLowerCase().replaceAll(' ', '-')}`
   return (
     <section aria-labelledby={id}>
       <h2 id={id} className="font-display text-2xl">

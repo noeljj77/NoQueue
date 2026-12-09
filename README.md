@@ -27,7 +27,8 @@ testers for now.
 
 - **Search in any script.** Films and series from TMDB, anime from a second catalogue, searched together. If neither
   has a title, add it by hand. Seen it already? One tap on the result adds it as completed, and the + beside it puts
-  it on your watchlist. Back returns to the same place in the results.
+  it on your watchlist. Back returns to the same place in the results. Type a language ("malayalam", "tamil
+  movies") to browse it, or an actor's or director's name to see everything they're in.
 - **Every title shows its neighbours.** A film lists the rest of its collection in order, an anime its prequels and
   sequels, and anything shows more like it, each ready to add from there.
 - **Exact episode tracking.** Mark one episode, a season, or how far you've got. Rewatching never inflates a count, and
@@ -39,6 +40,7 @@ testers for now.
 - **Privacy per title.** Every entry and collection is private, for followers, or public, whatever your profile is.
 - **Many at once.** Select titles, or everything the current filters show, and make them Private, Followers or Public
   in one go. It works with a thumb on a phone, and can be undone.
+- **On your phone's home screen.** Add it from Safari or Chrome and it opens full screen with its own icon.
 - **Profiles and friends.** Follow requests, a Top 10, collections, sections you can reorder, and blocking.
 
 <table>
@@ -92,7 +94,7 @@ Some problems that were more interesting than they look:
 | Layer         | What is checked                                                                               |
 | ------------- | --------------------------------------------------------------------------------------------- |
 | Database      | 268 pgTAP checks on privacy, blocking, trials, limits and integrity                           |
-| Code          | 142 unit tests, strict TypeScript, ESLint                                                     |
+| Code          | 148 unit tests, strict TypeScript, ESLint                                                     |
 | Whole app     | 68 Playwright tests on a production build, with the production security headers               |
 | Accessibility | axe scans (WCAG 2.1 A and AA) of the pages at phone size and the main dialogs, dark and light |
 

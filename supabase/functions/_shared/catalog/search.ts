@@ -8,12 +8,14 @@ import type {
   BrowseParams,
   CatalogAdapter,
   FilterName,
+  PersonFilters,
   SearchParams,
   Skipped,
 } from './adapter.ts'
 import type {
   CatalogItem,
   KindFilter,
+  Person,
   Provider,
   ProviderStatus,
   SearchResponse,
@@ -137,6 +139,7 @@ export async function runCatalogQuery(
   const providers: ProviderStatus[] = []
   const lists: CatalogItem[][] = []
   const localFilters = new Set<FilterName>()
+  const people: Person[] = []
   let hasMore = false
 
   settled.forEach((outcome, index) => {
@@ -157,6 +160,7 @@ export async function runCatalogQuery(
     const { items, applied } = applyLocalFilters(value, request)
     applied.forEach((f) => localFilters.add(f))
     lists.push(items)
+    people.push(...(value.people ?? []))
     hasMore ||= value.hasMore
     providers.push({ provider, status: 'ok', message: null })
   })
@@ -167,5 +171,34 @@ export async function runCatalogQuery(
     hasMore,
     providers,
     localFilters: [...localFilters],
+    people,
+  }
+}
+
+/** One person's films and series. Only TMDB lists people. */
+export async function runPersonQuery(
+  request: { personId: string; page: number } & PersonFilters,
+  adapters: Adapters,
+): Promise<SearchResponse> {
+  const tmdb = adapters.tmdb
+  const base = { page: request.page, localFilters: [], people: [] }
+  if (!tmdb?.person)
+    return {
+      ...base,
+      results: [],
+      hasMore: false,
+      providers: [{ provider: 'tmdb', status: 'not_configured', message: null }],
+    }
+  try {
+    const { personId, page: number, ...only } = request
+    const page = await tmdb.person(personId, only, number)
+    return {
+      ...base,
+      results: page.items,
+      hasMore: page.hasMore,
+      providers: [{ provider: 'tmdb', status: 'ok', message: null }],
+    }
+  } catch (error) {
+    return { ...base, results: [], hasMore: false, providers: [failureStatus('tmdb', error)] }
   }
 }

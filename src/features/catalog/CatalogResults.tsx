@@ -1,5 +1,12 @@
-import type { CatalogItem, KindFilter, ProviderStatus, SearchResponse } from '@catalog/contract'
+import type {
+  CatalogItem,
+  KindFilter,
+  Person,
+  ProviderStatus,
+  SearchResponse,
+} from '@catalog/contract'
 import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { CircleAlert, PenLine, SearchX } from 'lucide-react'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
@@ -8,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { useMyLibrary } from '@/features/library/queries'
 import { statusMeta } from '@/lib/status'
 import { cn } from '@/lib/utils'
+import { PeopleRow } from './PeopleRow'
 import { toMediaSummary } from './queries'
 import { PROVIDER_NAMES } from './searchFilters'
 import { QuickAdd } from './QuickAdd'
@@ -17,7 +25,10 @@ interface CatalogResultsProps {
   search: UseInfiniteQueryResult<InfiniteData<SearchResponse>>
   query: string
   heading: string
+  /** A line under the heading, e.g. a way back from a person's work. */
+  aside?: ReactNode
   kind: KindFilter
+  onPerson: (person: Person) => void
   hasFilters: boolean
   onClearFilters: () => void
   onManualAdd: () => void
@@ -79,7 +90,9 @@ export function CatalogResults({
   search,
   query,
   heading,
+  aside,
   kind,
+  onPerson,
   hasFilters,
   onClearFilters,
   onManualAdd,
@@ -192,6 +205,7 @@ export function CatalogResults({
         <h2 id="results-heading" aria-live="polite" className="text-muted-foreground text-sm">
           {heading}
         </h2>
+        {aside}
         <ProviderNotes statuses={statuses} kind={kind} />
         {localFilters.length > 0 && items.length > 0 && (
           <p className="text-muted-foreground flex items-start gap-2 text-sm">
@@ -200,6 +214,7 @@ export function CatalogResults({
           </p>
         )}
       </div>
+      <PeopleRow people={pages[0]?.people ?? []} onOpen={onPerson} />
       {body}
       <footer className="text-muted-foreground flex flex-col gap-3 border-t pt-6 text-sm sm:flex-row sm:items-center sm:justify-between">
         <p>Film and TV data from TMDB. Anime data from MyAnimeList, via Tenrai.</p>

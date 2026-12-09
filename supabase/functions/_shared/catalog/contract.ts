@@ -60,6 +60,15 @@ export const searchRequestSchema = z.discriminatedUnion('mode', [
     sort: sortSchema.default('popularity'),
   }),
   z.object({ mode: z.literal('meta') }),
+  /** Everything one person (TMDB) acted in or directed. */
+  z.object({
+    mode: z.literal('person'),
+    personId: z.string().regex(/^\d{1,10}$/),
+    kind: kindFilterSchema.default('all'),
+    page: pageSchema,
+    year: yearSchema.optional(),
+    language: languageCode.optional(),
+  }),
 ])
 export type SearchRequest = z.input<typeof searchRequestSchema>
 export type ParsedSearchRequest = z.output<typeof searchRequestSchema>
@@ -141,6 +150,16 @@ export const providerStatusSchema = z.object({
 })
 export type ProviderStatus = z.infer<typeof providerStatusSchema>
 
+/** Someone whose name matched a search. */
+export const personSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** What they're known for, e.g. "Acting". */
+  role: z.string().nullable(),
+  photoUrl: httpsUrl.nullable(),
+})
+export type Person = z.infer<typeof personSchema>
+
 export const searchResponseSchema = z.object({
   results: z.array(catalogItemSchema),
   page: z.number().int(),
@@ -148,6 +167,8 @@ export const searchResponseSchema = z.object({
   providers: z.array(providerStatusSchema),
   /** Filters NoQueue applied to the returned results itself, not upstream. */
   localFilters: z.array(z.enum(['year', 'language', 'genre'])),
+  /** People whose name matched, on a search's first page. */
+  people: z.array(personSchema).default([]),
 })
 export type SearchResponse = z.infer<typeof searchResponseSchema>
 
