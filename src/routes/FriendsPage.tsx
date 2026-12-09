@@ -309,11 +309,15 @@ function RequestsList() {
                 <Button
                   size="sm"
                   disabled={accept.isPending}
+                  // The promise, not mutate's callbacks: those are dropped if the list
+                  // re-renders without this request before the save comes back.
                   onClick={() =>
-                    accept.mutate(person.id, {
-                      onSuccess: () => toast.success(`@${person.username} now follows you`),
-                      onError: failed('accept'),
-                    })
+                    accept
+                      .mutateAsync(person.id)
+                      .then(
+                        () => toast.success(`@${person.username} now follows you`),
+                        failed('accept'),
+                      )
                   }
                 >
                   <Check data-icon="inline-start" aria-hidden />
@@ -324,10 +328,9 @@ function RequestsList() {
                   size="sm"
                   disabled={decline.isPending}
                   onClick={() =>
-                    decline.mutate(person.id, {
-                      onSuccess: () => toast.success('Request declined'),
-                      onError: failed('decline'),
-                    })
+                    decline
+                      .mutateAsync(person.id)
+                      .then(() => toast.success('Request declined'), failed('decline'))
                   }
                   aria-label={`Decline @${person.username}`}
                 >
