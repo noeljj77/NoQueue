@@ -1,4 +1,4 @@
-import { LogOut, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
+import { LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import * as m from 'motion/react-m'
 import { Suspense, useEffect, useState } from 'react'
@@ -6,7 +6,8 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Wordmark } from '@/components/brand/Wordmark'
 import { GlobalSearchField } from '@/components/layout/GlobalSearchField'
 import { primaryNav, secondaryNav, type NavItem } from '@/components/layout/nav'
-import { UserAvatar, UserMenu, useSignOut } from '@/components/layout/UserMenu'
+import { PhoneHeader, TabBar } from '@/components/layout/PhoneChrome'
+import { UserAvatar, useSignOut } from '@/components/layout/UserMenu'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMyProfile } from '@/features/account/queries'
@@ -24,8 +25,9 @@ import { ShelfLoader } from '@/components/feedback/ShelfLoader'
 const COLLAPSE_KEY = 'noqueue-rail-collapsed'
 
 /**
- * Signed-in layout. Desktop: collapsible left rail + top search. Mobile:
- * compact header + bottom navigation. Content keeps a generous central column.
+ * Signed-in layout. Desktop: collapsible left rail + top search. Phone: a
+ * header that only appears once the page scrolls, and a floating tab bar.
+ * Content keeps a generous central column.
  */
 export function AppShell() {
   const location = useLocation()
@@ -48,7 +50,7 @@ export function AppShell() {
       {!needsSetUp && <SampleImport />}
       <a
         href="#main"
-        className="bg-primary text-primary-foreground fixed top-3 left-3 z-[60] -translate-y-20 rounded-lg px-4 py-2 text-sm font-medium focus:translate-y-0"
+        className="bg-primary text-primary-foreground fixed top-[calc(env(safe-area-inset-top)+0.75rem)] left-3 z-[60] -translate-y-20 rounded-lg px-4 py-2 text-sm font-medium focus:translate-y-0"
       >
         Skip to content
       </a>
@@ -56,22 +58,8 @@ export function AppShell() {
       <DesktopRail collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} />
 
       <div className="flex min-w-0 flex-col">
-        {/* Mobile header */}
-        <header className="bg-background/85 sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b px-4 backdrop-blur-md lg:hidden">
-          <Link to="/app" aria-label="NoQueue home" className="rounded-lg">
-            <Wordmark />
-          </Link>
-          <div className="flex items-center gap-1">
-            {!onSearchPage && (
-              <Button asChild variant="ghost" size="icon">
-                <Link to="/search" aria-label="Search">
-                  <Search aria-hidden className="size-5" />
-                </Link>
-              </Button>
-            )}
-            <UserMenu />
-          </div>
-        </header>
+        <PhoneHeader />
+        <div aria-hidden className="h-12 shrink-0 lg:hidden" />
 
         {/* Desktop top bar */}
         {!onSearchPage && (
@@ -90,7 +78,7 @@ export function AppShell() {
           initial={still ? false : { opacity: 0.35, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-10 lg:pb-16"
+          className="mx-auto w-full max-w-6xl flex-1 px-4 pt-3 pb-[calc(var(--tab-bar-top)+2.5rem)] sm:px-6 lg:px-10 lg:pt-10 lg:pb-16"
         >
           <Suspense fallback={<ShelfLoader />}>
             {needsSetUp ? <SetUp profile={needsSetUp} /> : <Outlet />}
@@ -98,7 +86,7 @@ export function AppShell() {
         </m.main>
       </div>
 
-      <MobileNav />
+      <TabBar />
     </div>
   )
 }
@@ -233,36 +221,5 @@ function RailLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
       <TooltipTrigger asChild>{link}</TooltipTrigger>
       <TooltipContent side="right">{item.label}</TooltipContent>
     </Tooltip>
-  )
-}
-
-function MobileNav() {
-  return (
-    <nav
-      aria-label="Primary"
-      className="bg-background/92 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
-    >
-      <ul className="mx-auto grid max-w-lg grid-cols-5">
-        {primaryNav.map((item) => (
-          <li key={item.to}>
-            <NavLink
-              to={item.to}
-              end={item.to === '/app'}
-              className={({ isActive }) =>
-                cn(
-                  'flex h-16 flex-col items-center justify-center gap-1 text-xs transition-colors',
-                  isActive
-                    ? 'lamp text-foreground dark:text-primary font-medium'
-                    : 'text-muted-foreground',
-                )
-              }
-            >
-              <item.icon aria-hidden className="size-5" />
-              {item.label}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
   )
 }

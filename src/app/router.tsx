@@ -65,6 +65,7 @@ export const routeObjects: RouteObject[] = [
                 path: '/showcase',
                 lazy: page(() => import('@/routes/ShowcasePage'), 'ShowcasePage'),
               },
+              { path: '/you', lazy: page(() => import('@/routes/YouPage'), 'YouPage') },
               { path: '/friends', lazy: page(() => import('@/routes/FriendsPage'), 'FriendsPage') },
               {
                 path: '/profile/:username',

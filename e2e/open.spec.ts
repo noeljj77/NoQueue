@@ -134,7 +134,7 @@ test('a waiting request shows before opening Friends', async ({ person }) => {
   await host.page.goto('/app')
   await expect(host.page.getByRole('link', { name: /Friends.*waiting/ })).toBeVisible()
   await host.page.setViewportSize({ width: 375, height: 800 })
-  await expect(host.page.getByRole('button', { name: /Account menu.*waiting/ })).toBeVisible()
+  await expect(host.page.getByRole('link', { name: /^You.*waiting/ })).toBeVisible()
   expect(await scan(host.page)).toEqual([])
 })
 

@@ -117,7 +117,7 @@ export function ProfileHero({
       <BackdropHero
         seed={header.username}
         backdropUrl={header.banner_url}
-        className={cn('-mx-4 sm:mx-0 sm:mt-0', flush && '-mt-6')}
+        className={cn('-mx-4 sm:mx-0 sm:mt-0', flush && '-mt-3')}
       >
         <div className="flex min-h-[16rem] flex-col justify-end gap-5 p-5 sm:min-h-[19rem] sm:flex-row sm:items-end sm:justify-between sm:p-8">
           <div className="flex min-w-0 items-end gap-5">

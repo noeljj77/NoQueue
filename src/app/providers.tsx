@@ -30,7 +30,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
             <MotionConfig reducedMotion="user">
               <TooltipProvider delayDuration={300}>
                 {children}
-                <Toaster position="bottom-center" />
+                <Toaster
+                  position="bottom-center"
+                  mobileOffset={{ bottom: 'var(--toast-bottom, 16px)' }}
+                />
               </TooltipProvider>
             </MotionConfig>
           </LazyMotion>

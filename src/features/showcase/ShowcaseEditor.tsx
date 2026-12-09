@@ -502,7 +502,7 @@ function StyleBar({
   return (
     <section
       aria-label={`Style ${spine.title}`}
-      className="bg-popover fixed inset-x-3 bottom-20 z-40 mx-auto max-w-3xl space-y-3 rounded-2xl border p-3 shadow-[0_30px_60px_-20px_oklch(0.05_0.02_50/0.8)] sm:p-4 lg:bottom-5 lg:left-64"
+      className="bg-popover fixed inset-x-3 bottom-[calc(var(--tab-bar-top)+0.75rem)] z-40 mx-auto max-w-3xl space-y-3 rounded-2xl border p-3 shadow-[0_30px_60px_-20px_oklch(0.05_0.02_50/0.8)] sm:p-4 lg:bottom-5 lg:left-64"
     >
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 truncate">

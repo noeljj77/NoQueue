@@ -34,7 +34,7 @@ export function TitleView({
       <BackdropHero
         seed={media.title}
         backdropUrl={media.backdropUrl}
-        className="-mx-4 -mt-6 sm:mx-0 sm:mt-0"
+        className="-mx-4 -mt-3 sm:mx-0 sm:mt-0"
       >
         <div className="grid min-h-[22rem] grid-cols-[7.5rem_1fr] items-end gap-5 p-5 sm:grid-cols-[11rem_1fr] sm:gap-8 sm:p-8 lg:min-h-[26rem]">
           <Poster media={media} priority fallbackTitle={false} />

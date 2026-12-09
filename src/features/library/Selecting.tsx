@@ -186,7 +186,7 @@ export function SelectionBar({
     <div
       role="region"
       aria-label="Selected titles"
-      className="bg-card/95 sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 -mx-1 rounded-2xl border p-3 shadow-[0_-8px_32px_rgb(0_0_0/0.35)] backdrop-blur-md lg:bottom-6"
+      className="bg-card/95 sticky bottom-[calc(var(--tab-bar-top)+0.75rem)] z-30 -mx-1 rounded-2xl border p-3 shadow-[0_-8px_32px_rgb(0_0_0/0.35)] backdrop-blur-md lg:bottom-6"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
         <p className="text-sm font-medium tabular-nums" aria-live="polite">
