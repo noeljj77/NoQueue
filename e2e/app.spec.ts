@@ -255,6 +255,49 @@ test('3. search finds films in their original script', { tag: '@catalog' }, asyn
   await expect(page.getByRole('link', { name: /Premam/ }).first()).toBeVisible({ timeout: 25_000 })
 })
 
+test(
+  '3. search reads Turkish letters typed plainly or as they are',
+  { tag: '@catalog' },
+  async ({ person }) => {
+    const { page } = await person('eva')
+    for (const typed of ['kis uykusu', 'Kış Uykusu']) {
+      await page.goto(`/search?q=${encodeURIComponent(typed)}`)
+      await expect(page.getByRole('link', { name: /Winter Sleep/ }).first()).toBeVisible({
+        timeout: 25_000,
+      })
+    }
+    await page.goto('/search?q=kivanc')
+    await expect(page.getByText('Kıvanç Tatlıtuğ').first()).toBeVisible({ timeout: 25_000 })
+  },
+)
+
+test(
+  '3. home suggests what to watch next from what was liked',
+  { tag: '@catalog' },
+  async ({ person }) => {
+    const { page } = await person('eva')
+    await page.goto('/search?q=the%20dark%20knight&kind=movie')
+    await page
+      .getByRole('button', { name: /^Seen it ?: The Dark Knight$/ })
+      .first()
+      .click({ timeout: 25_000 })
+    await expect(page.getByText('The Dark Knight · Seen')).toBeVisible({ timeout: 20_000 })
+
+    await page.goto('/app')
+    const row = page.getByRole('region', { name: 'What to watch next' })
+    await expect(row.getByText('Because you liked The Dark Knight').first()).toBeVisible({
+      timeout: 25_000,
+    })
+    await row.getByRole('link', { name: 'See all' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'What to watch next' })).toBeVisible()
+    const first = page.getByRole('listitem').filter({ hasText: 'Because you liked' }).first()
+    const title = (await first.getByRole('heading', { level: 3 }).textContent()) ?? ''
+    await first.getByRole('button', { name: `Add to watchlist: ${title}` }).click()
+    // Added titles leave the list at once.
+    await expect(page.getByRole('heading', { level: 3, name: title, exact: true })).toHaveCount(0)
+  },
+)
+
 test('9. the library filters by status, type, language and favourites', async ({ person }) => {
   const who = await person('fin')
   const { page } = who

@@ -2,6 +2,7 @@ import {
   detailsResponseSchema,
   errorResponseSchema,
   metaResponseSchema,
+  recommendedResponseSchema,
   saveResponseSchema,
   searchResponseSchema,
   type CatalogDetails,
@@ -53,6 +54,10 @@ export const searchCatalog = (request: SearchRequest, signal?: AbortSignal) =>
 
 export const loadCatalogMeta = (signal?: AbortSignal) =>
   invoke('catalog-search', { mode: 'meta' }, metaResponseSchema, signal)
+
+/** What to watch next, from the signed-in person's library. */
+export const loadRecommended = (signal?: AbortSignal) =>
+  invoke('catalog-search', { mode: 'recommended' }, recommendedResponseSchema, signal)
 
 export async function loadCatalogDetails(
   request: Omit<DetailsRequest, 'season' | 'page'>,

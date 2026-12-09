@@ -21,16 +21,13 @@ import type {
   SearchResponse,
 } from './contract.ts'
 import { ProviderError } from './http.ts'
+import { foldLetters } from './letters.ts'
 
 export type Adapters = Record<Provider, CatalogAdapter | null>
 
 /** Lower-case, accent-free, letters and digits only, so "Shingeki no Kyojin!" ≈ "shingekinokyojin". */
 export function normalizeTitle(title: string): string {
-  return title
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLocaleLowerCase()
-    .replace(/[^\p{L}\p{N}]/gu, '')
+  return foldLetters(title).replace(/[^\p{L}\p{N}]/gu, '')
 }
 
 function titleSet(item: CatalogItem): Set<string> {

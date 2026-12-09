@@ -34,6 +34,7 @@ import {
   type RelatedResponse,
 } from './contract.ts'
 import { fetchJson, ProviderError, type FetchJsonOptions } from './http.ts'
+import { foldLetters } from './letters.ts'
 
 const API = 'https://api.themoviedb.org/3'
 const ANIMATION_GENRE = 16
@@ -379,10 +380,7 @@ export function mapTmdbTvDetails(
 }
 
 const words = (text: string) =>
-  text
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLocaleLowerCase()
+  foldLetters(text)
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean)
 
@@ -570,6 +568,9 @@ export function createTmdbAdapter({ token, cached = noCache, http }: TmdbOptions
 
   const isAnime = (item: CatalogItem) => item.category === 'anime'
 
+  const movieRelated = (id: string) =>
+    load(`/movie/${id}`, { append_to_response: 'recommendations' }, rawMovieRelated, 'details')
+
   function discover(type: 'movie' | 'tv', p: BrowseParams, extra: Params = {}) {
     const today = new Date().toISOString().slice(0, 10)
     const params: Params = {
@@ -676,15 +677,23 @@ export function createTmdbAdapter({ token, cached = noCache, http }: TmdbOptions
       return mapTmdbCredits(credits, only, page, ctx)
     },
 
+    // Asks exactly what `related` asks, so the two share their cached answers.
+    async recommendations(type: 'movie' | 'tv', id: string): Promise<CatalogItem[]> {
+      const [ctx, results] = await Promise.all([
+        mappingContext(),
+        type === 'movie'
+          ? movieRelated(id).then((raw) => raw.recommendations?.results ?? [])
+          : load(`/tv/${id}/recommendations`, {}, rawRecommendations, 'details').then(
+              (raw) => raw.results,
+            ),
+      ])
+      return results.flatMap((raw) => mapTmdbResult(raw, type, ctx) ?? [])
+    },
+
     async related(type: ProviderMediaType, id: string): Promise<RelatedResponse> {
       const ctx = await mappingContext()
       if (type === 'movie') {
-        const raw = await load(
-          `/movie/${id}`,
-          { append_to_response: 'recommendations' },
-          rawMovieRelated,
-          'details',
-        )
+        const raw = await movieRelated(id)
         const collection = raw.belongs_to_collection
           ? await load(`/collection/${raw.belongs_to_collection.id}`, {}, rawCollection, 'details')
           : null

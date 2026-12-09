@@ -60,6 +60,8 @@ export const searchRequestSchema = z.discriminatedUnion('mode', [
     sort: sortSchema.default('popularity'),
   }),
   z.object({ mode: z.literal('meta') }),
+  /** What to watch next, from the signed-in person's own library. */
+  z.object({ mode: z.literal('recommended') }),
   /** Everything one person (TMDB) acted in or directed. */
   z.object({
     mode: z.literal('person'),
@@ -227,6 +229,20 @@ export const relatedResponseSchema = z.object({
   similar: z.array(relatedItemSchema),
 })
 export type RelatedResponse = z.infer<typeof relatedResponseSchema>
+
+/** A title someone might like next, and which of their titles point to it. */
+export const recommendationSchema = z.object({
+  item: relatedItemSchema,
+  because: z.array(z.string()),
+})
+export type Recommendation = z.infer<typeof recommendationSchema>
+
+export const recommendedResponseSchema = z.object({
+  recommendations: z.array(recommendationSchema),
+  /** How many of their titles were asked about; none means there's nothing to go on yet. */
+  basedOn: z.number().int(),
+})
+export type RecommendedResponse = z.infer<typeof recommendedResponseSchema>
 
 export const episodeSchema = z.object({
   number: z.number().int(),

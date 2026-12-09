@@ -9,6 +9,7 @@ import {
   loadCatalogEpisodes,
   loadCatalogMeta,
   loadCatalogRelated,
+  loadRecommended,
   searchCatalog,
 } from './api'
 
@@ -18,11 +19,12 @@ export interface CatalogRef {
   providerId: string
 }
 
-type SearchFilters = Exclude<SearchRequest, { mode: 'meta' }>
+type SearchFilters = Exclude<SearchRequest, { mode: 'meta' | 'recommended' }>
 
 export const catalogKeys = {
   search: (filters: SearchFilters) => ['catalog', 'search', filters] as const,
   meta: ['catalog', 'meta'] as const,
+  recommended: (userId: string | undefined) => ['catalog', 'recommended', userId] as const,
   details: (ref: CatalogRef) => ['catalog', 'details', ref] as const,
   episodes: (ref: CatalogRef, season: number) => ['catalog', 'episodes', ref, season] as const,
   related: (ref: CatalogRef) => ['catalog', 'related', ref] as const,
@@ -85,6 +87,22 @@ export function useCatalogRelated(ref: CatalogRef) {
     queryKey: catalogKeys.related(ref),
     queryFn: ({ signal }) => loadCatalogRelated(ref, signal),
     staleTime: 60 * 60_000,
+    retry: false,
+  })
+}
+
+/**
+ * What to watch next. Titles added since drop out on screen, so it's asked for again
+ * only now and then: each ask fans out to TMDB for up to twenty titles.
+ */
+export function useRecommended() {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: catalogKeys.recommended(user?.id),
+    enabled: !!user,
+    queryFn: ({ signal }) => loadRecommended(signal),
+    staleTime: 30 * 60_000,
+    gcTime: 60 * 60_000,
     retry: false,
   })
 }

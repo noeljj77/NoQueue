@@ -21,10 +21,13 @@ import {
   toMediaSummary,
   useCatalogDetails,
   useCatalogSearch,
+  useRecommended,
 } from '@/features/catalog/queries'
+import { RelatedCard } from '@/features/catalog/title/RelatedTitles'
 import { today } from '@/features/library/entry'
 import { airingLine, upcoming } from '@/features/watch/airing'
 import { useMyLibrary, type LibraryEntry } from '@/features/library/queries'
+import { becauseLine, notYetAdded } from '@/features/recommended/recommended'
 import { ShowcaseInvite } from '@/features/showcase/ShowcaseInvite'
 import { useMyStats } from '@/features/stats/queries'
 import { watchTime } from '@/features/stats/scale'
@@ -126,6 +129,9 @@ export function LiveDashboard() {
           <ContinueWatching entries={library.data.filter((e) => e.status === 'watching')} />
           <div className="max-sm:order-2">
             <RecentlyAdded entries={library.data} />
+          </div>
+          <div className="empty:hidden max-sm:order-2">
+            <WatchNext library={library.data} />
           </div>
         </>
       )}
@@ -326,6 +332,35 @@ function RecentlyAdded({ entries }: { entries: LibraryEntry[] }) {
         {added.map((entry) => (
           <li key={entry.id}>
             <PosterCard media={entry.media} status={entry.status} isFavorite={entry.isFavorite} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** A row of what people who liked the same titles went on to. Quiet until it has some. */
+function WatchNext({ library }: { library: LibraryEntry[] }) {
+  const recommended = useRecommended()
+  const list = notYetAdded(recommended.data?.recommendations ?? [], library).slice(0, 10)
+  if (list.length === 0) return null
+  return (
+    <section aria-labelledby="next-heading" className="min-w-0">
+      <div className="mb-5 flex items-baseline justify-between gap-4">
+        <h2 id="next-heading" className="font-display text-2xl">
+          What to watch next
+        </h2>
+        <SeeAll to="/next">See all</SeeAll>
+      </div>
+      <ul className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:scroll-px-0 sm:px-0">
+        {list.map(({ item, because }) => (
+          <li key={item.key} className="w-32 shrink-0 snap-start sm:w-36">
+            <RelatedCard
+              item={item}
+              entry={undefined}
+              canAdd
+              note={becauseLine(because.slice(0, 1))}
+            />
           </li>
         ))}
       </ul>

@@ -22,6 +22,7 @@ import { useMyProfile, type ProfileRow } from '@/features/account/queries'
 import { tidyUsername, usernameProblem } from '@/features/account/username'
 import { UsernameField } from '@/features/account/UsernameField'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { titleMatches } from '@/features/library/libraryFilters'
 import { useMyLibrary, type LibraryEntry } from '@/features/library/queries'
 import { kindLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -682,14 +683,7 @@ export function EntryPicker({
   description?: string
 }) {
   const [q, setQ] = useState('')
-  const needle = q.trim().toLowerCase()
-  const shown = needle
-    ? entries.filter(
-        (e) =>
-          e.media.title.toLowerCase().includes(needle) ||
-          (e.media.originalTitle ?? '').toLowerCase().includes(needle),
-      )
-    : entries
+  const shown = entries.filter((e) => titleMatches(e.media, q))
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg">

@@ -32,6 +32,7 @@ import {
   type RelatedResponse,
 } from './contract.ts'
 import { fetchJson, ProviderError, type FetchJsonOptions } from './http.ts'
+import { foldLetters } from './letters.ts'
 
 const API = 'https://api.tenrai.org/v1'
 const str = z.string().nullish()
@@ -315,7 +316,8 @@ export function createTenraiAdapter({
       const skip = unsupported(p)
       if (skip) return skip
       return list({
-        q: p.query,
+        // Tenrai drops accents itself but not letters like ı, so "Kış" finds nothing.
+        q: foldLetters(p.query),
         page: p.page,
         // A supplement in mixed results; the main source on the Anime filter.
         limit: p.kind === 'anime' ? 20 : 10,

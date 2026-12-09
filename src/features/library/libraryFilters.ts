@@ -1,4 +1,5 @@
 /** Library filtering and sorting, done in the browser over the user's own entries. */
+import { foldLetters } from '@catalog/letters'
 import { languageName } from '@/lib/format'
 import { LIBRARY_STATUSES, type LibraryStatus } from '@/types/media'
 import type { LibraryEntry } from './queries'
@@ -72,7 +73,18 @@ export function readLibraryFilters(
   }
 }
 
-const fold = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase()
+/** Whether a title holds what was typed, ignoring case and letters like ş, ı or é. */
+export function titleMatches(
+  media: { title: string; originalTitle?: string | null },
+  query: string,
+): boolean {
+  const q = foldLetters(query.trim())
+  return (
+    !q ||
+    foldLetters(`${media.title}
+${media.originalTitle ?? ''}`).includes(q)
+  )
+}
 
 function matchesKind(entry: LibraryEntry, kind: LibraryKind) {
   if (kind === 'all') return true
@@ -84,11 +96,7 @@ function matchesKind(entry: LibraryEntry, kind: LibraryKind) {
 export function matchesFilters(entry: LibraryEntry, f: LibraryFilters): boolean {
   const { media } = entry
   if (!matchesKind(entry, f.kind)) return false
-  if (f.query) {
-    const q = fold(f.query.trim())
-    const haystack = fold([media.title, media.originalTitle ?? ''].join(' '))
-    if (q && !haystack.includes(q)) return false
-  }
+  if (!titleMatches(media, f.query)) return false
   if (f.language && media.originalLanguage !== f.language) return false
   if (f.year && media.releaseYear !== f.year) return false
   if (f.genre && !(media.genres ?? []).includes(f.genre)) return false

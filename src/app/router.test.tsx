@@ -14,6 +14,7 @@ describe('routes', () => {
     ['/friends', 'Friends'],
     ['/settings', 'Settings'],
     ['/stats', 'Statistics'],
+    ['/next', 'What to watch next'],
     ['/you', 'You'],
     ['/profile/sample.viewer', 'Sample Viewer'],
     ['/title/sample-frieren', "Frieren: Beyond Journey's End"],

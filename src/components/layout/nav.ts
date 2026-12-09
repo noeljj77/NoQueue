@@ -65,6 +65,7 @@ export const underYou = ['/you', '/stats', '/friends', '/showcase', '/settings',
  */
 const parents: [RegExp, string][] = [
   [/^\/title\//, '/app'],
+  [/^\/next$/, '/app'],
   [/^\/collections\/[^/]+/, '/collections'],
   [/^\/profile\//, '/app'],
   [/^\/settings\/.+/, '/settings'],

@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { titleMatches } from '@/features/library/libraryFilters'
 import type { LibraryEntry } from '@/features/library/queries'
 import { cn } from '@/lib/utils'
 import { spineFrom } from './fill'
@@ -30,12 +31,7 @@ export function AddTitlesDialog({
 }) {
   const [q, setQ] = useState('')
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
-  const needle = q.trim().toLocaleLowerCase()
-  const shown = entries.filter(
-    ({ media }) =>
-      media.title.toLocaleLowerCase().includes(needle) ||
-      (media.originalTitle?.toLocaleLowerCase().includes(needle) ?? false),
-  )
+  const shown = entries.filter(({ media }) => titleMatches(media, q))
 
   function toggle(id: string) {
     const next = new Set(picked)

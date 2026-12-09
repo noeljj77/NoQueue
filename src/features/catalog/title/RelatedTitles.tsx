@@ -67,7 +67,12 @@ function Row({
       <ul className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:scroll-px-0 sm:px-0">
         {items.map((item) => (
           <li key={item.key} className="w-32 shrink-0 snap-start sm:w-36">
-            <Card item={item} here={item.key === self} entry={mine.get(item.key)} canAdd={canAdd} />
+            <RelatedCard
+              item={item}
+              here={item.key === self}
+              entry={mine.get(item.key)}
+              canAdd={canAdd}
+            />
           </li>
         ))}
       </ul>
@@ -75,18 +80,21 @@ function Row({
   )
 }
 
-function Card({
+/** A poster, its title and a way to add it. `note` replaces the relation and year line. */
+export function RelatedCard({
   item,
-  here,
+  here = false,
   entry,
   canAdd,
+  note,
 }: {
   item: RelatedItem
-  here: boolean
+  here?: boolean
   entry: LibraryEntry | undefined
   canAdd: boolean
+  note?: string
 }) {
-  const meta = [item.relation, item.releaseYear].filter(Boolean).join(' · ')
+  const meta = note ?? [item.relation, item.releaseYear].filter(Boolean).join(' · ')
   return (
     <article className="group/card relative min-w-0">
       <Poster
@@ -114,7 +122,9 @@ function Card({
           </Link>
         )}
         {(meta || here) && (
-          <p className="text-muted-foreground truncate text-xs">{here ? 'This one' : meta}</p>
+          <p className={cn('text-muted-foreground text-xs', note ? 'line-clamp-2' : 'truncate')}>
+            {here ? 'This one' : meta}
+          </p>
         )}
         {entry ? (
           <StatusBadge status={entry.status} />

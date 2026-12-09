@@ -7,6 +7,7 @@ import { SampleDataNote } from '@/components/feedback/SampleDataNote'
 import { PosterCard } from '@/components/media/PosterCard'
 import { sampleMedia } from '@/dev/fixtures'
 import { KindToggle, SearchBox } from '@/features/catalog/SearchControls'
+import { titleMatches } from '@/features/library/libraryFilters'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import type { MediaSummary } from '@/types/media'
 
@@ -14,14 +15,6 @@ function matchesKind(media: MediaSummary, kind: KindFilter) {
   if (kind === 'all') return true
   if (kind === 'anime') return media.category === 'anime'
   return media.kind === kind && media.category !== 'anime'
-}
-
-function matchesQuery(media: MediaSummary, query: string) {
-  const q = query.toLocaleLowerCase()
-  return (
-    media.title.toLocaleLowerCase().includes(q) ||
-    (media.originalTitle?.toLocaleLowerCase().includes(q) ?? false)
-  )
 }
 
 const catalogue = Object.values(sampleMedia) as MediaSummary[]
@@ -46,7 +39,7 @@ export function SampleSearch() {
   }, [query, setParams])
 
   const results = useMemo(
-    () => catalogue.filter((m) => matchesKind(m, kind) && (!query || matchesQuery(m, query))),
+    () => catalogue.filter((m) => matchesKind(m, kind) && titleMatches(m, query)),
     [kind, query],
   )
 

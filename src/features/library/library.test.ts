@@ -121,6 +121,15 @@ describe('library filters', () => {
     expect(visible.map((e) => e.media.title)).toEqual(['Premam'])
   })
 
+  it('finds titles whatever letters like ş, ı or İ are typed as', () => {
+    const turkish = [
+      entry('1', { title: 'Winter Sleep', originalTitle: 'Kış Uykusu', originalLanguage: 'tr' }),
+    ]
+    for (const query of ['kis uyku', 'KIŞ', 'Kış Uykusu', 'winter'])
+      expect(applyLibraryFilters(turkish, filters({ query })).visible).toHaveLength(1)
+    expect(applyLibraryFilters(turkish, filters({ query: 'kas' })).visible).toHaveLength(0)
+  })
+
   it('searches original-script titles and filters favourites and ratings', () => {
     expect(
       applyLibraryFilters(library, filters({ query: 'விக்' })).visible.map((e) => e.id),

@@ -49,6 +49,10 @@ export const routeObjects: RouteObject[] = [
               { path: '/search', lazy: page(() => import('@/routes/SearchPage'), 'SearchPage') },
               { path: '/title/:id', lazy: page(() => import('@/routes/TitlePage'), 'TitlePage') },
               { path: '/library', lazy: page(() => import('@/routes/LibraryPage'), 'LibraryPage') },
+              {
+                path: '/next',
+                lazy: page(() => import('@/routes/WatchNextPage'), 'WatchNextPage'),
+              },
               // The diary's old address.
               { path: '/history', element: <Navigate to="/library" replace /> },
               { path: '/stats', lazy: page(() => import('@/routes/StatsPage'), 'StatsPage') },

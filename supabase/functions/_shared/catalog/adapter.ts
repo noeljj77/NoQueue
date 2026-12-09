@@ -76,6 +76,8 @@ export interface CatalogAdapter {
   related(type: ProviderMediaType, id: string): Promise<RelatedResponse>
   /** One person's films and series, best known first. Only providers that list people. */
   person?(id: string, only: PersonFilters, page: number): Promise<AdapterPage>
+  /** What people who liked this one also liked, closest first. Only providers that know. */
+  recommendations?(type: 'movie' | 'tv', id: string): Promise<CatalogItem[]>
 }
 
 /* Small mapping helpers shared by the adapters. */
