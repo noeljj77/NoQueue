@@ -4,9 +4,10 @@
 @import './fonts.css';
 
 /*
- * NoQueue — "Tungsten".
- * Warm darkness lit by one lamp: brown-black ink, amber filament for actions,
- * marquee red only for favourites. Posters carry the saturated colour.
+ * NoQueue — "Tungsten Glass".
+ * Warm brown-black ink, amber only for the main action and what's on now,
+ * marquee red only for favourites. Surfaces instead of lines; floating chrome
+ * in smoked glass; the current title lends its colour to a band at the top.
  */
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -101,7 +102,7 @@
 
   --sidebar: oklch(0.948 0.011 78);
   --sidebar-foreground: var(--foreground);
-  --sidebar-primary: oklch(0.6 0.15 65);
+  --sidebar-primary: oklch(0.5 0.12 60);
   --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: oklch(0.915 0.018 75);
   --sidebar-accent-foreground: var(--foreground);
@@ -307,6 +308,25 @@
 @utility press {
   &:active {
     scale: 0.94;
+  }
+}
+
+/* A section's name: small and quiet, so the titles carry the page. */
+@utility section-label {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+/*
+ * The band behind the top of a page, in the current title's colour (--band-hue).
+ * Dark and pale enough that body and muted text on it stay above 4.5:1.
+ */
+@utility band {
+  background-color: oklch(0.93 0.025 var(--band-hue, 60));
+  @variant dark {
+    background-color: oklch(0.28 0.05 var(--band-hue, 60));
   }
 }
 

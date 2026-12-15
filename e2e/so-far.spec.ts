@@ -97,7 +97,7 @@ test(
 
     // The home page carries on from there.
     await page.goto('/app')
-    await page.getByRole('button', { name: /^Log next episode of Severance/ }).click()
+    await page.getByRole('button', { name: /^Mark .*watched$/ }).click()
     await expect.poll(async () => (await marked(who)).at(-1), { timeout: 30_000 }).toBe('2:4')
 
     // Editing something else leaves the episodes alone...

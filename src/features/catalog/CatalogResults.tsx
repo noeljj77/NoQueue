@@ -216,7 +216,7 @@ export function CatalogResults({
       </div>
       <PeopleRow people={pages[0]?.people ?? []} onOpen={onPerson} />
       {body}
-      <footer className="text-muted-foreground flex flex-col gap-3 border-t pt-6 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <footer className="text-muted-foreground flex flex-col gap-3 pt-6 text-sm sm:flex-row sm:items-center sm:justify-between">
         <p>Film and TV data from TMDB. Anime data from MyAnimeList, via Tenrai.</p>
         <Button variant="ghost" size="sm" onClick={onManualAdd}>
           <PenLine data-icon="inline-start" aria-hidden />

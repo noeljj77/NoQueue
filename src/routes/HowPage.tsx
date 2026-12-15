@@ -34,7 +34,7 @@ export function HowPage() {
           does.
         </p>
 
-        <dl className="mt-12 divide-y border-y">
+        <dl className="divide-border/60 mt-12 divide-y">
           {stack.map(([term, detail]) => (
             <div key={term} className="grid gap-1 py-4 sm:grid-cols-[11rem_1fr] sm:gap-6">
               <dt className="text-sm font-medium">{term}</dt>
@@ -94,7 +94,7 @@ export function HowPage() {
           </Part>
         </div>
 
-        <div className="mt-16 flex flex-wrap items-center gap-3 border-t pt-8">
+        <div className="mt-16 flex flex-wrap items-center gap-3">
           {session ? (
             <Button asChild size="lg">
               <Link to="/app">Back to your library</Link>
@@ -129,7 +129,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   const id = `how-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`
   return (
     <section aria-labelledby={id} className="space-y-3">
-      <h2 id={id} className="font-display text-foreground text-2xl">
+      <h2 id={id} className="text-foreground text-xl font-bold">
         {title}
       </h2>
       {children}

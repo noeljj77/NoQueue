@@ -16,7 +16,7 @@ export function AboutPage() {
         </p>
 
         <section aria-labelledby="data-heading" className="space-y-3">
-          <h2 id="data-heading" className="font-display text-foreground text-2xl">
+          <h2 id="data-heading" className="text-foreground text-xl font-bold">
             Catalogue data
           </h2>
           <p>
@@ -31,7 +31,7 @@ export function AboutPage() {
             </a>
             .
           </p>
-          <div className="bg-card text-foreground space-y-3 rounded-xl border p-4">
+          <div className="bg-card text-foreground space-y-3 rounded-2xl p-4">
             {/* TMDB's own file, unmodified, and kept smaller than NoQueue's mark, as they ask. */}
             <img src={tmdbLogo} alt="TMDB" width={108} height={14} />
             <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>

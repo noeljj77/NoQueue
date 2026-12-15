@@ -152,7 +152,7 @@ export function CollectionPage() {
       </header>
 
       {isOwn && hiddenFromOthers > 0 && (
-        <p className="bg-card text-muted-foreground flex items-start gap-2 rounded-xl border p-4 text-sm">
+        <p className="bg-card text-muted-foreground flex items-start gap-2 rounded-2xl p-4 text-sm">
           <EyeOff aria-hidden className="mt-0.5 size-4 shrink-0" />
           {hiddenFromOthers === 1 ? '1 title is' : `${hiddenFromOthers} titles are`} hidden from
           others because{' '}
@@ -180,13 +180,17 @@ export function CollectionPage() {
             : undefined}
         </EmptyState>
       ) : isOwn ? (
-        <ol className="bg-card divide-y rounded-2xl border">
+        <ol className="bg-card divide-border/60 divide-y rounded-2xl">
           {collection.items.map((item, index) => (
             <li key={item.mediaItemId} className="flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
               <span className="text-muted-foreground w-6 text-center text-sm tabular-nums">
                 {index + 1}
               </span>
-              <Poster media={item.media} fallbackTitle={false} className="w-10 shrink-0" />
+              <Poster
+                media={item.media}
+                fallbackTitle={false}
+                className="w-10 shrink-0 rounded-md"
+              />
               <div className="min-w-0 flex-1">
                 <Link to={`/title/${item.media.id}`} className="block rounded-sm hover:underline">
                   <TitlePair media={item.media} size="sm" truncate />

@@ -1,9 +1,11 @@
 import { LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import * as m from 'motion/react-m'
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Wordmark } from '@/components/brand/Wordmark'
+import { BandProvider, TitleBand } from '@/components/layout/band'
+import type { Band } from '@/components/layout/useTitleBand'
 import { GlobalSearchField } from '@/components/layout/GlobalSearchField'
 import { primaryNav, secondaryNav, type NavItem } from '@/components/layout/nav'
 import { PhoneHeader, TabBar } from '@/components/layout/PhoneChrome'
@@ -25,9 +27,9 @@ import { ShelfLoader } from '@/components/feedback/ShelfLoader'
 const COLLAPSE_KEY = 'noqueue-rail-collapsed'
 
 /**
- * Signed-in layout. Desktop: collapsible left rail + top search. Phone: a
- * header that only appears once the page scrolls, and a floating tab bar.
- * Content keeps a generous central column.
+ * Signed-in layout. Desktop: a collapsible glass rail floating over the page,
+ * search above the content. Phone: a header that only appears once the page
+ * scrolls, and a floating tab bar. Content keeps a generous central column.
  */
 export function AppShell() {
   const location = useLocation()
@@ -38,13 +40,24 @@ export function AppShell() {
   // A trial never chooses a name: nobody else can see it anyway.
   const needsSetUp = profile.data && !profile.data.is_set_up && !isTrial ? profile.data : null
   const onSearchPage = location.pathname.startsWith('/search')
+  const [band, setBandState] = useState<Band | null>(null)
+  const setBand = useCallback(
+    (next: Band | null) =>
+      setBandState((current) =>
+        current && next && current.hue === next.hue && current.bottom === next.bottom
+          ? current
+          : next,
+      ),
+    [],
+  )
 
   useEffect(() => {
     localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0')
   }, [collapsed])
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[auto_1fr]">
+    <div data-shell className="relative isolate min-h-dvh lg:grid lg:grid-cols-[auto_1fr]">
+      <TitleBand band={band} />
       <ThemeSync />
       {!needsSetUp && <PickImport />}
       {!needsSetUp && <SampleImport />}
@@ -61,9 +74,9 @@ export function AppShell() {
         <PhoneHeader />
         <div aria-hidden className="h-12 shrink-0 lg:hidden" />
 
-        {/* Desktop top bar */}
+        {/* Desktop search, above the page rather than pinned over it. */}
         {!onSearchPage && (
-          <div className="bg-background/85 sticky top-0 z-30 hidden h-18 items-center border-b px-8 backdrop-blur-md lg:flex">
+          <div className="hidden h-18 items-center px-10 pt-3.5 lg:flex">
             <GlobalSearchField className="w-full max-w-xl" />
           </div>
         )}
@@ -80,9 +93,11 @@ export function AppShell() {
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           className="mx-auto w-full max-w-6xl flex-1 px-4 pt-3 pb-[calc(var(--tab-bar-top)+2.5rem)] sm:px-6 lg:px-10 lg:pt-10 lg:pb-16"
         >
-          <Suspense fallback={<ShelfLoader />}>
-            {needsSetUp ? <SetUp profile={needsSetUp} /> : <Outlet />}
-          </Suspense>
+          <BandProvider onChange={setBand}>
+            <Suspense fallback={<ShelfLoader />}>
+              {needsSetUp ? <SetUp profile={needsSetUp} /> : <Outlet />}
+            </Suspense>
+          </BandProvider>
         </m.main>
       </div>
 
@@ -100,8 +115,8 @@ function DesktopRail({ collapsed, onToggle }: { collapsed: boolean; onToggle: ()
     <aside
       aria-label="Main"
       className={cn(
-        'bg-sidebar text-sidebar-foreground ease-out-expo sticky top-0 hidden h-dvh flex-col border-r px-3 py-5 transition-[width] duration-300 lg:flex',
-        collapsed ? 'w-[4.75rem]' : 'w-60',
+        'glass glass-edge text-sidebar-foreground ease-out-expo sticky top-3.5 m-3.5 hidden h-[calc(100dvh-1.75rem)] flex-col rounded-[20px] px-2.5 pt-5 pb-3.5 transition-[width] duration-300 lg:flex',
+        collapsed ? 'w-[4.75rem]' : 'w-56',
       )}
     >
       <div
@@ -112,13 +127,13 @@ function DesktopRail({ collapsed, onToggle }: { collapsed: boolean; onToggle: ()
         </Link>
       </div>
 
-      <nav aria-label="Primary" className="mt-8 flex flex-col gap-1">
+      <nav aria-label="Primary" className="mt-7 flex flex-col gap-0.5">
         {primaryNav.map((item) => (
           <RailLink key={item.to} item={item} collapsed={collapsed} />
         ))}
       </nav>
 
-      <nav aria-label="Secondary" className="mt-auto flex flex-col gap-1 border-t pt-4">
+      <nav aria-label="Secondary" className="mt-auto flex flex-col gap-0.5 pt-6">
         {secondaryNav.map((item) => (
           <RailLink key={item.to} item={item} collapsed={collapsed} />
         ))}
@@ -127,8 +142,8 @@ function DesktopRail({ collapsed, onToggle }: { collapsed: boolean; onToggle: ()
             to={`/profile/${identity.username}`}
             className={({ isActive }) =>
               cn(
-                'hover:bg-sidebar-accent mt-2 flex items-center gap-3 rounded-xl p-2 transition-colors',
-                isActive && 'bg-sidebar-accent',
+                'hover:bg-foreground/5 mt-2 flex items-center gap-3 rounded-xl p-2 transition-colors',
+                isActive && 'bg-foreground/8',
                 collapsed && 'justify-center',
               )
             }
@@ -201,11 +216,11 @@ function RailLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
       end={item.to === '/app'}
       className={({ isActive }) =>
         cn(
-          'flex h-11 items-center gap-3 rounded-xl px-3 text-[0.9375rem] transition-colors',
+          'flex h-10 items-center gap-3 rounded-xl px-3 text-[0.9375rem] transition-colors',
           collapsed && 'justify-center px-0',
           isActive
-            ? 'lamp bg-sidebar-accent text-sidebar-primary font-medium'
-            : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground',
+            ? 'bg-foreground/8 text-sidebar-primary font-medium'
+            : 'text-sidebar-foreground/80 hover:bg-foreground/5 hover:text-sidebar-foreground',
         )
       }
     >

@@ -10,7 +10,7 @@ export function YourEntry({ entry }: { entry: EntryRow }) {
 
   return (
     <section aria-labelledby="your-entry-heading" className="space-y-3">
-      <h2 id="your-entry-heading" className="font-display text-2xl">
+      <h2 id="your-entry-heading" className="section-label">
         Your notes
       </h2>
       {entry.review_has_spoilers && !revealed ? (

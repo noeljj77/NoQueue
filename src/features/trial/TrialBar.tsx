@@ -9,7 +9,7 @@ export function TrialBar() {
     <div
       role="note"
       aria-label="Trial"
-      className="text-muted-foreground flex items-center justify-between gap-3 border-b px-4 py-1.5 text-[0.8125rem] sm:px-6 lg:px-10"
+      className="text-muted-foreground flex items-center justify-between gap-3 px-4 py-1.5 text-[0.8125rem] sm:px-6 lg:px-10"
     >
       <p>
         <span className="text-foreground font-medium">Trial.</span> Nobody else can see it, and it’s

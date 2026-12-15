@@ -29,7 +29,7 @@ export function LibraryShelf({
 
   return (
     <section aria-labelledby="sec-library" className="space-y-5">
-      <h2 id="sec-library" className="font-display text-2xl">
+      <h2 id="sec-library" className="section-label">
         {SECTION_LABELS.recently_completed}
       </h2>
       <div className="flex flex-wrap items-center gap-3">

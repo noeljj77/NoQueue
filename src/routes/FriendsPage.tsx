@@ -174,7 +174,7 @@ function ListShell({
     )
   if (error) return <ErrorState message={error.message} onRetry={onRetry} />
   if (empty) return <p className="text-muted-foreground py-10 text-center text-sm">{empty}</p>
-  return <ul className="bg-card divide-y rounded-2xl border px-4">{children}</ul>
+  return <ul className="bg-card divide-border/60 divide-y rounded-2xl px-4">{children}</ul>
 }
 
 function PeopleSearch({ q }: { q: string }) {
@@ -303,7 +303,7 @@ function RequestsList() {
           <h2 id="req-in" className="mb-3 text-sm font-medium">
             Asking to follow you
           </h2>
-          <ul className="bg-card divide-y rounded-2xl border px-4">
+          <ul className="bg-card divide-border/60 divide-y rounded-2xl px-4">
             {incoming.map((person) => (
               <PersonRow key={person.id} person={person}>
                 <Button
@@ -346,7 +346,7 @@ function RequestsList() {
           <h2 id="req-out" className="mb-3 text-sm font-medium">
             Waiting on
           </h2>
-          <ul className="bg-card divide-y rounded-2xl border px-4">
+          <ul className="bg-card divide-border/60 divide-y rounded-2xl px-4">
             {outgoing.map((person) => (
               <PersonRow key={person.id} person={person}>
                 <Button

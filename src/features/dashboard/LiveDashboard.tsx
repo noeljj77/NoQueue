@@ -1,15 +1,14 @@
 import { parseCatalogKey } from '@catalog/contract'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Library, PencilLine, Plus, Search } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
-import { UserAvatar } from '@/components/layout/UserMenu'
+import { useTitleBand } from '@/components/layout/useTitleBand'
 import { Poster } from '@/components/media/Poster'
 import { PosterCard } from '@/components/media/PosterCard'
-import { ProgressFilament } from '@/components/media/ProgressFilament'
 import { TitlePair } from '@/components/media/TitlePair'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -29,19 +28,17 @@ import { airingLine, upcoming } from '@/features/watch/airing'
 import { useMyLibrary, type LibraryEntry } from '@/features/library/queries'
 import { becauseLine, notYetAdded } from '@/features/recommended/recommended'
 import { ShowcaseInvite } from '@/features/showcase/ShowcaseInvite'
-import { useMyStats } from '@/features/stats/queries'
-import { watchTime } from '@/features/stats/scale'
 import { countEpisodesWatched, useLogEpisodes, useUndoLog } from '@/features/watch/queries'
 import { useStatusSuggestion } from '@/features/watch/useStatusSuggestion'
-import { kindLabel, languageName } from '@/lib/format'
+import { episodePosition, kindLabel, languageName } from '@/lib/format'
 import type { MediaSummary } from '@/types/media'
 import { greeting } from './greeting'
 import { nextEpisode } from './nextEpisode'
 import { ShelfLoader, Spines } from '@/components/feedback/ShelfLoader'
 
-// Whole cards only: the row count follows the width, nothing is cut off.
+// Phones: a rail that runs off the edge. Wider: whole rows of cards.
 const ROW =
-  'grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-6 [&>li:nth-child(n+5)]:hidden sm:[&>li:nth-child(n+5)]:block'
+  'grid gap-x-3 gap-y-8 max-sm:rail max-sm:-mx-4 max-sm:auto-cols-[7.75rem] max-sm:pb-1 max-sm:[--rail-pad:1rem] sm:grid-cols-3 sm:gap-x-4.5 lg:grid-cols-6'
 
 export function LiveDashboard() {
   const identity = useIdentity()
@@ -55,46 +52,35 @@ export function LiveDashboard() {
     setAdding(true)
   }
 
+  const entries = library.data ?? []
+  // What was touched last comes first.
+  const watching = entries
+    .filter((e) => e.status === 'watching')
+    .sort((a, b) => b.row.updated_at.localeCompare(a.row.updated_at))
+  const [current, ...alsoWatching] = watching
+  const hello = (
+    <>
+      {greeting()}
+      {identity ? <>, {identity.displayName.split(' ')[0]}</> : null}
+    </>
+  )
+
   return (
-    // On a phone, what's being watched comes straight after the greeting.
-    <div className="flex flex-col gap-9 sm:gap-14">
-      <header className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-        <div className="flex items-center gap-3 sm:gap-4">
-          {identity && (
-            <Link to={`/profile/${identity.username}`} className="rounded-full">
-              <UserAvatar
-                name={identity.displayName}
-                src={identity.avatarUrl}
-                className="size-11 sm:size-16"
-              />
-              <span className="sr-only">Your profile</span>
-            </Link>
-          )}
-          <h1 className="font-display min-w-0 text-2xl leading-tight [overflow-wrap:anywhere] sm:text-5xl">
-            {greeting()}
-            {identity ? <>, {identity.displayName.split(' ')[0]}</> : null}.
+    <div className="flex flex-col gap-10 sm:gap-14">
+      {current ? (
+        <NowWatching entry={current} hello={hello} counts={<Counts entries={entries} />} />
+      ) : (
+        <header className="flex flex-col gap-3 pt-2">
+          <h1 className="font-display text-3xl leading-tight [overflow-wrap:anywhere] sm:text-5xl">
+            {hello}.
           </h1>
-        </div>
-        {/* On a phone the tab bar and the search page already offer these. */}
-        <div className="flex flex-wrap gap-2 max-sm:hidden">
-          <Button asChild>
-            <Link to="/search">
-              <Search data-icon="inline-start" aria-hidden />
-              Find a title
-            </Link>
-          </Button>
-          <Button variant="outline" onClick={addManually}>
-            <PencilLine data-icon="inline-start" aria-hidden />
-            Add manually
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/library?status=watching">
-              <Library data-icon="inline-start" aria-hidden />
-              Update progress
-            </Link>
-          </Button>
-        </div>
-      </header>
+          {entries.length > 0 && (
+            <p className="text-muted-foreground">
+              <Counts entries={entries} />
+            </p>
+          )}
+        </header>
+      )}
 
       {library.isPending ? (
         <ShelfLoader label="Getting your shelf…" />
@@ -118,61 +104,48 @@ export function LiveDashboard() {
         </EmptyState>
       ) : (
         <>
-          <div className="max-sm:order-1">
-            <Glance />
-          </div>
-          <div className="empty:hidden max-sm:order-1">
+          <div className="empty:hidden">
             <ShowcaseInvite
               finished={library.data.filter((e) => e.status === 'completed').length}
             />
           </div>
-          <ContinueWatching entries={library.data.filter((e) => e.status === 'watching')} />
-          <div className="max-sm:order-2">
-            <RecentlyAdded entries={library.data} />
-          </div>
-          <div className="empty:hidden max-sm:order-2">
+          <RecentlyAdded entries={library.data} />
+          <AlsoWatching entries={alsoWatching} />
+          <div className="empty:hidden">
             <WatchNext library={library.data} />
           </div>
         </>
       )}
 
-      <div className="empty:hidden max-sm:order-2">
+      <div className="empty:hidden">
         <Popular library={library.data ?? []} />
       </div>
+      {/* On a phone the search page offers this. */}
+      <p className="text-muted-foreground flex items-center gap-1 text-sm max-sm:hidden">
+        Not in the catalogue?
+        <Button variant="ghost" size="sm" onClick={addManually}>
+          <PencilLine data-icon="inline-start" aria-hidden />
+          Add manually
+        </Button>
+      </p>
       <ManualAddDialog key={opening} open={adding} onOpenChange={setAdding} />
     </div>
   )
 }
 
-function Glance() {
-  const stats = useMyStats()
-  if (stats.isPending) return <Skeleton className="h-12 w-full max-w-md" />
-  if (stats.isError)
-    return <ErrorState message={stats.error.message} onRetry={() => void stats.refetch()} />
-  const { data } = stats
-  const time = watchTime(data.minutes)
-  const figures = [
-    { value: String(data.watching), label: 'in progress' },
-    {
-      value: String(data.filmsCompleted + data.seriesCompleted + data.animeCompleted),
-      label: 'completed',
-    },
-    { value: String(data.planned), label: 'on the watchlist' },
-    { value: data.uniqueEpisodes.toLocaleString('en-GB'), label: 'episodes' },
-    { value: `~${time.value}`, label: `${time.unit} watched` },
-  ]
-  return (
-    <section aria-label="At a glance" className="flex flex-wrap items-center gap-x-6 gap-y-2">
-      <p className="text-muted-foreground flex flex-wrap gap-x-5 gap-y-1">
-        {figures.map((f) => (
-          <span key={f.label}>
-            <span className="text-foreground font-medium tabular-nums">{f.value}</span> {f.label}
-          </span>
-        ))}
-      </p>
-      <SeeAll to="/stats">Statistics</SeeAll>
-    </section>
-  )
+/** "6 completed, 1 watching, 2 on the watchlist": what there is, in a line. */
+function Counts({ entries }: { entries: LibraryEntry[] }) {
+  const count = (status: LibraryEntry['status']) =>
+    entries.filter((e) => e.status === status).length
+  const parts = [
+    [count('completed'), 'completed'],
+    [count('watching'), 'watching'],
+    [count('planned'), 'on the watchlist'],
+  ] as const
+  return parts
+    .filter(([n]) => n > 0)
+    .map(([n, label]) => `${n.toLocaleString('en-GB')} ${label}`)
+    .join(', ')
 }
 
 function SeeAll({ to, children }: { to: string; children: string }) {
@@ -186,41 +159,29 @@ function SeeAll({ to, children }: { to: string; children: string }) {
   )
 }
 
-function ContinueWatching({ entries }: { entries: LibraryEntry[] }) {
-  if (entries.length === 0) return null
-  return (
-    <section aria-labelledby="continue-heading">
-      <div className="mb-5 flex items-baseline justify-between gap-4">
-        <h2 id="continue-heading" className="font-display text-2xl">
-          Continue watching
-        </h2>
-        {entries.length > 6 && (
-          <SeeAll to="/library?status=watching">{`All ${entries.length}`}</SeeAll>
-        )}
-      </div>
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {entries.slice(0, 6).map((entry) => (
-          <li key={entry.id}>
-            <ContinueCard entry={entry} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-function ContinueCard({ entry }: { entry: LibraryEntry }) {
+/** The page's top: a greeting, then the title being watched, on a band in its colour. */
+function NowWatching({
+  entry,
+  hello,
+  counts,
+}: {
+  entry: LibraryEntry
+  hello: ReactNode
+  counts: ReactNode
+}) {
   const queryClient = useQueryClient()
   const log = useLogEpisodes()
   const undo = useUndoLog()
   const suggest = useStatusSuggestion()
+  const band = useTitleBand<HTMLElement>(entry.media.title)
   const [busy, setBusy] = useState(false)
   const { media, progress, row } = entry
+  const isSeries = media.kind === 'series'
   const position = { season: row.current_season_number, episode: row.current_episode_number }
   const finished =
     progress?.total != null && progress.total > 0 && progress.watched >= progress.total
-  // Shows only: when the next episode comes out, and whether that's the one up next.
-  const details = useCatalogDetails(media.kind === 'series' ? parseCatalogKey(media.id) : null)
+  // Shows only: what's up next, and when it comes out if it isn't out yet.
+  const details = useCatalogDetails(isSeries ? parseCatalogKey(media.id) : null)
   const now = today()
   const coming = details.data ? upcoming(details.data, now) : null
   const toLog = details.data ? nextEpisode(details.data.seasons, position) : null
@@ -230,6 +191,35 @@ function ContinueCard({ entry }: { entry: LibraryEntry }) {
     (!toLog ||
       toLog.season > coming.season ||
       (toLog.season === coming.season && toLog.episode >= coming.episode))
+  const seasonLength = toLog
+    ? details.data?.seasons.find((s) => s.number === toLog.season)?.episodeCount
+    : null
+  const original =
+    media.originalTitle && media.originalTitle.trim() !== media.title.trim()
+      ? media.originalTitle
+      : null
+
+  const line = !isSeries
+    ? [media.releaseYear, kindLabel(media)].filter(Boolean).join(' · ')
+    : finished
+      ? 'All caught up'
+      : waiting
+        ? airingLine(coming, now)
+        : toLog
+          ? `Season ${toLog.season} · Episode ${toLog.episode}${seasonLength ? ` of ${seasonLength}` : ''}`
+          : episodePosition(progress)
+            ? `Watched up to ${episodePosition(progress)}`
+            : kindLabel(media)
+
+  const markLabel = finished
+    ? 'All caught up'
+    : waiting
+      ? 'Caught up'
+      : toLog
+        ? toLog.season !== position.season && position.episode != null
+          ? `Mark S${toLog.season} E${toLog.episode} watched`
+          : `Mark episode ${toLog.episode} watched`
+        : 'Mark next episode watched'
 
   async function logNext() {
     setBusy(true)
@@ -278,52 +268,84 @@ function ContinueCard({ entry }: { entry: LibraryEntry }) {
     }
   }
 
+  const titleId = `now-${entry.id}`
   return (
-    <article className="bg-card hover:bg-accent/50 relative grid h-full grid-cols-[7rem_1fr] gap-4 rounded-2xl border p-3.5 transition-colors sm:grid-cols-[8.5rem_1fr] sm:gap-5">
-      <Poster media={media} fallbackTitle={false} className="rounded-lg" />
-      <div className="flex min-w-0 flex-col py-1">
-        <Link
-          to={`/title/${media.id}`}
-          className="rounded-sm after:absolute after:inset-0 after:content-['']"
-        >
-          <TitlePair media={media} size="md" as="h3" />
-        </Link>
-        {progress && <ProgressFilament progress={progress} className="mt-auto pt-3" />}
-        {coming && <p className="text-muted-foreground mt-2 text-xs">{airingLine(coming, now)}</p>}
-        {media.kind === 'series' ? (
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => void logNext()}
-            disabled={busy || finished || waiting}
-            aria-label={
-              finished
-                ? `${media.title}: all caught up`
-                : waiting
-                  ? `${media.title}: caught up until ${airingLine(coming, now)}`
-                  : `Log next episode of ${media.title}`
-            }
-            className={
-              progress ? 'relative z-10 mt-3 self-start' : 'relative z-10 mt-auto self-start'
-            }
-          >
-            {busy ? <Spines /> : !waiting && <Plus data-icon="inline-start" aria-hidden />}
-            {finished ? 'All caught up' : waiting ? 'Caught up' : 'Next episode'}
-          </Button>
-        ) : (
-          <p className="text-muted-foreground mt-auto text-sm">Open to mark it watched</p>
-        )}
+    <section ref={band} aria-labelledby={titleId} className="flex flex-col gap-5 pt-2 sm:gap-6">
+      <div className="text-[0.8125rem] sm:text-[0.9375rem]">
+        <h1 className="inline">{hello}</h1>
+        <span className="text-muted-foreground"> · {counts}</span>
       </div>
-    </article>
+      <div className="relative grid grid-cols-[6.25rem_1fr] items-end gap-x-4 gap-y-4.5 sm:grid-cols-[7.5rem_1fr] sm:grid-rows-[1fr_auto] sm:gap-x-6.5 sm:gap-y-2">
+        <Poster
+          media={media}
+          priority
+          fallbackTitle={false}
+          className="shadow-poster-lift sm:row-span-2"
+        />
+        <div className="flex min-w-0 flex-col gap-1.5 pb-0.5 sm:gap-2">
+          <p className="text-muted-foreground text-[0.8125rem] sm:text-sm">Continue watching</p>
+          <h2
+            id={titleId}
+            className="font-display text-[1.6875rem] leading-[1.05] [overflow-wrap:anywhere] sm:text-[2.5rem]"
+          >
+            <Link
+              to={`/title/${media.id}`}
+              className="rounded-sm after:absolute after:inset-0 after:content-['']"
+            >
+              {media.title}
+            </Link>
+          </h2>
+          {original && (
+            <p lang={media.originalLanguage ?? undefined} className="text-muted-foreground text-sm">
+              {original}
+            </p>
+          )}
+          <p className="text-muted-foreground text-[0.8125rem] tabular-nums sm:text-[0.9375rem]">
+            {line}
+          </p>
+        </div>
+        <div className="relative z-10 col-span-2 flex gap-2.5 sm:col-span-1 sm:col-start-2 sm:mt-2">
+          {isSeries ? (
+            <Button
+              size="lg"
+              onClick={() => void logNext()}
+              disabled={busy || finished || waiting}
+              aria-describedby={titleId}
+              className="max-sm:h-12 max-sm:flex-1"
+            >
+              {busy ? (
+                <Spines />
+              ) : (
+                !waiting && !finished && <Plus data-icon="inline-start" aria-hidden />
+              )}
+              {markLabel}
+            </Button>
+          ) : (
+            <Button asChild size="lg" className="max-sm:h-12 max-sm:flex-1">
+              <Link to={`/title/${media.id}`} aria-describedby={titleId}>
+                Open
+              </Link>
+            </Button>
+          )}
+          {isSeries && (
+            <Button asChild size="lg" variant="glass" className="max-sm:hidden">
+              <Link to={`/title/${media.id}`} aria-describedby={titleId}>
+                Open
+              </Link>
+            </Button>
+          )}
+        </div>
+      </div>
+    </section>
   )
 }
 
 function RecentlyAdded({ entries }: { entries: LibraryEntry[] }) {
   const added = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6)
   return (
-    <section aria-labelledby="added-heading">
-      <div className="mb-5 flex items-baseline justify-between gap-4">
-        <h2 id="added-heading" className="font-display text-2xl">
+    <section aria-labelledby="added-heading" className="min-w-0">
+      <div className="mb-3 flex items-baseline justify-between gap-4">
+        <h2 id="added-heading" className="section-label">
           Recently added
         </h2>
         <SeeAll to="/library">Library</SeeAll>
@@ -331,7 +353,35 @@ function RecentlyAdded({ entries }: { entries: LibraryEntry[] }) {
       <ul className={ROW}>
         {added.map((entry) => (
           <li key={entry.id}>
-            <PosterCard media={entry.media} status={entry.status} isFavorite={entry.isFavorite} />
+            <PosterCard media={entry.media} isFavorite={entry.isFavorite} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** Everything else in progress, after the one at the top. */
+function AlsoWatching({ entries }: { entries: LibraryEntry[] }) {
+  if (entries.length === 0) return null
+  return (
+    <section aria-labelledby="also-heading" className="min-w-0">
+      <div className="mb-3 flex items-baseline justify-between gap-4">
+        <h2 id="also-heading" className="section-label">
+          Also watching
+        </h2>
+        {entries.length > 6 && (
+          <SeeAll to="/library?status=watching">{`All ${entries.length}`}</SeeAll>
+        )}
+      </div>
+      <ul className={ROW}>
+        {entries.slice(0, 6).map((entry) => (
+          <li key={entry.id}>
+            <PosterCard
+              media={entry.media}
+              isFavorite={entry.isFavorite}
+              progress={entry.progress}
+            />
           </li>
         ))}
       </ul>
@@ -346,8 +396,8 @@ function WatchNext({ library }: { library: LibraryEntry[] }) {
   if (list.length === 0) return null
   return (
     <section aria-labelledby="next-heading" className="min-w-0">
-      <div className="mb-5 flex items-baseline justify-between gap-4">
-        <h2 id="next-heading" className="font-display text-2xl">
+      <div className="mb-3 flex items-baseline justify-between gap-4">
+        <h2 id="next-heading" className="section-label">
           What to watch next
         </h2>
         <SeeAll to="/next">See all</SeeAll>
@@ -376,7 +426,7 @@ function Popular({ library }: { library: LibraryEntry[] }) {
   if (!popular.isPending && !popular.isError && items.length === 0) return null
   return (
     <section aria-labelledby="popular-heading">
-      <h2 id="popular-heading" className="font-display mb-3 text-2xl">
+      <h2 id="popular-heading" className="section-label mb-3">
         Popular now
       </h2>
       {popular.isPending ? (

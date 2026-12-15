@@ -379,7 +379,7 @@ export function EpisodeGuide({ catalogRef, seasons, entry, totalEpisodes }: Epis
   return (
     <section aria-labelledby="episodes-heading" className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="episodes-heading" className="font-display text-2xl">
+        <h2 id="episodes-heading" className="section-label">
           Episodes
         </h2>
         {!entry && (
@@ -388,7 +388,7 @@ export function EpisodeGuide({ catalogRef, seasons, entry, totalEpisodes }: Epis
           </p>
         )}
       </div>
-      <ul className="divide-y overflow-hidden rounded-2xl border">
+      <ul className="bg-card divide-border/60 divide-y overflow-hidden rounded-2xl">
         {ordered.map((season) => (
           <SeasonRow
             key={season.number}

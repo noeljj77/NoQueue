@@ -28,7 +28,7 @@ export function Poster({ media, className, priority, sizes, fallbackTitle = true
   return (
     <div
       className={cn(
-        'bg-muted shadow-poster @container relative aspect-[2/3] w-full overflow-hidden rounded-lg',
+        'bg-muted shadow-poster @container relative aspect-[2/3] w-full overflow-hidden rounded-[14px]',
         className,
       )}
     >
@@ -65,10 +65,7 @@ function FallbackPoster({ media, withTitle }: { media: PosterProps['media']; wit
     <div
       aria-hidden
       className="absolute inset-0 flex flex-col justify-end p-[9%]"
-      style={{
-        backgroundColor: `oklch(0.3 0.055 ${hue})`,
-        backgroundImage: `radial-gradient(130% 60% at 50% 0%, oklch(from var(--primary) l c h / 0.22), transparent 70%), linear-gradient(to top, oklch(0.14 0.03 ${hue} / 0.85), transparent 65%)`,
-      }}
+      style={{ backgroundColor: `oklch(0.3 0.055 ${hue})` }}
     >
       {/* Narrow posters, or posters whose title is printed beside them: one large initial. */}
       <span

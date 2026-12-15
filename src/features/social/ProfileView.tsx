@@ -264,7 +264,7 @@ function Section({
       if (top.length === 0) return null
       return (
         <section aria-labelledby="sec-top10">
-          <h2 id="sec-top10" className="font-display mb-5 text-2xl">
+          <h2 id="sec-top10" className="section-label mb-3">
             Top {top.length}
           </h2>
           <ol
@@ -333,7 +333,7 @@ function Section({
       if (shown.length === 0) return null
       return (
         <section aria-labelledby="sec-collections">
-          <h2 id="sec-collections" className="font-display mb-5 text-2xl">
+          <h2 id="sec-collections" className="section-label mb-3">
             Collections
           </h2>
           <div className="grid grid-cols-1 gap-6 min-[420px]:grid-cols-2 lg:grid-cols-3">
@@ -368,7 +368,7 @@ function EntryShelf({
     const id = `sec-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
     return (
       <section aria-labelledby={id}>
-        <h2 id={id} className="font-display mb-5 text-2xl">
+        <h2 id={id} className="section-label mb-3">
           {title}
         </h2>
         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-8">
@@ -424,12 +424,12 @@ function StatsTiles({ stats }: { stats: ProfileStats }) {
   if (keys.every((k) => !stats[k])) return null
   return (
     <section aria-labelledby="sec-stats">
-      <h2 id="sec-stats" className="font-display mb-5 text-2xl">
+      <h2 id="sec-stats" className="section-label mb-3">
         Statistics
       </h2>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {keys.map((key) => (
-          <div key={key} className="bg-card rounded-2xl border p-4">
+          <div key={key} className="bg-card rounded-2xl p-4">
             <dt className="text-muted-foreground text-xs">{STAT_LABELS[key]}</dt>
             <dd className="font-display mt-1 text-3xl tabular-nums">
               {(stats[key] ?? 0).toLocaleString('en-GB')}

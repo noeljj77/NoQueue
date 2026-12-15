@@ -93,13 +93,13 @@ function Panel({
   const id = `profile-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="font-display text-2xl">
+      <h2 id={id} className="section-label">
         {title}
       </h2>
       {description && (
         <p className="text-muted-foreground mt-1 max-w-xl text-sm leading-relaxed">{description}</p>
       )}
-      <div className="bg-card mt-4 rounded-2xl border">{children}</div>
+      <div className="bg-card mt-3 rounded-2xl">{children}</div>
     </section>
   )
 }
@@ -598,7 +598,11 @@ function TopTenSection() {
                   <span className="font-display text-muted-foreground w-6 text-center text-xl tabular-nums">
                     {index + 1}
                   </span>
-                  <Poster media={entry.media} fallbackTitle={false} className="w-9 shrink-0" />
+                  <Poster
+                    media={entry.media}
+                    fallbackTitle={false}
+                    className="w-9 shrink-0 rounded-md"
+                  />
                   <div className="min-w-0 flex-1">
                     <TitlePair media={entry.media} size="sm" truncate />
                     <p className="text-muted-foreground text-xs">
@@ -728,7 +732,11 @@ export function EntryPicker({
                   onClick={() => onPick(entry)}
                   className="hover:bg-secondary flex w-full items-center gap-3 rounded-xl p-2 text-left"
                 >
-                  <Poster media={entry.media} fallbackTitle={false} className="w-9 shrink-0" />
+                  <Poster
+                    media={entry.media}
+                    fallbackTitle={false}
+                    className="w-9 shrink-0 rounded-md"
+                  />
                   <span className="min-w-0 flex-1">
                     <TitlePair media={entry.media} size="sm" truncate />
                     <span className="text-muted-foreground block text-xs">

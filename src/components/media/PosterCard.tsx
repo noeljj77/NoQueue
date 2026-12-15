@@ -45,11 +45,6 @@ export function PosterCard({
           fallbackTitle={false}
           className="group-hover/card:shadow-poster-lift transition-shadow duration-300"
         />
-        {/* Tungsten lamp: warm light falls on the lit card. */}
-        <div
-          aria-hidden
-          className="lamp pointer-events-none absolute inset-0 rounded-lg opacity-0 transition-opacity duration-300 group-focus-within/card:opacity-100 group-hover/card:opacity-100"
-        />
         {isFavorite && (
           <span className="bg-background/80 text-favorite absolute top-2 right-2 grid size-7 place-items-center rounded-full backdrop-blur-sm">
             <Heart aria-hidden className="size-3.5 fill-current" />
@@ -58,14 +53,14 @@ export function PosterCard({
         )}
       </div>
 
-      <div className="mt-3 space-y-1">
+      <div className="mt-2.5 space-y-0.5">
         <Link
           to={`/title/${media.id}`}
           className="block rounded-sm outline-offset-4 after:absolute after:inset-0 after:content-['']"
         >
           <TitlePair media={media} size="sm" as="h3" truncate />
         </Link>
-        <p className="text-muted-foreground truncate text-xs">{meta}</p>
+        <p className="text-muted-foreground truncate text-[0.8125rem]">{meta}</p>
         {note}
         {status && <StatusBadge status={status} />}
         {progress &&

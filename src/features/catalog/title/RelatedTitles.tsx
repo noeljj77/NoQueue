@@ -61,7 +61,7 @@ function Row({
 }) {
   return (
     <section aria-labelledby={`${id}-heading`} className="min-w-0">
-      <h2 id={`${id}-heading`} className="font-display mb-4 text-2xl">
+      <h2 id={`${id}-heading`} className="section-label mb-3">
         {heading}
       </h2>
       <ul className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:scroll-px-0 sm:px-0">

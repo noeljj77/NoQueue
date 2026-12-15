@@ -119,7 +119,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   const id = `privacy-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`
   return (
     <section aria-labelledby={id} className="space-y-3">
-      <h2 id={id} className="font-display text-foreground text-2xl">
+      <h2 id={id} className="text-foreground text-xl font-bold">
         {title}
       </h2>
       {children}

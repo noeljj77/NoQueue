@@ -23,7 +23,7 @@ export function PosterRail({
   return (
     <section aria-labelledby={headingId} className={cn('min-w-0', className)}>
       <div className="mb-4 flex items-baseline justify-between gap-4">
-        <h2 id={headingId} className="font-display text-2xl">
+        <h2 id={headingId} className="section-label">
           {title}
         </h2>
         {action}

@@ -43,7 +43,7 @@ function Credits({ credits }: { credits: CatalogDetails['credits'] }) {
   if (credits.length === 0) return null
   return (
     <section aria-labelledby="credits-heading" className="space-y-3">
-      <h2 id="credits-heading" className="font-display text-xl">
+      <h2 id="credits-heading" className="section-label">
         Credits
       </h2>
       <ul className="space-y-2 text-sm">

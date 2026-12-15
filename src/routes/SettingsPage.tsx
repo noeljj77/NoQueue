@@ -292,10 +292,10 @@ function SettingsSection({ title, children }: { title: string; children: ReactNo
   const id = `settings-${title.toLowerCase().replaceAll(' ', '-')}`
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="font-display text-2xl">
+      <h2 id={id} className="section-label">
         {title}
       </h2>
-      <div className="bg-card mt-4 divide-y rounded-2xl border">{children}</div>
+      <div className="bg-card divide-border/60 mt-3 divide-y rounded-2xl">{children}</div>
     </section>
   )
 }

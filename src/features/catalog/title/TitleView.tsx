@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BackdropHero } from '@/components/media/BackdropHero'
+import { useTitleBand } from '@/components/layout/useTitleBand'
 import { Poster } from '@/components/media/Poster'
 import { TitlePair } from '@/components/media/TitlePair'
 import type { MediaSummary } from '@/types/media'
@@ -19,7 +19,7 @@ interface TitleViewProps {
   footer?: ReactNode
 }
 
-/** Shared layout for a title: backdrop hero, credit pair, overview, then detail sections. */
+/** Shared layout for a title: a band in its colour, credit pair, overview, then detail sections. */
 export function TitleView({
   media,
   facts,
@@ -29,27 +29,26 @@ export function TitleView({
   children,
   footer,
 }: TitleViewProps) {
+  const band = useTitleBand<HTMLElement>(media.title)
   return (
-    <div className="space-y-10">
-      <BackdropHero
-        seed={media.title}
-        backdropUrl={media.backdropUrl}
-        className="-mx-4 -mt-3 sm:mx-0 sm:mt-0"
+    <div className="space-y-12">
+      <section
+        ref={band}
+        aria-label="Title"
+        className="grid grid-cols-[7.5rem_1fr] items-end gap-5 pt-4 sm:grid-cols-[11rem_1fr] sm:gap-8 lg:pt-2"
       >
-        <div className="grid min-h-[22rem] grid-cols-[7.5rem_1fr] items-end gap-5 p-5 sm:grid-cols-[11rem_1fr] sm:gap-8 sm:p-8 lg:min-h-[26rem]">
-          <Poster media={media} priority fallbackTitle={false} />
-          <div className="min-w-0 space-y-4 pb-1">
-            <TitlePair media={media} size="xl" as="h1" />
-            <p className="text-muted-foreground text-sm">{facts.filter(Boolean).join(' · ')}</p>
-            {action}
-          </div>
+        <Poster media={media} priority fallbackTitle={false} />
+        <div className="min-w-0 space-y-4 pb-1">
+          <TitlePair media={media} size="xl" as="h1" />
+          <p className="text-muted-foreground text-sm">{facts.filter(Boolean).join(' · ')}</p>
+          {action}
         </div>
-      </BackdropHero>
+      </section>
 
       <div className="grid gap-10 lg:grid-cols-[1fr_18rem]">
         <div className="min-w-0 space-y-8">
           <div className="space-y-5">
-            {tagline && <p className="font-display text-muted-foreground text-xl">{tagline}</p>}
+            {tagline && <p className="text-muted-foreground text-xl">{tagline}</p>}
             {media.overview ? (
               <p className="max-w-[65ch] text-lg leading-relaxed">{media.overview}</p>
             ) : (
@@ -60,7 +59,7 @@ export function TitleView({
                 {media.genres.map((genre) => (
                   <li
                     key={genre}
-                    className="text-muted-foreground rounded-full border px-3 py-1 text-sm"
+                    className="bg-card text-muted-foreground rounded-full px-3 py-1 text-sm"
                   >
                     {genre}
                   </li>

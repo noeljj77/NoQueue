@@ -70,7 +70,7 @@ export function SetUp({ profile }: { profile: ProfileRow }) {
         </div>
         <UsernameField value={username} onChange={setUsername} current={profile.username} />
         {usablePhoto && !profile.avatar_url && (
-          <div className="bg-card flex items-center gap-4 rounded-2xl border p-4">
+          <div className="bg-card flex items-center gap-4 rounded-2xl p-4">
             <UserAvatar name={name || '?'} src={usePhoto ? usablePhoto : null} />
             <Label htmlFor={`${id}-photo`} className="flex-1 text-[0.9375rem] font-medium">
               Use my Google photo

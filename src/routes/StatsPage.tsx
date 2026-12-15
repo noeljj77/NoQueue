@@ -113,7 +113,7 @@ function StatsView({ stats }: { stats: Stats }) {
 
       {preferences.ratingsEnabled && stats.topRated.length > 0 && (
         <section aria-labelledby="top-rated">
-          <h2 id="top-rated" className="font-display mb-5 text-2xl">
+          <h2 id="top-rated" className="section-label mb-3">
             Highest rated
           </h2>
           <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
@@ -143,7 +143,7 @@ function StatsView({ stats }: { stats: Stats }) {
 
 function Tile({ label, value }: { label: string; value: number }) {
   return (
-    <div className="bg-card rounded-2xl border p-4">
+    <div className="bg-card rounded-2xl p-4">
       <dt className="text-muted-foreground text-sm">{label}</dt>
       <dd className="mt-1 text-3xl font-semibold">{value.toLocaleString('en-GB')}</dd>
     </div>
@@ -153,8 +153,8 @@ function Tile({ label, value }: { label: string; value: number }) {
 function Panel({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   const id = `stats-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`
   return (
-    <section aria-labelledby={id} className="bg-card min-w-0 rounded-2xl border p-5 sm:p-6">
-      <h2 id={id} className="font-display text-2xl">
+    <section aria-labelledby={id} className="bg-card min-w-0 rounded-2xl p-5 sm:p-6">
+      <h2 id={id} className="section-label">
         {title}
       </h2>
       <p className="text-muted-foreground mt-1 mb-5 text-sm">{note}</p>

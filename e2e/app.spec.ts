@@ -232,7 +232,7 @@ test(
     expect(data).toEqual([{ episode_number: 1, times_watched: 2 }])
 
     await page.goto('/app')
-    await page.getByRole('button', { name: /^Log next episode of Frieren/ }).click()
+    await page.getByRole('button', { name: /^Mark .*watched$/ }).click()
     await expect
       .poll(async () => (await db.from('episode_progress').select('id')).data?.length, {
         timeout: 25_000,

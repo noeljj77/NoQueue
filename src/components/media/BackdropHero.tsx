@@ -33,7 +33,7 @@ export function BackdropHero({ seed, backdropUrl, children, className }: Backdro
         aria-hidden
         className="absolute inset-0 -z-10"
         style={{
-          backgroundImage: `radial-gradient(90% 80% at 15% -10%, oklch(from var(--primary) l c h / 0.22), transparent 60%), linear-gradient(to top, var(--background) 2%, oklch(from var(--background) l c h / 0.7) 45%, oklch(from var(--background) l c h / 0.15))`,
+          backgroundImage: `linear-gradient(to top, var(--background) 2%, oklch(from var(--background) l c h / 0.7) 45%, oklch(from var(--background) l c h / 0.15))`,
         }}
       />
       {children}

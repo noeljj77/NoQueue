@@ -21,17 +21,14 @@ export function ShowcaseInvite({ finished }: { finished: number }) {
   const [hidden, setHidden] = useState(dismissed)
   if (hidden || finished < UNLOCK_AT || showcase.data !== null) return null
   return (
-    <section
-      aria-label="Showcase"
-      className="bg-card lamp flex items-center gap-4 rounded-2xl border p-5"
-    >
+    <section aria-label="Showcase" className="bg-card flex items-center gap-4 rounded-2xl p-5">
       <div className="min-w-0 flex-1">
-        <h2 className="font-display text-xl leading-tight">You have enough for a showcase.</h2>
+        <h2 className="font-medium">You have enough for a showcase.</h2>
         <p className="text-muted-foreground mt-1 text-sm">
           Arrange what you’ve finished on a shelf of your own, and show people.
         </p>
       </div>
-      <Button asChild>
+      <Button asChild variant="secondary">
         <Link to="/showcase">Make it</Link>
       </Button>
       <Button

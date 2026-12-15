@@ -67,13 +67,13 @@ function AdminInbox() {
       </header>
 
       <section aria-labelledby="inbox-reports">
-        <h2 id="inbox-reports" className="font-display text-2xl">
+        <h2 id="inbox-reports" className="section-label">
           Reports
         </h2>
         {open.length === 0 ? (
           <p className="text-muted-foreground mt-3">Nothing waiting.</p>
         ) : (
-          <ul className="bg-card mt-4 divide-y rounded-2xl border">
+          <ul className="bg-card divide-border/60 mt-3 divide-y rounded-2xl">
             {open.map((r) => (
               <li key={r.id} className="space-y-3 p-5">
                 <p className="text-sm">
@@ -108,13 +108,13 @@ function AdminInbox() {
       </section>
 
       <section aria-labelledby="inbox-errors">
-        <h2 id="inbox-errors" className="font-display text-2xl">
+        <h2 id="inbox-errors" className="section-label">
           Errors
         </h2>
         {errors.length === 0 ? (
           <p className="text-muted-foreground mt-3">Nothing has broken in the last month.</p>
         ) : (
-          <ul className="bg-card mt-4 divide-y rounded-2xl border">
+          <ul className="bg-card divide-border/60 mt-3 divide-y rounded-2xl">
             {errors.map((e) => (
               <li key={`${e.message}${e.page}${e.version}`} className="p-5">
                 <p className="[overflow-wrap:anywhere]">{e.message}</p>

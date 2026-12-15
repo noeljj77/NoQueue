@@ -187,7 +187,7 @@ function OwnProfile({ card }: { card: ProfileCard }) {
   }
 
   const switcher = (
-    <div className="bg-card flex flex-col gap-3 rounded-2xl border p-3 sm:flex-row sm:items-center sm:justify-between sm:pl-4">
+    <div className="bg-card flex flex-col gap-3 rounded-2xl p-3 sm:flex-row sm:items-center sm:justify-between sm:pl-4">
       <p className="text-muted-foreground flex items-center gap-2 text-sm">
         <Eye aria-hidden className="size-4" />
         {audience === 'owner'

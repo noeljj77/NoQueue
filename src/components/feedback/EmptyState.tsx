@@ -16,14 +16,14 @@ export function EmptyState({ icon: Icon, title, children, action, className }: E
   return (
     <div
       className={cn(
-        'lamp flex flex-col items-center rounded-2xl border border-dashed px-6 py-14 text-center',
+        'bg-card flex flex-col items-center rounded-2xl px-6 py-14 text-center',
         className,
       )}
     >
-      <span className="bg-primary/12 text-primary grid size-12 place-items-center rounded-full">
+      <span className="bg-foreground/8 text-muted-foreground grid size-12 place-items-center rounded-full">
         <Icon aria-hidden className="size-5" />
       </span>
-      <h2 className="font-display mt-5 text-2xl">{title}</h2>
+      <h2 className="mt-5 text-xl font-bold">{title}</h2>
       {children && (
         <div className="text-muted-foreground mt-2 max-w-md text-sm leading-relaxed">
           {children}

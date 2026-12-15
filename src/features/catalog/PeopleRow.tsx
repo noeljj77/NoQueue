@@ -25,7 +25,7 @@ export function PeopleRow({
             <button
               type="button"
               onClick={() => onOpen(person)}
-              className="hover:bg-accent/60 focus-visible:ring-ring flex items-center gap-3 rounded-full border py-1.5 pr-4 pl-1.5 text-left transition-colors outline-none focus-visible:ring-2"
+              className="bg-card hover:bg-accent focus-visible:ring-ring flex items-center gap-3 rounded-full py-1.5 pr-4 pl-1.5 text-left transition-colors outline-none focus-visible:ring-2"
             >
               <span className="bg-muted grid size-9 shrink-0 place-items-center overflow-hidden rounded-full">
                 {person.photoUrl ? (
