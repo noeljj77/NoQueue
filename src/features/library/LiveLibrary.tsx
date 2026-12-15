@@ -16,7 +16,7 @@ import { nothingIn, statusMeta } from '@/lib/status'
 import { LIBRARY_STATUSES } from '@/types/media'
 import {
   applyLibraryFilters,
-  completedSummary,
+  completedFacts,
   filterOptions,
   readLibraryFilters,
   SORT_LABELS,
@@ -27,6 +27,7 @@ import {
 import { useMyLibrary, type LibraryEntry } from './queries'
 import { SelectableEntries, SelectionBar } from './Selecting'
 import { ShelfLoader } from '@/components/feedback/ShelfLoader'
+import { Facts } from '@/components/media/Facts'
 
 type View = 'grid' | 'list'
 const VIEW_KEY = 'noqueue-library-view'
@@ -367,7 +368,7 @@ export function LiveLibrary() {
         <div>
           <h1 className="font-display text-4xl sm:text-5xl">Library</h1>
           {library.data && library.data.length > 0 && (
-            <p className="text-muted-foreground mt-2">{completedSummary(library.data)}</p>
+            <Facts className="text-muted-foreground mt-2" items={completedFacts(library.data)} />
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -412,7 +413,9 @@ export function LiveLibrary() {
         onValueChange={(value) => patch({ status: value === 'all' ? undefined : value })}
         className="gap-8"
       >
-        <div className="-mx-4 [scrollbar-width:none] overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        {/* On phones the tabs run off the edge: a fade says there's more, and the
+            end padding lets the last one clear the fade once scrolled to. */}
+        <div className="-mx-4 [scrollbar-width:none] overflow-x-auto px-4 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] max-sm:pr-10 sm:mx-0 sm:px-0">
           <TabsList className="h-11 w-max">
             {(['all', ...LIBRARY_STATUSES] as LibraryTab[]).map((t) => (
               <TabsTrigger key={t} value={t} className="h-9 gap-2 px-3.5">

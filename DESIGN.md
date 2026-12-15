@@ -235,12 +235,12 @@ Five muted tones, each paired with an icon and a label (see Status Badge): **Pla
 ### Hierarchy
 
 - **Display** (Dela 400, `clamp(2.1rem, min(4.7vw, 8.4vh), 4.75rem)`, line-height 1.06): the landing-page headline only.
-- **Headline** (Dela 400, 2.25rem rising to 3rem at sm, about 1.25): page titles (greeting, Library, Search, Settings). Title detail pages use the credit pair at `xl`: 2.25rem / 3rem / 3.75rem, line-height 1.05.
+- **Headline** (Dela 400, 2.25rem rising to 3rem at sm, about 1.25): page titles (Library, Search, Settings, and the Home greeting when nothing is being watched; above the Now Watching band the greeting steps down to Title size, 1.375rem on phones, so the title being watched stays the largest thing on the page). Title detail pages use the credit pair at `xl`: 2.25rem / 3rem / 3.75rem, line-height 1.05.
 - **Title** (Dela 400, 1.5rem): section headings ("Continue watching", rails, dialog and drawer titles, empty-state titles).
 - **Credit Title** (Dela 400, 0.9375rem, snug): titles on poster cards and rows; `md` is 1.125rem on Continue Watching cards.
 - **Body** (Zen Kaku 400, 1rem, 1.5): prose; overviews at 1.125rem, relaxed leading, max 65ch.
 - **UI** (Zen Kaku 500, 0.875rem): buttons, inputs, tabs; rail links at 0.9375rem.
-- **Label** (Zen Kaku 500, 0.75rem): status badges, metadata lines (joined with " · "), counts. Numbers are always `tabular-nums` (Zen Kaku has no tabular figures, so for now they stay proportional). Mobile nav labels drop to 0.6875rem.
+- **Label** (Zen Kaku 500, 0.75rem): status badges, metadata lines (joined with " · "), counts. A fact line that can wrap (page sub-lines, title facts) uses the `Facts` component: each fact stays whole and the line breaks only between facts, never mid-phrase. Numbers are always `tabular-nums` (Zen Kaku has no tabular figures, so for now they stay proportional). Mobile nav labels drop to 0.6875rem.
 
 ### Named Rules
 
@@ -254,7 +254,7 @@ Signed-in screens use a two-column shell at `lg` (1024px) and up: a sticky left 
 
 Content sits in a centred column capped at 72rem (`content-max`) with side gutters of 16px, 24px at sm and 40px at lg, top padding 24/40px, and bottom padding 112px on mobile to clear the bottom bar. Sections are separated by 36px on mobile and 56px from sm up; headings sit 20px above their content.
 
-Poster grids use 20px column gaps and 32px row gaps: 2 columns on mobile, 3 at sm, then 4–6 depending on the screen. The dashboard shows whole cards only: the number of cards follows the width and extra items are hidden, so nothing is clipped mid-card. Horizontal poster rails (the `rail` utility: grid auto-flow column, native touch scroll, mandatory snap, overscroll contained, focusable with an accessible name) are used on profile pages, with item width `clamp(8.5rem, 28vw, 10.5rem)` and a 20px gap. Continue Watching is a 1/2/3-column grid of horizontal cards. Lists (library list view, popular, diary) are full-width rows divided by hairlines.
+Poster grids use 20px column gaps and 32px row gaps: 2 columns on mobile, 3 at sm, then 4–6 depending on the screen. The dashboard shows whole cards only: the number of cards follows the width and extra items are hidden, so nothing is clipped mid-card. Horizontal poster rails (the `rail` utility: grid auto-flow column, native touch scroll, mandatory snap, overscroll contained, focusable with an accessible name) are used on profile pages, with item width `clamp(8.5rem, 28vw, 10.5rem)` and a 20px gap. Home opens on the Now Watching band (see Components). Lists (library list view, popular, diary) are full-width rows divided by hairlines.
 
 Breakpoints are Tailwind defaults: 640 / 768 / 1024 / 1280px.
 
@@ -298,7 +298,7 @@ Quiet, solid and tactile; one amber button per group at most.
 ### Cards / Containers
 
 - **Poster card:** no container. A 2:3 poster (12px radius, poster shadow), then a credit-pair title, a metadata line, an optional status badge and an optional filament. The whole card is a single link (stretched pseudo-element). On hover or focus the poster rises 4px over 300ms with ease-out-expo, takes the lift shadow, and the lamp fades in over it. A favourite shows a 28px round badge with a filled red heart, top right.
-- **Continue Watching card:** raised ink, hairline border, 20px radius, 14px inset; poster column 7rem (8.5rem at sm); credit pair at `md`, filament with position line, and a secondary "Next episode" button. Hover tints with accent ink at 50%.
+- **Now Watching band:** the top of Home, on a band in the colour of the title in view (the band eases between colours). One title at a time: lifted poster, credit pair, position line and one amber "Mark episode N watched". The rest wait on a shelf to its right at 5.25rem, fading as they go back; on phones they are small posters beside the position dots, and a swipe steps on. Stepping on, the next poster glides off the shelf into place (560ms, ease-out-expo), the one left goes to the back, and it loops. The band holds the size of its largest title so it never jumps. Capped at 8 titles; more links to the library.
 - **Media row:** 48px poster thumbnail (6–9px radius, no shadow), credit pair at `sm`, metadata, status badge and rating on the right; hover and focus-within tint with accent ink at 60%, 16px radius.
 - **Backdrop hero:** 20px radius, full bleed on mobile; the image (or a seeded warm ground `oklch(0.24 0.04 hue)`) sits under an amber corner glow and a gradient that fades to the page ink, guaranteeing text contrast.
 - **Empty state:** dashed hairline box, 20px radius, lit by the lamp; a 48px round amber icon well (amber at 12%), a Title heading, muted body at max 28rem, and one real action.
@@ -368,7 +368,7 @@ One easing for everything that moves: ease-out-expo `cubic-bezier(0.16, 1, 0.3, 
 
 - **Don't** use marquee red for anything except favourites; errors use the destructive tone.
 - **Don't** use amber as decoration, a heading colour or a background wash outside the lamp.
-- **Don't** put horizontal carousels on the dashboard or let any row clip a card mid-poster; rails belong on profile-style browsing and must snap to whole items.
+- **Don't** put free-scrolling carousels on the dashboard or let any row clip a card mid-poster; rails belong on profile-style browsing and must snap to whole items. The Now Watching band is the one stepped exception: one whole title at a time.
 - **Don't** print a title twice: no titled fallback poster next to a printed credit pair.
 - **Don't** use blue-black or pure-grey neutrals, or opaque grey borders.
 - **Don't** set the UI, buttons or metadata in Dela, and don't bold Dela.

@@ -1,6 +1,14 @@
 import type { KindFilter } from '@catalog/contract'
 import { Search as SearchIcon } from 'lucide-react'
+import { useSyncExternalStore } from 'react'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+
+const WIDE = '(min-width: 640px)'
+const watchWidth = (change: () => void) => {
+  const query = window.matchMedia(WIDE)
+  query.addEventListener('change', change)
+  return () => query.removeEventListener('change', change)
+}
 
 export function SearchBox({
   value,
@@ -9,6 +17,8 @@ export function SearchBox({
   value: string
   onChange: (value: string) => void
 }) {
+  // A phone has room for two examples; three would be cut off mid-word.
+  const wide = useSyncExternalStore(watchWidth, () => window.matchMedia(WIDE).matches)
   return (
     <div role="search" className="relative">
       <label htmlFor="search-page-input" className="sr-only">
@@ -24,7 +34,7 @@ export function SearchBox({
         autoFocus
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Try “Premam”, “விக்ரம்” or “Frieren”"
+        placeholder={wide ? 'Try “Premam”, “விக்ரம்” or “Frieren”' : 'Try “விக்ரம்” or “Frieren”'}
         autoComplete="off"
         enterKeyHint="search"
         className="border-input bg-card placeholder:text-muted-foreground focus:border-ring focus:ring-ring/25 h-14 w-full rounded-2xl border pr-4 pl-12 text-lg focus:ring-3 focus:outline-none focus-visible:outline-none"

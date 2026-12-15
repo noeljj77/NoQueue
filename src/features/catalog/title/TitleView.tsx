@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTitleBand } from '@/components/layout/useTitleBand'
+import { Facts } from '@/components/media/Facts'
 import { Poster } from '@/components/media/Poster'
 import { TitlePair } from '@/components/media/TitlePair'
 import type { MediaSummary } from '@/types/media'
@@ -40,7 +41,7 @@ export function TitleView({
         <Poster media={media} priority fallbackTitle={false} />
         <div className="min-w-0 space-y-4 pb-1">
           <TitlePair media={media} size="xl" as="h1" />
-          <p className="text-muted-foreground text-sm">{facts.filter(Boolean).join(' · ')}</p>
+          <Facts className="text-muted-foreground text-sm" items={facts} />
           {action}
         </div>
       </section>

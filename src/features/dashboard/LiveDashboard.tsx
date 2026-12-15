@@ -15,6 +15,7 @@ import { toast } from 'sonner'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { useTitleBand } from '@/components/layout/useTitleBand'
+import { Facts } from '@/components/media/Facts'
 import { Poster } from '@/components/media/Poster'
 import { TitlePair } from '@/components/media/TitlePair'
 import { Button } from '@/components/ui/button'
@@ -74,18 +75,9 @@ export function LiveDashboard() {
   return (
     <div className="flex flex-col gap-10 sm:gap-14">
       {watching.length > 0 ? (
-        <NowWatching entries={watching} hello={hello} counts={<Counts entries={entries} />} />
+        <NowWatching entries={watching} greeting={<Greeting hello={hello} entries={entries} />} />
       ) : (
-        <header className="flex flex-col gap-3 pt-2">
-          <h1 className="font-display text-3xl leading-tight [overflow-wrap:anywhere] sm:text-5xl">
-            {hello}.
-          </h1>
-          {entries.length > 0 && (
-            <p className="text-muted-foreground">
-              <Counts entries={entries} />
-            </p>
-          )}
-        </header>
+        <Greeting hello={<>{hello}.</>} entries={entries} big />
       )}
 
       {library.isPending ? (
@@ -137,8 +129,20 @@ export function LiveDashboard() {
   )
 }
 
-/** "6 completed, 1 watching, 2 on the watchlist": what there is, in a line. */
-function Counts({ entries }: { entries: LibraryEntry[] }) {
+/**
+ * The page's heading: a greeting by name, and beneath it what there is in a
+ * line ("248 completed · 3 watching · 15 on the watchlist"), the counts lit.
+ * Above a title being watched it stays a step below that title's size.
+ */
+function Greeting({
+  hello,
+  entries,
+  big = false,
+}: {
+  hello: ReactNode
+  entries: LibraryEntry[]
+  big?: boolean
+}) {
   const count = (status: LibraryEntry['status']) =>
     entries.filter((e) => e.status === status).length
   const parts = [
@@ -146,10 +150,31 @@ function Counts({ entries }: { entries: LibraryEntry[] }) {
     [count('watching'), 'watching'],
     [count('planned'), 'on the watchlist'],
   ] as const
-  return parts
-    .filter(([n]) => n > 0)
-    .map(([n, label]) => `${n.toLocaleString('en-GB')} ${label}`)
-    .join(', ')
+  return (
+    <header className={cn('flex flex-col', big ? 'gap-3 pt-2' : 'gap-1.5')}>
+      <h1
+        className={cn(
+          'font-display leading-tight [overflow-wrap:anywhere]',
+          big ? 'text-3xl sm:text-5xl' : 'text-[1.375rem] sm:text-2xl',
+        )}
+      >
+        {hello}
+      </h1>
+      <Facts
+        className={cn('text-muted-foreground', !big && 'text-sm sm:text-[0.9375rem]')}
+        items={parts
+          .filter(([n]) => n > 0)
+          .map(([n, label]) => (
+            <>
+              <span className="text-foreground font-medium tabular-nums">
+                {n.toLocaleString('en-GB')}
+              </span>{' '}
+              {label}
+            </>
+          ))}
+      />
+    </header>
+  )
 }
 
 function SeeAll({ to, children }: { to: string; children: string }) {
@@ -192,15 +217,7 @@ const stillMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce
  * colour, with the rest waiting on a shelf beside it. Stepping on, the next
  * one glides off the shelf into place and the one before goes to the back.
  */
-function NowWatching({
-  entries,
-  hello,
-  counts,
-}: {
-  entries: LibraryEntry[]
-  hello: ReactNode
-  counts: ReactNode
-}) {
+function NowWatching({ entries, greeting }: { entries: LibraryEntry[]; greeting: ReactNode }) {
   const ordered = useSteadyOrder(entries)
   const shown = ordered.slice(0, IN_BAND)
   const [activeId, setActiveId] = useState<string>()
@@ -301,10 +318,7 @@ function NowWatching({
       aria-roledescription={many ? 'carousel' : undefined}
       className="flex min-w-0 flex-col gap-5 pt-2 sm:gap-6"
     >
-      <div className="text-[0.8125rem] sm:text-[0.9375rem]">
-        <h1 className="inline">{hello}</h1>
-        <span className="text-muted-foreground"> · {counts}</span>
-      </div>
+      {greeting}
       <div
         ref={stage}
         className="grid touch-pan-y grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-4 sm:grid-cols-[fit-content(34rem)_minmax(0,1fr)] sm:items-end sm:gap-x-10 sm:gap-y-5"
