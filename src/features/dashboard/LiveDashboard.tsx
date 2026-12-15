@@ -11,6 +11,7 @@ import { Poster } from '@/components/media/Poster'
 import { PosterCard } from '@/components/media/PosterCard'
 import { TitlePair } from '@/components/media/TitlePair'
 import { Button } from '@/components/ui/button'
+import { NativeSelect } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useIdentity } from '@/features/account/useIdentity'
 import { loadCatalogDetails } from '@/features/catalog/api'
@@ -19,9 +20,11 @@ import {
   catalogKeys,
   toMediaSummary,
   useCatalogDetails,
+  useCatalogMeta,
   useCatalogSearch,
   useRecommended,
 } from '@/features/catalog/queries'
+import { COMMON_LANGUAGES } from '@/features/catalog/searchFilters'
 import { RelatedCard } from '@/features/catalog/title/RelatedTitles'
 import { today } from '@/features/library/entry'
 import { airingLine, upcoming } from '@/features/watch/airing'
@@ -109,7 +112,6 @@ export function LiveDashboard() {
               finished={library.data.filter((e) => e.status === 'completed').length}
             />
           </div>
-          <RecentlyAdded entries={library.data} />
           <AlsoWatching entries={alsoWatching} />
           <div className="empty:hidden">
             <WatchNext library={library.data} />
@@ -340,27 +342,6 @@ function NowWatching({
   )
 }
 
-function RecentlyAdded({ entries }: { entries: LibraryEntry[] }) {
-  const added = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6)
-  return (
-    <section aria-labelledby="added-heading" className="min-w-0">
-      <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 id="added-heading" className="section-label">
-          Recently added
-        </h2>
-        <SeeAll to="/library">Library</SeeAll>
-      </div>
-      <ul className={ROW}>
-        {added.map((entry) => (
-          <li key={entry.id}>
-            <PosterCard media={entry.media} isFavorite={entry.isFavorite} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
 /** Everything else in progress, after the one at the top. */
 function AlsoWatching({ entries }: { entries: LibraryEntry[] }) {
   if (entries.length === 0) return null
@@ -420,15 +401,80 @@ function WatchNext({ library }: { library: LibraryEntry[] }) {
 
 /** A quiet strip of what's popular in the catalogue, minus what's already tracked. */
 function Popular({ library }: { library: LibraryEntry[] }) {
-  const popular = useCatalogSearch({ mode: 'browse', kind: 'all', sort: 'popularity' })
+  const [language, setLanguage] = useState('')
+  const [genre, setGenre] = useState('')
+  const meta = useCatalogMeta()
+  const popular = useCatalogSearch({
+    mode: 'browse',
+    kind: 'all',
+    sort: 'popularity',
+    language: language || undefined,
+    genre: genre ? Number(genre) : undefined,
+  })
   const mine = new Set(library.map((e) => e.media.id))
   const items = (popular.data?.pages[0]?.results ?? []).filter((i) => !mine.has(i.key)).slice(0, 6)
-  if (!popular.isPending && !popular.isError && items.length === 0) return null
+  const narrowed = !!language || !!genre
+  if (!narrowed && !popular.isPending && !popular.isError && items.length === 0) return null
+
+  // Films and series share most genre ids; the few they don't still find one or the other.
+  const genres = [
+    ...new Map(
+      [...(meta.data?.genres.movie ?? []), ...(meta.data?.genres.series ?? [])].map((g) => [
+        g.id,
+        g,
+      ]),
+    ).values(),
+  ].sort((a, b) => a.name.localeCompare(b.name))
+  const common = new Set(COMMON_LANGUAGES.map((l) => l.code))
+  const otherLanguages = (meta.data?.languages ?? []).filter((l) => !common.has(l.code))
+  const genreName = genres.find((g) => String(g.id) === genre)?.name
+
   return (
     <section aria-labelledby="popular-heading">
-      <h2 id="popular-heading" className="section-label mb-3">
-        Popular now
-      </h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id="popular-heading" className="section-label">
+          Popular now
+        </h2>
+        <div className="flex gap-2 max-sm:w-full">
+          <NativeSelect
+            aria-label="Language"
+            className="w-40 max-sm:flex-1"
+            value={language}
+            onChange={(e) => setLanguage(e.target.value)}
+          >
+            <option value="">Any language</option>
+            <optgroup label="Common">
+              {COMMON_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.name}
+                </option>
+              ))}
+            </optgroup>
+            {otherLanguages.length > 0 && (
+              <optgroup label="All languages">
+                {otherLanguages.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </NativeSelect>
+          <NativeSelect
+            aria-label="Genre"
+            className="w-40 max-sm:flex-1"
+            value={genre}
+            onChange={(e) => setGenre(e.target.value)}
+          >
+            <option value="">Any genre</option>
+            {genres.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+      </div>
       {popular.isPending ? (
         <div
           role="status"
@@ -441,8 +487,15 @@ function Popular({ library }: { library: LibraryEntry[] }) {
         </div>
       ) : popular.isError ? (
         <ErrorState message={popular.error.message} onRetry={() => void popular.refetch()} />
+      ) : items.length === 0 ? (
+        <p className="text-muted-foreground px-2 py-4 text-sm">
+          {`Nothing popular${genreName ? ` in ${genreName.toLowerCase()}` : ''}${language ? ` in ${languageName(language) ?? language}` : ''} that isn’t already in your library.`}
+        </p>
       ) : (
-        <ul className="grid gap-x-8 sm:grid-cols-2">
+        <ul
+          aria-busy={popular.isPlaceholderData}
+          className="grid gap-x-8 transition-opacity aria-busy:opacity-50 sm:grid-cols-2"
+        >
           {items.map((item) => (
             <li key={item.key}>
               <PopularRow media={toMediaSummary(item)} />
