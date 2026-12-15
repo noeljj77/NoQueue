@@ -32,9 +32,12 @@ testers for now.
   typed plainly: "kis uykusu" finds Kış Uykusu.
 - **Every title shows its neighbours.** A film lists the rest of its collection in order, an anime its prequels and
   sequels, and anything shows more like it, each ready to add from there.
+- **Pick up where you left off.** Home opens on what you're watching, one show at a time in its own colour, with the
+  next ones waiting on a shelf beside it. One tap logs the next episode; an arrow or a swipe brings the next show
+  forward.
 - **What to watch next.** Home suggests titles from what you've finished or favourited, and says which of yours each
   comes from. No model of its own: TMDB's recommendations for up to twenty of your titles are pooled, so something
-  several of them point to comes first.
+  several of them point to comes first. Below that, what's popular now, narrowed to a language or genre if you like.
 - **Exact episode tracking.** Mark one episode, a season, or how far you've got. Rewatching never inflates a count, and
   a show that is still airing is never given a made-up percentage. Home says when the next episode comes out, and a
   tap logged by mistake is undone from the same message.
@@ -49,15 +52,15 @@ testers for now.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/library.webp" alt="The library: posters with English and original titles, status and episode progress"></td>
-    <td width="50%"><img src="docs/images/title.webp" alt="The page for Severance, with its backdrop, status and credits"></td>
+    <td width="50%"><img src="docs/images/library.webp" alt="The library: posters with English and original titles, favourites, status and episode progress"></td>
+    <td width="50%"><img src="docs/images/title.webp" alt="The page for Severance on a band in its colour, with its status, facts, episodes and credits"></td>
   </tr>
   <tr>
-    <td><img src="docs/images/home.webp" alt="Home: totals, and series in progress with a button for the next episode"></td>
+    <td><img src="docs/images/home.webp" alt="Home: a greeting with totals, Frieren in progress with a button to mark episode 19 watched, and the next three shows waiting on a shelf beside it"></td>
     <td><img src="docs/images/showcase.webp" alt="A showcase: two named shelves of spines, some turned to show their posters"></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/images/phones.webp" alt="On a phone: the landing page, three titles selected in the library with buttons to make them Private, Followers or Public, and a title page"></td>
+    <td colspan="2"><img src="docs/images/phones.webp" alt="On a phone: Home with the show in progress and the next ones beside it, three titles selected in the library with buttons to make them Private, Followers or Public, and the page for Severance"></td>
   </tr>
 </table>
 
