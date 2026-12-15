@@ -2,15 +2,15 @@ import { SlidersHorizontal, X } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from '@/components/ui/drawer'
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/responsive-dialog'
 import { cn } from '@/lib/utils'
 
 export interface FilterChip {
@@ -39,23 +39,23 @@ export function FilterField({
 }
 
 interface FilterBarProps {
-  /** Drawer heading and fieldset legend, e.g. "Catalogue filters". */
+  /** Sheet heading and fieldset legend, e.g. "Catalogue filters". */
   title: string
-  /** One line under the drawer heading. */
+  /** One line under the sheet heading. */
   description: string
-  /** The controls; rendered inline on desktop and again in the phone drawer. */
+  /** The controls; rendered inline on desktop and again in the sheet. */
   fields: ReactNode
   chips: FilterChip[]
   onClear: () => void
   /** Grid columns for the desktop row. */
   columnsClassName?: string
-  /** Keep the filters in the drawer on every screen size (for long, rarely used lists). */
+  /** Keep the filters behind the button on every screen size (for long, rarely used lists). */
   collapsed?: boolean
   /** Shown first in the button row, e.g. a search box. */
   leading?: ReactNode
 }
 
-/** Filters in one row on desktop, in a bottom drawer on phones, with removable chips. */
+/** Filters in one row on desktop, in a sheet on phones, with removable chips. */
 export function FilterBar({
   title,
   description,
@@ -77,8 +77,8 @@ export function FilterBar({
 
       <div className="flex flex-wrap items-center gap-2">
         {leading}
-        <Drawer>
-          <DrawerTrigger asChild>
+        <Dialog>
+          <DialogTrigger asChild>
             <Button variant="outline" className={cn(!collapsed && 'md:hidden')}>
               <SlidersHorizontal data-icon="inline-start" aria-hidden />
               Filters
@@ -88,17 +88,17 @@ export function FilterBar({
                 </span>
               )}
             </Button>
-          </DrawerTrigger>
-          <DrawerContent>
-            <DrawerHeader>
-              <DrawerTitle>{title}</DrawerTitle>
-              <DrawerDescription>{description}</DrawerDescription>
-            </DrawerHeader>
-            <fieldset className="grid max-h-[60dvh] gap-4 overflow-y-auto px-4">
+          </DialogTrigger>
+          <DialogContent className="max-h-[92dvh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{title}</DialogTitle>
+              <DialogDescription>{description}</DialogDescription>
+            </DialogHeader>
+            <fieldset className="grid gap-4">
               <legend className="sr-only">{title}</legend>
               {fields}
             </fieldset>
-            <DrawerFooter className="flex-row">
+            <DialogFooter className="flex-row">
               <Button
                 variant="ghost"
                 className="flex-1"
@@ -107,12 +107,12 @@ export function FilterBar({
               >
                 Clear all
               </Button>
-              <DrawerClose asChild>
+              <DialogClose asChild>
                 <Button className="flex-1">Show results</Button>
-              </DrawerClose>
-            </DrawerFooter>
-          </DrawerContent>
-        </Drawer>
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {chips.length > 0 && (
           <ul className="contents" aria-label="Active filters">

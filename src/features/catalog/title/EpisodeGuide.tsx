@@ -1,5 +1,5 @@
 import type { CatalogDetails, CatalogEpisode } from '@catalog/contract'
-import { Check, ChevronDown, Ellipsis, RotateCcw, Undo2 } from 'lucide-react'
+import { Check, ChevronDown, Ellipsis, RotateCcw, Undo2, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
@@ -11,6 +11,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/responsive-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { EntryRow } from '@/features/library/entry'
 import {
@@ -22,6 +30,7 @@ import {
   type ProgressRow,
 } from '@/features/watch/queries'
 import { useStatusSuggestion } from '@/features/watch/useStatusSuggestion'
+import { useIsPhone } from '@/hooks/useIsPhone'
 import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useCatalogEpisodes, type CatalogRef } from '../queries'
@@ -46,6 +55,77 @@ interface Tracking {
   unmark: (season: number, episode?: number) => void
   confirm: (c: Confirmation) => void
   busy: boolean
+}
+
+interface EpisodeAction {
+  icon: LucideIcon
+  label: string
+  run: () => void
+}
+
+/** An episode's other actions: a menu on laptops, a short sheet on phones. */
+function EpisodeActions({
+  episode,
+  title,
+  actions,
+}: {
+  episode: number
+  title: string
+  actions: EpisodeAction[]
+}) {
+  const phone = useIsPhone()
+  const [open, setOpen] = useState(false)
+  const label = `More for episode ${episode}`
+  const trigger = 'hover:bg-muted grid size-11 place-items-center rounded-full'
+  const dots = <Ellipsis aria-hidden className="text-muted-foreground size-4" />
+
+  if (!phone)
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger aria-label={label} className={trigger}>
+          {dots}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {actions.map(({ icon: Icon, label, run }) => (
+            <DropdownMenuItem key={label} onSelect={run}>
+              <Icon aria-hidden />
+              {label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger aria-label={label} className={trigger}>
+        {dots}
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Episode {episode}</DialogTitle>
+          <DialogDescription>{title}</DialogDescription>
+        </DialogHeader>
+        <ul className="-mx-2 grid gap-1">
+          {actions.map(({ icon: Icon, label, run }) => (
+            <li key={label}>
+              <Button
+                variant="ghost"
+                className="h-12 w-full justify-start gap-3 rounded-xl px-3 text-[0.9375rem]"
+                onClick={() => {
+                  setOpen(false)
+                  run()
+                }}
+              >
+                <Icon aria-hidden className="text-muted-foreground" />
+                {label}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </DialogContent>
+    </Dialog>
+  )
 }
 
 function EpisodeRow({
@@ -124,46 +204,29 @@ function EpisodeRow({
         </p>
       </div>
       {tracking && (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={`More for episode ${ep.number}`}
-            className="hover:bg-muted grid size-11 place-items-center rounded-full"
-          >
-            <Ellipsis aria-hidden className="text-muted-foreground size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {watched ? (
-              <>
-                <DropdownMenuItem
-                  onSelect={() =>
-                    tracking.log(
-                      [{ season, episode: ep.number }],
-                      `Rewatch of episode ${ep.number} logged`,
-                    )
-                  }
-                >
-                  <RotateCcw aria-hidden />
-                  Log a rewatch
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={toggle}>
-                  <Undo2 aria-hidden />
-                  Unmark
-                </DropdownMenuItem>
-              </>
-            ) : (
-              <>
-                <DropdownMenuItem onSelect={toggle}>
-                  <Check aria-hidden />
-                  Mark watched
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => onMarkUpTo(ep.number)}>
-                  <Check aria-hidden />
-                  Mark all up to here
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <EpisodeActions
+          episode={ep.number}
+          title={title}
+          actions={
+            watched
+              ? [
+                  {
+                    icon: RotateCcw,
+                    label: 'Log a rewatch',
+                    run: () =>
+                      tracking.log(
+                        [{ season, episode: ep.number }],
+                        `Rewatch of episode ${ep.number} logged`,
+                      ),
+                  },
+                  { icon: Undo2, label: 'Unmark', run: toggle },
+                ]
+              : [
+                  { icon: Check, label: 'Mark watched', run: toggle },
+                  { icon: Check, label: 'Mark all up to here', run: () => onMarkUpTo(ep.number) },
+                ]
+          }
+        />
       )}
     </li>
   )

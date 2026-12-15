@@ -583,6 +583,56 @@ test('15. dialogs and menus pass the accessibility scan too', async ({ person })
   expect(problems).toEqual({})
 })
 
+test('15. on a phone, dialogs are sheets that pass the scan and close with a swipe down', async ({
+  person,
+}) => {
+  const who = await person('pia')
+  const { page } = who
+  await page.setViewportSize({ width: 375, height: 812 })
+  const id = await title({ title: 'Sheet Film' })
+  await track(who, id, { status: 'watching' })
+  const sheet = page.locator('[data-slot=sheet-content]')
+  const problems: Record<string, unknown> = {}
+  for (const theme of ['dark', 'light']) {
+    await page.goto(`/title/${id}`)
+    await page.evaluate(
+      (t) => document.documentElement.classList.toggle('dark', t === 'dark'),
+      theme,
+    )
+    for (const button of [/^Edit entry/, /^Add to collection/]) {
+      await page.getByRole('button', { name: button }).click()
+      await expect(sheet).toBeVisible()
+      await page.waitForTimeout(400)
+      const found = await scan(page)
+      if (found.length) problems[`${button} ${theme}`] = found
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toBeHidden()
+    }
+  }
+  expect(problems).toEqual({})
+
+  // Pulled up by its header it grows to full height; pulled hard down, it closes.
+  await page.getByRole('button', { name: /^Edit entry/ }).click()
+  await expect(sheet).toHaveAttribute('data-height', 'half')
+  const heading = page.getByRole('dialog').getByRole('heading', { name: 'Edit entry' })
+  const pull = async (dy: number) => {
+    const box = await heading.boundingBox()
+    if (!box) throw new Error('The sheet has no heading on screen')
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    for (let i = 1; i <= 10; i++) {
+      await page.mouse.move(x, y + (dy * i) / 10)
+      await page.waitForTimeout(16)
+    }
+    await page.mouse.up()
+  }
+  await pull(-150)
+  await expect(sheet).toHaveAttribute('data-height', 'full')
+  await pull(500)
+  await expect(page.getByRole('dialog')).toBeHidden()
+})
+
 test('1. signing out returns to the landing page and closes the app', async ({ person }) => {
   const { page } = await person('oli')
   await page.goto('/settings')
