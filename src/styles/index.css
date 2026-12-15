@@ -325,6 +325,11 @@
  */
 @utility band {
   background-color: oklch(0.93 0.025 var(--band-hue, 60));
+  /* Eases from one title's colour to the next as the watching row turns. */
+  transition: background-color 500ms ease;
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
   @variant dark {
     background-color: oklch(0.28 0.05 var(--band-hue, 60));
   }

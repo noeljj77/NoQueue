@@ -1,14 +1,21 @@
 import { parseCatalogKey } from '@catalog/contract'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, Library, PencilLine, Plus, Search } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Library,
+  PencilLine,
+  Plus,
+  Search,
+} from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { useTitleBand } from '@/components/layout/useTitleBand'
 import { Poster } from '@/components/media/Poster'
-import { PosterCard } from '@/components/media/PosterCard'
 import { TitlePair } from '@/components/media/TitlePair'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
@@ -39,10 +46,6 @@ import { greeting } from './greeting'
 import { nextEpisode } from './nextEpisode'
 import { ShelfLoader, Spines } from '@/components/feedback/ShelfLoader'
 
-// Phones: a rail that runs off the edge. Wider: whole rows of cards.
-const ROW =
-  'grid gap-x-3 gap-y-8 max-sm:rail max-sm:-mx-4 max-sm:auto-cols-[7.75rem] max-sm:pb-1 max-sm:[--rail-pad:1rem] sm:grid-cols-3 sm:gap-x-4.5 lg:grid-cols-6'
-
 export function LiveDashboard() {
   const identity = useIdentity()
   const library = useMyLibrary()
@@ -60,7 +63,6 @@ export function LiveDashboard() {
   const watching = entries
     .filter((e) => e.status === 'watching')
     .sort((a, b) => b.row.updated_at.localeCompare(a.row.updated_at))
-  const [current, ...alsoWatching] = watching
   const hello = (
     <>
       {greeting()}
@@ -70,8 +72,8 @@ export function LiveDashboard() {
 
   return (
     <div className="flex flex-col gap-10 sm:gap-14">
-      {current ? (
-        <NowWatching entry={current} hello={hello} counts={<Counts entries={entries} />} />
+      {watching.length > 0 ? (
+        <NowWatching entries={watching} hello={hello} counts={<Counts entries={entries} />} />
       ) : (
         <header className="flex flex-col gap-3 pt-2">
           <h1 className="font-display text-3xl leading-tight [overflow-wrap:anywhere] sm:text-5xl">
@@ -112,7 +114,6 @@ export function LiveDashboard() {
               finished={library.data.filter((e) => e.status === 'completed').length}
             />
           </div>
-          <AlsoWatching entries={alsoWatching} />
           <div className="empty:hidden">
             <WatchNext library={library.data} />
           </div>
@@ -161,21 +162,155 @@ function SeeAll({ to, children }: { to: string; children: string }) {
   )
 }
 
-/** The page's top: a greeting, then the title being watched, on a band in its colour. */
+/** How many titles the band takes turns showing; the rest are a link away. */
+const IN_BAND = 8
+
+/**
+ * Keeps the order the titles were first shown in while the page is open, so
+ * logging an episode (which makes that title the latest) doesn't swap the
+ * slide out from under you. New ones join at the end; gone ones drop out.
+ */
+function useSteadyOrder(entries: LibraryEntry[]) {
+  const ids = entries.map((e) => e.id)
+  const [order, setOrder] = useState(ids)
+  const next = [
+    ...order.filter((id) => ids.includes(id)),
+    ...ids.filter((id) => !order.includes(id)),
+  ]
+  if (next.join() !== order.join()) setOrder(next)
+  return next.flatMap((id) => entries.filter((e) => e.id === id))
+}
+
+/**
+ * The page's top: a greeting, then everything being watched, one at a time on
+ * a band in the colour of the one in view. Swipe or step through to log each.
+ */
 function NowWatching({
-  entry,
+  entries,
   hello,
   counts,
 }: {
-  entry: LibraryEntry
+  entries: LibraryEntry[]
   hello: ReactNode
   counts: ReactNode
 }) {
+  const ordered = useSteadyOrder(entries)
+  const shown = ordered.slice(0, IN_BAND)
+  const [active, setActive] = useState(0)
+  const at = Math.min(active, shown.length - 1)
+  const band = useTitleBand<HTMLElement>(shown[at]?.media.title)
+  const rail = useRef<HTMLUListElement>(null)
+
+  // The slide mostly in view is the one the band takes its colour from.
+  useEffect(() => {
+    const root = rail.current
+    if (!root || shown.length < 2) return
+    const observer = new IntersectionObserver(
+      (seen) => {
+        for (const s of seen) {
+          if (s.isIntersecting) setActive(Number((s.target as HTMLElement).dataset.index))
+        }
+      },
+      { root, threshold: 0.6 },
+    )
+    for (const slide of root.children) observer.observe(slide)
+    return () => observer.disconnect()
+  }, [shown.length])
+
+  function go(index: number) {
+    const slide = rail.current?.children[index] as HTMLElement | undefined
+    if (!slide || !rail.current) return
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    rail.current.scrollTo({
+      left:
+        slide.offsetLeft -
+        rail.current.offsetLeft -
+        parseFloat(getComputedStyle(rail.current).paddingLeft),
+      behavior: still ? 'auto' : 'smooth',
+    })
+  }
+
+  const many = shown.length > 1
+  return (
+    <section
+      ref={band}
+      aria-label="Watching"
+      aria-roledescription={many ? 'carousel' : undefined}
+      className="flex min-w-0 flex-col gap-5 pt-2 sm:gap-6"
+    >
+      <div className="text-[0.8125rem] sm:text-[0.9375rem]">
+        <h1 className="inline">{hello}</h1>
+        <span className="text-muted-foreground"> · {counts}</span>
+      </div>
+      <ul
+        ref={rail}
+        className="-mx-4 flex snap-x snap-mandatory scroll-px-4 [scrollbar-width:none] gap-8 overflow-x-auto overscroll-x-contain px-4 sm:mx-0 sm:scroll-px-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
+      >
+        {shown.map((entry, i) => (
+          <li
+            key={entry.id}
+            data-index={i}
+            aria-roledescription={many ? 'slide' : undefined}
+            aria-label={many ? `${i + 1} of ${shown.length}` : undefined}
+            className="w-full shrink-0 snap-start"
+          >
+            <WatchingSlide entry={entry} first={i === 0} />
+          </li>
+        ))}
+      </ul>
+      {many && (
+        <div className="-mt-1 flex items-center justify-between gap-4">
+          <div className="flex items-center">
+            {shown.map((entry, i) => (
+              <button
+                key={entry.id}
+                type="button"
+                onClick={() => go(i)}
+                aria-label={`Show ${entry.media.title}`}
+                aria-current={i === at ? 'true' : undefined}
+                className="group flex h-8 items-center px-1"
+              >
+                <span className="bg-foreground/25 group-hover:bg-foreground/50 group-aria-current:bg-foreground block h-1.5 w-1.5 rounded-full transition-all group-aria-current:w-5" />
+              </button>
+            ))}
+            {ordered.length > IN_BAND && (
+              <span className="ml-2">
+                <SeeAll to="/library?status=watching">{`All ${ordered.length}`}</SeeAll>
+              </span>
+            )}
+          </div>
+          <div className="flex gap-2 max-sm:hidden">
+            <Button
+              size="icon"
+              variant="glass"
+              aria-label="Previous"
+              disabled={at === 0}
+              onClick={() => go(at - 1)}
+            >
+              <ChevronLeft aria-hidden />
+            </Button>
+            <Button
+              size="icon"
+              variant="glass"
+              aria-label="Next"
+              disabled={at === shown.length - 1}
+              onClick={() => go(at + 1)}
+            >
+              <ChevronRight aria-hidden />
+            </Button>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** One title being watched: its poster, where you're up to, and a button to log the next episode. */
+function WatchingSlide({ entry, first }: { entry: LibraryEntry; first: boolean }) {
   const queryClient = useQueryClient()
   const log = useLogEpisodes()
   const undo = useUndoLog()
   const suggest = useStatusSuggestion()
-  const band = useTitleBand<HTMLElement>(entry.media.title)
   const [busy, setBusy] = useState(false)
   const { media, progress, row } = entry
   const isSeries = media.kind === 'series'
@@ -272,101 +407,67 @@ function NowWatching({
 
   const titleId = `now-${entry.id}`
   return (
-    <section ref={band} aria-labelledby={titleId} className="flex flex-col gap-5 pt-2 sm:gap-6">
-      <div className="text-[0.8125rem] sm:text-[0.9375rem]">
-        <h1 className="inline">{hello}</h1>
-        <span className="text-muted-foreground"> · {counts}</span>
-      </div>
-      <div className="relative grid grid-cols-[6.25rem_1fr] items-end gap-x-4 gap-y-4.5 sm:grid-cols-[7.5rem_1fr] sm:grid-rows-[1fr_auto] sm:gap-x-6.5 sm:gap-y-2">
-        <Poster
-          media={media}
-          priority
-          fallbackTitle={false}
-          className="shadow-poster-lift sm:row-span-2"
-        />
-        <div className="flex min-w-0 flex-col gap-1.5 pb-0.5 sm:gap-2">
-          <p className="text-muted-foreground text-[0.8125rem] sm:text-sm">Continue watching</p>
-          <h2
-            id={titleId}
-            className="font-display text-[1.6875rem] leading-[1.05] [overflow-wrap:anywhere] sm:text-[2.5rem]"
+    <div className="relative grid grid-cols-[6.25rem_1fr] items-end gap-x-4 gap-y-4.5 sm:grid-cols-[7.5rem_1fr] sm:grid-rows-[1fr_auto] sm:gap-x-6.5 sm:gap-y-2">
+      <Poster
+        media={media}
+        priority={first}
+        fallbackTitle={false}
+        className="shadow-poster-lift sm:row-span-2"
+      />
+      <div className="flex min-w-0 flex-col gap-1.5 pb-0.5 sm:gap-2">
+        <p className="text-muted-foreground text-[0.8125rem] sm:text-sm">Continue watching</p>
+        <h2
+          id={titleId}
+          className="font-display text-[1.6875rem] leading-[1.05] [overflow-wrap:anywhere] sm:text-[2.5rem]"
+        >
+          <Link
+            to={`/title/${media.id}`}
+            className="rounded-sm after:absolute after:inset-0 after:content-['']"
           >
-            <Link
-              to={`/title/${media.id}`}
-              className="rounded-sm after:absolute after:inset-0 after:content-['']"
-            >
-              {media.title}
-            </Link>
-          </h2>
-          {original && (
-            <p lang={media.originalLanguage ?? undefined} className="text-muted-foreground text-sm">
-              {original}
-            </p>
-          )}
-          <p className="text-muted-foreground text-[0.8125rem] tabular-nums sm:text-[0.9375rem]">
-            {line}
-          </p>
-        </div>
-        <div className="relative z-10 col-span-2 flex gap-2.5 sm:col-span-1 sm:col-start-2 sm:mt-2">
-          {isSeries ? (
-            <Button
-              size="lg"
-              onClick={() => void logNext()}
-              disabled={busy || finished || waiting}
-              aria-describedby={titleId}
-              className="max-sm:h-12 max-sm:flex-1"
-            >
-              {busy ? (
-                <Spines />
-              ) : (
-                !waiting && !finished && <Plus data-icon="inline-start" aria-hidden />
-              )}
-              {markLabel}
-            </Button>
-          ) : (
-            <Button asChild size="lg" className="max-sm:h-12 max-sm:flex-1">
-              <Link to={`/title/${media.id}`} aria-describedby={titleId}>
-                Open
-              </Link>
-            </Button>
-          )}
-          {isSeries && (
-            <Button asChild size="lg" variant="glass" className="max-sm:hidden">
-              <Link to={`/title/${media.id}`} aria-describedby={titleId}>
-                Open
-              </Link>
-            </Button>
-          )}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-/** Everything else in progress, after the one at the top. */
-function AlsoWatching({ entries }: { entries: LibraryEntry[] }) {
-  if (entries.length === 0) return null
-  return (
-    <section aria-labelledby="also-heading" className="min-w-0">
-      <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 id="also-heading" className="section-label">
-          Also watching
+            {media.title}
+          </Link>
         </h2>
-        {entries.length > 6 && (
-          <SeeAll to="/library?status=watching">{`All ${entries.length}`}</SeeAll>
+        {original && (
+          <p lang={media.originalLanguage ?? undefined} className="text-muted-foreground text-sm">
+            {original}
+          </p>
+        )}
+        <p className="text-muted-foreground text-[0.8125rem] tabular-nums sm:text-[0.9375rem]">
+          {line}
+        </p>
+      </div>
+      <div className="relative z-10 col-span-2 flex gap-2.5 sm:col-span-1 sm:col-start-2 sm:mt-2">
+        {isSeries ? (
+          <Button
+            size="lg"
+            onClick={() => void logNext()}
+            disabled={busy || finished || waiting}
+            aria-describedby={titleId}
+            className="max-sm:h-12 max-sm:flex-1"
+          >
+            {busy ? (
+              <Spines />
+            ) : (
+              !waiting && !finished && <Plus data-icon="inline-start" aria-hidden />
+            )}
+            {markLabel}
+          </Button>
+        ) : (
+          <Button asChild size="lg" className="max-sm:h-12 max-sm:flex-1">
+            <Link to={`/title/${media.id}`} aria-describedby={titleId}>
+              Open
+            </Link>
+          </Button>
+        )}
+        {isSeries && (
+          <Button asChild size="lg" variant="glass" className="max-sm:hidden">
+            <Link to={`/title/${media.id}`} aria-describedby={titleId}>
+              Open
+            </Link>
+          </Button>
         )}
       </div>
-      <ul className={ROW}>
-        {entries.slice(0, 6).map((entry) => (
-          <li key={entry.id}>
-            <PosterCard
-              media={entry.media}
-              isFavorite={entry.isFavorite}
-              progress={entry.progress}
-            />
-          </li>
-        ))}
-      </ul>
-    </section>
+    </div>
   )
 }
 
