@@ -42,12 +42,16 @@ testers for now.
   a show that is still airing is never given a made-up percentage. Home says when the next episode comes out, and a
   tap logged by mistake is undone from the same message.
 - **A library that says what you've completed,** with filters, optional ratings, notes and favourites.
+- **Statistics.** Hours watched, worked out from each film's and episode's length, what you've finished, and your top
+  genres and languages. Only you see them unless you choose to show the numbers on your profile.
 - **A showcase.** Arrange what you've finished on shelves of your own: drag, colour, turn posters out, name each shelf,
   and share it with a link.
 - **Privacy per title.** Every entry and collection is private, for followers, or public, whatever your profile is.
 - **Many at once.** Select titles, or everything the current filters show, and make them Private, Followers or Public
   in one go. It works with a thumb on a phone, and can be undone.
-- **On your phone's home screen.** Add it from Safari or Chrome and it opens full screen with its own icon.
+- **Made for a phone as much as a laptop.** Add it to your home screen from Safari or Chrome and it opens full screen
+  with its own icon; dialogs rise from the bottom where a thumb can reach them.
+- **Dark by default,** lit like a cinema, with a light theme for daytime.
 - **Profiles and friends.** Follow requests, a Top 10, collections, sections you can reorder, and blocking.
 
 <table>
@@ -102,16 +106,16 @@ Some problems that were more interesting than they look:
 | ------------- | --------------------------------------------------------------------------------------------- |
 | Database      | 268 pgTAP checks on privacy, blocking, trials, limits and integrity                           |
 | Code          | 162 unit tests, strict TypeScript, ESLint                                                     |
-| Whole app     | 75 Playwright tests on a production build, with the production security headers               |
+| Whole app     | 76 Playwright tests on a production build, with the production security headers               |
 | Accessibility | axe scans (WCAG 2.1 A and AA) of the pages at phone size and the main dialogs, dark and light |
 
-The landing page and showcase work by keyboard alone and respect reduced motion. Not yet tested: Safari, and a screen reader by ear.
+The landing page, the Home band and the showcase work by keyboard alone and respect reduced motion. Not yet tested: Safari, and a screen reader by ear.
 
 ## Built with
 
-**Frontend:** React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, TanStack Query, React Router, Motion<br>
+**Frontend:** React 19, TypeScript 6, Vite 8, Tailwind CSS 4, shadcn/ui, TanStack Query 5, React Router 7, Motion<br>
 **Backend:** Supabase (Postgres, Auth, Storage, Edge Functions on Deno)<br>
-**Testing:** Vitest, Testing Library, Playwright, axe-core, pgTAP<br>
+**Testing:** Vitest 5, Testing Library, Playwright, axe-core, pgTAP<br>
 **Hosting:** Vercel
 
 ## Run it yourself
