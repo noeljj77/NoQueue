@@ -9,7 +9,7 @@ import {
   Plus,
   Search,
 } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/feedback/EmptyState'
@@ -41,6 +41,7 @@ import { ShowcaseInvite } from '@/features/showcase/ShowcaseInvite'
 import { countEpisodesWatched, useLogEpisodes, useUndoLog } from '@/features/watch/queries'
 import { useStatusSuggestion } from '@/features/watch/useStatusSuggestion'
 import { episodePosition, kindLabel, languageName } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import type { MediaSummary } from '@/types/media'
 import { greeting } from './greeting'
 import { nextEpisode } from './nextEpisode'
@@ -181,9 +182,15 @@ function useSteadyOrder(entries: LibraryEntry[]) {
   return next.flatMap((id) => entries.filter((e) => e.id === id))
 }
 
+/** How long a poster takes to glide between the band and the shelf. */
+const GLIDE = { duration: 560, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+
+const stillMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
 /**
- * The page's top: a greeting, then everything being watched, one at a time on
- * a band in the colour of the one in view. Swipe or step through to log each.
+ * The page's top: a greeting, then the title being watched on a band in its
+ * colour, with the rest waiting on a shelf beside it. Stepping on, the next
+ * one glides off the shelf into place and the one before goes to the back.
  */
 function NowWatching({
   entries,
@@ -196,41 +203,97 @@ function NowWatching({
 }) {
   const ordered = useSteadyOrder(entries)
   const shown = ordered.slice(0, IN_BAND)
-  const [active, setActive] = useState(0)
-  const at = Math.min(active, shown.length - 1)
-  const band = useTitleBand<HTMLElement>(shown[at]?.media.title)
-  const rail = useRef<HTMLUListElement>(null)
+  const [activeId, setActiveId] = useState<string>()
+  const [moved, setMoved] = useState<1 | -1 | 0>(0)
+  const at = Math.max(
+    0,
+    shown.findIndex((e) => e.id === activeId),
+  )
+  const current = shown[at]
+  // Round and round: after the last comes the first again.
+  const queue = [...shown.slice(at + 1), ...shown.slice(0, at)]
+  const band = useTitleBand<HTMLElement>(current?.media.title)
+  const stage = useRef<HTMLDivElement>(null)
+  const shelf = useRef<HTMLUListElement>(null)
+  // Where each poster was before a step, relative to the stage.
+  const places = useRef(new Map<string, DOMRect>())
+  const [fit, setFit] = useState(4)
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const many = shown.length > 1
 
-  // The slide mostly in view is the one the band takes its colour from.
-  useEffect(() => {
-    const root = rail.current
-    if (!root || shown.length < 2) return
-    const observer = new IntersectionObserver(
-      (seen) => {
-        for (const s of seen) {
-          if (s.isIntersecting) setActive(Number((s.target as HTMLElement).dataset.index))
-        }
-      },
-      { root, threshold: 0.6 },
-    )
-    for (const slide of root.children) observer.observe(slide)
-    return () => observer.disconnect()
-  }, [shown.length])
-
-  function go(index: number) {
-    const slide = rail.current?.children[index] as HTMLElement | undefined
-    if (!slide || !rail.current) return
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    rail.current.scrollTo({
-      left:
-        slide.offsetLeft -
-        rail.current.offsetLeft -
-        parseFloat(getComputedStyle(rail.current).paddingLeft),
-      behavior: still ? 'auto' : 'smooth',
-    })
+  function where(el: HTMLElement) {
+    const r = el.getBoundingClientRect()
+    const o = stage.current?.getBoundingClientRect()
+    return new DOMRect(r.left - (o?.left ?? 0), r.top - (o?.top ?? 0), r.width, r.height)
   }
 
-  const many = shown.length > 1
+  function go(index: number, direction: 1 | -1) {
+    const target = shown[(index + shown.length) % shown.length]
+    if (!target || target.id === current?.id) return
+    // Going on, the ones passed go to the back of the shelf: they fade in there
+    // rather than fly across it.
+    const steps = (shown.indexOf(target) - at + shown.length) % shown.length
+    const toBack = new Set(
+      direction === 1 ? [current, ...queue.slice(0, steps - 1)].map((e) => e?.id) : [],
+    )
+    places.current = new Map()
+    for (const el of stage.current?.querySelectorAll<HTMLElement>('[data-flip]') ?? []) {
+      const id = el.dataset.flip
+      if (id && !toBack.has(id) && el.offsetWidth > 0) places.current.set(id, where(el))
+    }
+    setMoved(direction)
+    setActiveId(target.id)
+  }
+
+  // Each poster starts where it was and glides to where it is now.
+  useLayoutEffect(() => {
+    if (!moved || !stage.current) return
+    const still = stillMotion()
+    for (const el of stage.current.querySelectorAll<HTMLElement>('[data-flip]')) {
+      if (el.offsetWidth === 0) continue
+      for (const running of el.getAnimations()) running.cancel()
+      if (still) continue
+      const now = where(el)
+      const was = el.dataset.flip ? places.current.get(el.dataset.flip) : undefined
+      if (!was) {
+        el.animate(
+          [
+            { opacity: 0, transform: `translateX(${moved * 24}px)` },
+            { opacity: 1, transform: 'none' },
+          ],
+          { ...GLIDE, fill: 'backwards' },
+        )
+        continue
+      }
+      const dx = was.x - now.x
+      const dy = was.y - now.y
+      const scale = was.width / now.width
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(scale - 1) < 0.01) continue
+      el.animate(
+        [{ transform: `translate(${dx}px, ${dy}px) scale(${scale})` }, { transform: 'none' }],
+        GLIDE,
+      )
+    }
+    places.current = new Map()
+  }, [current?.id, moved])
+
+  // As many as the shelf has room for; the rest come round in turn.
+  useEffect(() => {
+    const ul = shelf.current
+    if (!ul) return
+    const measure = () => {
+      const item = ul.querySelector('li')
+      if (!item || item.offsetWidth === 0) return
+      const gap = parseFloat(getComputedStyle(ul).columnGap) || 0
+      setFit(Math.max(1, Math.floor((ul.clientWidth + gap) / (item.offsetWidth + gap))))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(ul)
+    return () => observer.disconnect()
+  }, [many])
+
+  if (!current) return null
   return (
     <section
       ref={band}
@@ -242,71 +305,122 @@ function NowWatching({
         <h1 className="inline">{hello}</h1>
         <span className="text-muted-foreground"> · {counts}</span>
       </div>
-      <ul
-        ref={rail}
-        className="-mx-4 flex snap-x snap-mandatory scroll-px-4 [scrollbar-width:none] gap-8 overflow-x-auto overscroll-x-contain px-4 sm:mx-0 sm:scroll-px-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
+      <div
+        ref={stage}
+        className="grid touch-pan-y grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-4 sm:grid-cols-[fit-content(34rem)_minmax(0,1fr)] sm:items-end sm:gap-x-10 sm:gap-y-5"
+        onTouchStart={(e) => {
+          const t = e.touches[0]
+          touch.current = t ? { x: t.clientX, y: t.clientY } : null
+        }}
+        onTouchEnd={(e) => {
+          const start = touch.current
+          const t = e.changedTouches[0]
+          touch.current = null
+          if (!many || !start || !t) return
+          const dx = t.clientX - start.x
+          if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(t.clientY - start.y)) return
+          if (dx < 0) go(at + 1, 1)
+          else go(at - 1, -1)
+        }}
       >
-        {shown.map((entry, i) => (
-          <li
-            key={entry.id}
-            data-index={i}
-            aria-roledescription={many ? 'slide' : undefined}
-            aria-label={many ? `${i + 1} of ${shown.length}` : undefined}
-            className="w-full shrink-0 snap-start"
-          >
-            <WatchingSlide entry={entry} first={i === 0} />
-          </li>
-        ))}
-      </ul>
-      {many && (
-        <div className="-mt-1 flex items-center justify-between gap-4">
-          <div className="flex items-center">
-            {shown.map((entry, i) => (
-              <button
-                key={entry.id}
-                type="button"
-                onClick={() => go(i)}
-                aria-label={`Show ${entry.media.title}`}
-                aria-current={i === at ? 'true' : undefined}
-                className="group flex h-8 items-center px-1"
-              >
-                <span className="bg-foreground/25 group-hover:bg-foreground/50 group-aria-current:bg-foreground block h-1.5 w-1.5 rounded-full transition-all group-aria-current:w-5" />
-              </button>
-            ))}
-            {ordered.length > IN_BAND && (
-              <span className="ml-2">
-                <SeeAll to="/library?status=watching">{`All ${ordered.length}`}</SeeAll>
-              </span>
-            )}
-          </div>
-          <div className="flex gap-2 max-sm:hidden">
-            <Button
-              size="icon"
-              variant="glass"
-              aria-label="Previous"
-              disabled={at === 0}
-              onClick={() => go(at - 1)}
-            >
-              <ChevronLeft aria-hidden />
-            </Button>
-            <Button
-              size="icon"
-              variant="glass"
-              aria-label="Next"
-              disabled={at === shown.length - 1}
-              onClick={() => go(at + 1)}
-            >
-              <ChevronRight aria-hidden />
-            </Button>
-          </div>
+        <div className="col-span-2 sm:col-span-1">
+          <WatchingSlide key={current.id} entry={current} moved={moved} />
         </div>
-      )}
+        {many && (
+          <div className="flex items-center gap-4 sm:hidden">
+            <Dots shown={shown} at={at} go={go} />
+          </div>
+        )}
+        {many && (
+          <ul
+            ref={shelf}
+            aria-label="Up next"
+            className="flex justify-end gap-2 sm:justify-start sm:gap-3 sm:pb-1"
+          >
+            {queue.slice(0, fit).map((entry, i) => (
+              <li
+                key={entry.id}
+                className="w-8 shrink-0 sm:w-[5.25rem] max-sm:[&:nth-child(n+4)]:hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => go(shown.indexOf(entry), 1)}
+                  aria-label={`Show ${entry.media.title}`}
+                  className="block w-full rounded-[14px] transition-opacity duration-300 hover:opacity-100 focus-visible:opacity-100"
+                  style={{ opacity: Math.max(0.3, 0.75 - i * 0.14) }}
+                >
+                  <div data-flip={entry.id} className="origin-top-left">
+                    <Poster
+                      media={entry.media}
+                      fallbackTitle={false}
+                      className="max-sm:rounded-md max-sm:shadow-none"
+                    />
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {many && (
+          <div className="col-span-2 flex items-center justify-between gap-4 max-sm:hidden">
+            <div className="flex items-center">
+              <Dots shown={shown} at={at} go={go} />
+              {ordered.length > IN_BAND && (
+                <span className="ml-2">
+                  <SeeAll to="/library?status=watching">{`All ${ordered.length}`}</SeeAll>
+                </span>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button
+                size="icon"
+                variant="glass"
+                aria-label="Previous"
+                onClick={() => go(at - 1, -1)}
+              >
+                <ChevronLeft aria-hidden />
+              </Button>
+              <Button size="icon" variant="glass" aria-label="Next" onClick={() => go(at + 1, 1)}>
+                <ChevronRight aria-hidden />
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   )
 }
 
+/** Which of the titles being watched is in the band, and a way to jump to any. */
+function Dots({
+  shown,
+  at,
+  go,
+}: {
+  shown: LibraryEntry[]
+  at: number
+  go: (index: number, direction: 1 | -1) => void
+}) {
+  return (
+    <div className="flex items-center">
+      {shown.map((entry, i) => (
+        <button
+          key={entry.id}
+          type="button"
+          onClick={() => go(i, i > at ? 1 : -1)}
+          aria-label={`Show ${entry.media.title}`}
+          aria-current={i === at ? 'true' : undefined}
+          className="group flex h-8 items-center px-1"
+        >
+          <span className="bg-foreground/25 group-hover:bg-foreground/50 group-aria-current:bg-foreground block h-1.5 w-1.5 rounded-full transition-all group-aria-current:w-5" />
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** One title being watched: its poster, where you're up to, and a button to log the next episode. */
-function WatchingSlide({ entry, first }: { entry: LibraryEntry; first: boolean }) {
+function WatchingSlide({ entry, moved }: { entry: LibraryEntry; moved: 1 | -1 | 0 }) {
   const queryClient = useQueryClient()
   const log = useLogEpisodes()
   const undo = useUndoLog()
@@ -408,13 +522,17 @@ function WatchingSlide({ entry, first }: { entry: LibraryEntry; first: boolean }
   const titleId = `now-${entry.id}`
   return (
     <div className="relative grid grid-cols-[6.25rem_1fr] items-end gap-x-4 gap-y-4.5 sm:grid-cols-[7.5rem_1fr] sm:grid-rows-[1fr_auto] sm:gap-x-6.5 sm:gap-y-2">
-      <Poster
-        media={media}
-        priority={first}
-        fallbackTitle={false}
-        className="shadow-poster-lift sm:row-span-2"
-      />
-      <div className="flex min-w-0 flex-col gap-1.5 pb-0.5 sm:gap-2">
+      <div data-flip={entry.id} className="origin-top-left sm:row-span-2">
+        <Poster media={media} priority fallbackTitle={false} className="shadow-poster-lift" />
+      </div>
+      <div
+        className={cn(
+          'flex min-w-0 flex-col gap-1.5 pb-0.5 sm:gap-2',
+          moved !== 0 && 'animate-in fade-in-0 duration-500 ease-out motion-reduce:animate-none',
+          moved === 1 && 'slide-in-from-right-6',
+          moved === -1 && 'slide-in-from-left-6',
+        )}
+      >
         <p className="text-muted-foreground text-[0.8125rem] sm:text-sm">Continue watching</p>
         <h2
           id={titleId}
