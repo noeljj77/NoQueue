@@ -399,10 +399,25 @@ function WatchNext({ library }: { library: LibraryEntry[] }) {
   )
 }
 
+const POPULAR_LANGUAGE_KEY = 'noqueue-popular-language'
+const POPULAR_GENRE_KEY = 'noqueue-popular-genre'
+
+/** A choice kept from an earlier visit, if it still looks like one. */
+function kept(key: string, shape: RegExp) {
+  const value = localStorage.getItem(key) ?? ''
+  return shape.test(value) ? value : ''
+}
+
 /** A quiet strip of what's popular in the catalogue, minus what's already tracked. */
 function Popular({ library }: { library: LibraryEntry[] }) {
-  const [language, setLanguage] = useState('')
-  const [genre, setGenre] = useState('')
+  // Remembered on this device, so Home opens on the same language and genre.
+  const [language, setLanguage] = useState(() => kept(POPULAR_LANGUAGE_KEY, /^[a-z]{2,3}$/))
+  const [genre, setGenre] = useState(() => kept(POPULAR_GENRE_KEY, /^\d{1,7}$/))
+  function choose(key: string, value: string, set: (value: string) => void) {
+    set(value)
+    if (value) localStorage.setItem(key, value)
+    else localStorage.removeItem(key)
+  }
   const meta = useCatalogMeta()
   const popular = useCatalogSearch({
     mode: 'browse',
@@ -440,7 +455,7 @@ function Popular({ library }: { library: LibraryEntry[] }) {
             aria-label="Language"
             className="w-40 max-sm:flex-1"
             value={language}
-            onChange={(e) => setLanguage(e.target.value)}
+            onChange={(e) => choose(POPULAR_LANGUAGE_KEY, e.target.value, setLanguage)}
           >
             <option value="">Any language</option>
             <optgroup label="Common">
@@ -464,7 +479,7 @@ function Popular({ library }: { library: LibraryEntry[] }) {
             aria-label="Genre"
             className="w-40 max-sm:flex-1"
             value={genre}
-            onChange={(e) => setGenre(e.target.value)}
+            onChange={(e) => choose(POPULAR_GENRE_KEY, e.target.value, setGenre)}
           >
             <option value="">Any genre</option>
             {genres.map((g) => (
