@@ -324,7 +324,20 @@ function NowWatching({
         }}
       >
         <div className="col-span-2 sm:col-span-1">
-          <WatchingSlide key={current.id} entry={current} moved={moved} />
+          {/* Every title, unseen in the same spot, so the band is always as tall
+              and wide as the largest of them and doesn't jump when stepping on. */}
+          <div className="grid">
+            {shown.map((entry) =>
+              entry.id === current.id ? null : (
+                <div key={entry.id} aria-hidden inert className="invisible [grid-area:1/1]">
+                  <WatchingSlide entry={entry} moved={0} ghost />
+                </div>
+              ),
+            )}
+            <div className="grid [grid-area:1/1]">
+              <WatchingSlide key={current.id} entry={current} moved={moved} />
+            </div>
+          </div>
         </div>
         {many && (
           <div className="flex items-center gap-4 sm:hidden">
@@ -420,7 +433,16 @@ function Dots({
 }
 
 /** One title being watched: its poster, where you're up to, and a button to log the next episode. */
-function WatchingSlide({ entry, moved }: { entry: LibraryEntry; moved: 1 | -1 | 0 }) {
+function WatchingSlide({
+  entry,
+  moved,
+  ghost = false,
+}: {
+  entry: LibraryEntry
+  moved: 1 | -1 | 0
+  /** Laid out only to hold the band's size: no poster, nothing to find or focus. */
+  ghost?: boolean
+}) {
   const queryClient = useQueryClient()
   const log = useLogEpisodes()
   const undo = useUndoLog()
@@ -519,12 +541,16 @@ function WatchingSlide({ entry, moved }: { entry: LibraryEntry; moved: 1 | -1 | 
     }
   }
 
-  const titleId = `now-${entry.id}`
+  const titleId = ghost ? undefined : `now-${entry.id}`
   return (
-    <div className="relative grid grid-cols-[6.25rem_1fr] items-end gap-x-4 gap-y-4.5 sm:grid-cols-[7.5rem_1fr] sm:grid-rows-[1fr_auto] sm:gap-x-6.5 sm:gap-y-2">
-      <div data-flip={entry.id} className="origin-top-left sm:row-span-2">
-        <Poster media={media} priority fallbackTitle={false} className="shadow-poster-lift" />
-      </div>
+    <div className="relative grid grid-cols-[6.25rem_1fr] content-end items-end gap-x-4 gap-y-4.5 sm:grid-cols-[7.5rem_1fr] sm:grid-rows-[1fr_auto] sm:gap-x-6.5 sm:gap-y-2">
+      {ghost ? (
+        <div className="aspect-[2/3] sm:row-span-2" />
+      ) : (
+        <div data-flip={entry.id} className="origin-top-left sm:row-span-2">
+          <Poster media={media} priority fallbackTitle={false} className="shadow-poster-lift" />
+        </div>
+      )}
       <div
         className={cn(
           'flex min-w-0 flex-col gap-1.5 pb-0.5 sm:gap-2',
