@@ -29,7 +29,12 @@ export function ShowcasePage() {
 
 const Shell = ({ children }: { children: React.ReactNode }) => (
   <div className="space-y-8">
-    <h1 className="font-display text-4xl sm:text-5xl">Your showcase</h1>
+    <header>
+      <h1 className="font-display text-4xl sm:text-5xl">Your showcase</h1>
+      <p className="text-muted-foreground mt-2 text-sm">
+        What you’ve finished, on shelves of your own to show people.
+      </p>
+    </header>
     {children}
   </div>
 )

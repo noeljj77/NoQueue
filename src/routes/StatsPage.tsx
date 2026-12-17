@@ -1,5 +1,5 @@
 import { ChartColumn, Search } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
@@ -75,24 +75,17 @@ function StatsView({ stats }: { stats: Stats }) {
 
   return (
     <>
-      <section aria-label="Totals" className="space-y-8">
-        <div>
-          <p className="text-muted-foreground text-sm">Time watched (estimate)</p>
-          <p className="mt-1 text-5xl font-semibold sm:text-6xl">
-            {time.value} <span className="text-muted-foreground text-2xl">{time.unit}</span>
-          </p>
-          <p className="text-muted-foreground mt-2 max-w-xl text-sm">
-            From the length of each film completed and episode watched.
-            {untimed > 0 &&
-              ` ${untimed === 1 ? '1 of them has' : `${untimed} of them have`} no known length and ${untimed === 1 ? 'isn’t' : 'aren’t'} counted.`}
-          </p>
-        </div>
-        <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Tile label="Films completed" value={stats.filmsCompleted} />
-          <Tile label="Series completed" value={stats.seriesCompleted} />
-          <Tile label="Anime completed" value={stats.animeCompleted} />
-          <Tile label="Episodes watched" value={stats.uniqueEpisodes} />
-        </dl>
+      {/* The totals as prose, the way Home and the library give them: no grid of cards. */}
+      <section aria-label="Totals" className="space-y-2.5">
+        <p className="text-4xl leading-tight font-medium tabular-nums">
+          {time.value} {time.unit} watched
+        </p>
+        <Totals stats={stats} />
+        <p className="text-muted-foreground max-w-xl pt-1 text-sm">
+          An estimate, from the length of each film completed and episode watched.
+          {untimed > 0 &&
+            ` ${untimed === 1 ? '1 of them has' : `${untimed} of them have`} no known length and ${untimed === 1 ? 'isn’t' : 'aren’t'} counted.`}
+        </p>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -141,12 +134,53 @@ function StatsView({ stats }: { stats: Stats }) {
   )
 }
 
-function Tile({ label, value }: { label: string; value: number }) {
+/** A count, lit against its muted label. */
+function Count({ n }: { n: number }) {
+  return <span className="text-foreground font-medium">{n.toLocaleString('en-GB')}</span>
+}
+
+/**
+ * "4 films and 3 anime completed · 44 episodes watched": what's behind the hours. Two facts,
+ * so on a phone they stack as two lines rather than wrap with a stray dot.
+ */
+function Totals({ stats }: { stats: Stats }) {
+  const done = (
+    [
+      [stats.filmsCompleted, 'film', 'films'],
+      [stats.seriesCompleted, 'series', 'series'],
+      [stats.animeCompleted, 'anime', 'anime'],
+    ] as const
+  ).filter(([n]) => n > 0)
+  const completed =
+    done.length === 0 ? (
+      'Nothing completed yet'
+    ) : (
+      <>
+        {done.map(([n, one, many], i) => (
+          <Fragment key={one}>
+            {i > 0 && (i === done.length - 1 ? ' and ' : ', ')}
+            <Count n={n} /> {n === 1 ? one : many}
+          </Fragment>
+        ))}{' '}
+        completed
+      </>
+    )
+  const episodes = stats.uniqueEpisodes > 0 && (
+    <>
+      <Count n={stats.uniqueEpisodes} /> {stats.uniqueEpisodes === 1 ? 'episode' : 'episodes'}{' '}
+      watched
+    </>
+  )
   return (
-    <div className="bg-card rounded-2xl p-4">
-      <dt className="text-muted-foreground text-sm">{label}</dt>
-      <dd className="mt-1 text-3xl font-semibold">{value.toLocaleString('en-GB')}</dd>
-    </div>
+    <p className="text-muted-foreground sm:text-lg">
+      <span className="max-sm:block">{completed}</span>
+      {episodes && (
+        <>
+          <span className="max-sm:hidden"> · </span>
+          <span className="max-sm:block">{episodes}</span>
+        </>
+      )}
+    </p>
   )
 }
 

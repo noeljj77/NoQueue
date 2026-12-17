@@ -251,17 +251,20 @@ export function ShowcaseEditor({
       <header className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
         <div>
           <h1 className="font-display text-4xl sm:text-5xl">Your showcase</h1>
-          <p role="status" className="text-muted-foreground mt-2 text-sm">
-            {status === 'saving' ? 'Saving…' : status === 'failed' ? 'Not saved. ' : 'Saved'}
-            {status === 'failed' && (
-              <button
-                type="button"
-                className="text-foreground underline underline-offset-4"
-                onClick={() => saver.retry()}
-              >
-                Try again
-              </button>
-            )}
+          <p className="text-muted-foreground mt-2 text-sm">
+            What you’ve finished, on shelves of your own to show people.{' '}
+            <span role="status" className="inline-block">
+              {status === 'saving' ? 'Saving…' : status === 'failed' ? 'Not saved. ' : 'Saved.'}
+              {status === 'failed' && (
+                <button
+                  type="button"
+                  className="text-foreground underline underline-offset-4"
+                  onClick={() => saver.retry()}
+                >
+                  Try again
+                </button>
+              )}
+            </span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

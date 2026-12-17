@@ -26,7 +26,7 @@ export function FriendsPage() {
   if (isTrial) {
     return (
       <div className="space-y-8">
-        <h1 className="font-display text-4xl sm:text-5xl">Friends</h1>
+        <FriendsHeading />
         <EmptyState icon={Users} title="A trial keeps to itself">
           Nobody can find or follow a trial, and it can’t follow anyone. With a Google account you’d
           find friends by username here, follow them and see what you’ve both watched.
@@ -37,7 +37,7 @@ export function FriendsPage() {
   if (!configured) {
     return (
       <div className="space-y-8">
-        <h1 className="font-display text-4xl sm:text-5xl">Friends</h1>
+        <FriendsHeading />
         <EmptyState icon={Users} title="Friends need an account">
           Sign in to find friends by username and follow them.
         </EmptyState>
@@ -45,6 +45,18 @@ export function FriendsPage() {
     )
   }
   return <LiveFriends />
+}
+
+/** The page's heading where there's nobody to find yet. */
+function FriendsHeading() {
+  return (
+    <header>
+      <h1 className="font-display text-4xl sm:text-5xl">Friends</h1>
+      <p className="text-muted-foreground mt-2 text-sm">
+        People you follow, and what they choose to share.
+      </p>
+    </header>
+  )
 }
 
 const failed = (what: string) => (e: Error) =>

@@ -73,7 +73,7 @@ export function LiveDashboard() {
   )
 
   return (
-    <div className="flex flex-col gap-10 sm:gap-14">
+    <div className="flex flex-col gap-9 sm:gap-14">
       {watching.length > 0 ? (
         <NowWatching entries={watching} greeting={<Greeting hello={hello} entries={entries} />} />
       ) : (
@@ -316,7 +316,24 @@ function NowWatching({ entries, greeting }: { entries: LibraryEntry[]; greeting:
       ref={band}
       aria-label="Watching"
       aria-roledescription={many ? 'carousel' : undefined}
-      className="flex min-w-0 flex-col gap-5 pt-2 sm:gap-6"
+      className="mb-8 flex min-w-0 flex-col gap-5 pt-2 outline-none sm:gap-6"
+      // mb-8 clears the 32px the band's colour runs on below this section, so what follows
+      // sits the usual section gap from the colour's edge, not inside it.
+      // With focus anywhere in the band, the arrow keys step through the shows.
+      onKeyDown={(e) => {
+        if (!many || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+        if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return
+        e.preventDefault()
+        const section = e.currentTarget
+        if (e.key === 'ArrowRight') go(at + 1, 1)
+        else go(at - 1, -1)
+        // A focused button in the slide that left goes with it: keep focus in the band.
+        requestAnimationFrame(() => {
+          if (!section.contains(document.activeElement)) section.focus({ preventScroll: true })
+        })
+      }}
+      tabIndex={-1}
     >
       {greeting}
       <div
@@ -642,9 +659,10 @@ function WatchNext({ library }: { library: LibraryEntry[] }) {
         </h2>
         <SeeAll to="/next">See all</SeeAll>
       </div>
-      <ul className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:scroll-px-0 sm:px-0">
+      {/* Sized and snapped like the poster rails on profiles (DESIGN.md, Layout). */}
+      <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto overscroll-x-contain px-4 pb-3 sm:mx-0 sm:scroll-px-0 sm:px-0">
         {list.map(({ item, because }) => (
-          <li key={item.key} className="w-32 shrink-0 snap-start sm:w-36">
+          <li key={item.key} className="w-[clamp(8.5rem,28vw,10.5rem)] shrink-0 snap-start">
             <RelatedCard
               item={item}
               entry={undefined}
