@@ -1,6 +1,7 @@
 import { fitsTopic, readTopic } from '@catalog/vibes'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { ListChecks, Plus } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { PosterCard } from '@/components/media/PosterCard'
 import { PosterRail, RailItem } from '@/components/media/PosterRail'
@@ -11,7 +12,8 @@ import { RelatedCard } from '@/features/catalog/title/RelatedTitles'
 import type { LibraryEntry } from '@/features/library/queries'
 import { becauseLine } from '@/features/recommended/recommended'
 import type { ProfileCollection } from '@/features/social/audience'
-import { useToggleCollectionItem } from './queries'
+import { PickSeveral } from './PickSeveral'
+import { useAddCollectionItems, useToggleCollectionItem } from './queries'
 
 /** How many of the collection's newest titles to find more like. */
 const SEEDS = 10
@@ -37,6 +39,8 @@ export function CollectionSuggestions({
 }) {
   const meta = useCatalogMeta()
   const toggle = useToggleCollectionItem()
+  const addMany = useAddCollectionItems()
+  const [picking, setPicking] = useState(false)
   const topic = readTopic([collection.name, collection.description], meta.data?.languages ?? [])
 
   const inCollection = new Set(collection.items.map((i) => i.mediaItemId))
@@ -47,7 +51,7 @@ export function CollectionSuggestions({
     .reverse()
     .map((i) => ({ key: i.media.id, title: i.media.title }))
 
-  const fromLibrary = topic
+  const fitting = topic
     ? library
         .filter((e) => !inCollection.has(e.row.media_item_id))
         .filter((e) =>
@@ -62,8 +66,8 @@ export function CollectionSuggestions({
             topic,
           ),
         )
-        .slice(0, FROM_LIBRARY)
     : []
+  const fromLibrary = fitting.slice(0, FROM_LIBRARY)
 
   const request = {
     mode: 'suggest' as const,
@@ -112,7 +116,15 @@ export function CollectionSuggestions({
       </header>
 
       {fromLibrary.length > 0 && (
-        <PosterRail title="From your library">
+        <PosterRail
+          title="From your library"
+          action={
+            <Button variant="ghost" size="sm" onClick={() => setPicking(true)}>
+              <ListChecks data-icon="inline-start" aria-hidden />
+              {fitting.length > FROM_LIBRARY ? `See all ${fitting.length}` : 'Pick several'}
+            </Button>
+          }
+        >
           {fromLibrary.map((entry) => (
             <RailItem key={entry.id}>
               <PosterCard
@@ -162,6 +174,33 @@ export function CollectionSuggestions({
             </RailItem>
           ))}
         </PosterRail>
+      )}
+      {picking && (
+        <PickSeveral
+          collectionName={collection.name}
+          entries={fitting}
+          busy={addMany.isPending}
+          onAdd={(picked) =>
+            addMany.mutate(
+              {
+                collectionId: collection.id,
+                mediaItemIds: picked.map((e) => e.row.media_item_id),
+              },
+              {
+                onSuccess: () => {
+                  toast.success(
+                    picked.length === 1
+                      ? `Added “${picked[0]?.media.title}”`
+                      : `Added ${picked.length} titles`,
+                  )
+                  setPicking(false)
+                },
+                onError: (e) => toast.error('Couldn’t add them', { description: e.message }),
+              },
+            )
+          }
+          onClose={() => setPicking(false)}
+        />
       )}
     </section>
   )

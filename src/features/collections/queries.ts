@@ -156,6 +156,29 @@ export function useToggleCollectionItem() {
   })
 }
 
+/** Several titles into a collection in one request, in the order given. Any already there are skipped. */
+export function useAddCollectionItems() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: async ({
+      collectionId,
+      mediaItemIds,
+    }: {
+      collectionId: string
+      mediaItemIds: string[]
+    }) => {
+      const { error } = await requireSupabase()
+        .from('collection_items')
+        .upsert(
+          mediaItemIds.map((id) => ({ collection_id: collectionId, media_item_id: id })),
+          { onConflict: 'collection_id,media_item_id', ignoreDuplicates: true },
+        )
+      if (error) throw error
+    },
+    onSettled: invalidate,
+  })
+}
+
 export function useReorderCollectionItems() {
   const invalidate = useInvalidate()
   return useMutation({
