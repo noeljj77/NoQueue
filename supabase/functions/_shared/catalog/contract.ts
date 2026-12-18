@@ -58,6 +58,13 @@ export const searchRequestSchema = z.discriminatedUnion('mode', [
     ...sharedFilters,
     country: countryCode.optional(),
     sort: sortSchema.default('popularity'),
+    /** A described search's phrases (see vibes.ts), e.g. ["teen-drama"]. */
+    vibes: z
+      .array(z.string().regex(/^[a-z0-9-]{1,40}$/))
+      .max(8)
+      .optional(),
+    /** What was typed, so a title with exactly that name still comes first. */
+    titled: z.string().trim().min(1).max(200).optional(),
   }),
   z.object({ mode: z.literal('meta') }),
   /** What to watch next, from the signed-in person's own library. */

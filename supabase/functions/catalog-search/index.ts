@@ -10,7 +10,7 @@ import {
   type ProviderMediaType,
 } from '../_shared/catalog/contract.ts'
 import { runRecommended, type Liked } from '../_shared/catalog/recommend.ts'
-import { runCatalogQuery, runPersonQuery } from '../_shared/catalog/search.ts'
+import { runCatalogQuery, runPersonQuery, withExactTitles } from '../_shared/catalog/search.ts'
 import { loadTmdbMeta } from '../_shared/catalog/tmdb.ts'
 import { adapters, admin, dbCached, env, HttpError, serve } from '../_shared/server.ts'
 
@@ -80,5 +80,18 @@ serve({ name: 'search', perMinute: 60, perDay: 2000 }, async (_req, body, userId
   }
 
   if (request.mode === 'person') return runPersonQuery(request, adapters())
+  if (request.mode === 'browse' && request.vibes?.length && request.titled && request.page === 1) {
+    // A description that is also a title's name: ask for both, the title first.
+    const providers = adapters()
+    const { titled, ...browse } = request
+    const [described, searched] = await Promise.all([
+      runCatalogQuery(browse, providers),
+      runCatalogQuery(
+        { mode: 'search', query: titled, kind: browse.kind, page: 1, language: browse.language },
+        providers,
+      ).catch(() => null),
+    ])
+    return withExactTitles(described, searched, titled)
+  }
   return runCatalogQuery(request, adapters())
 })

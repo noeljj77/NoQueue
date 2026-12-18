@@ -5,7 +5,9 @@ import {
   languageLookup,
   readFilters,
   toRequest,
+  withoutPhrase,
 } from './searchFilters'
+import { readDescription } from '@catalog/vibes'
 
 describe('search filters from the URL', () => {
   it('reads valid filters and ignores junk', () => {
@@ -86,5 +88,38 @@ describe('what the search box means', () => {
       toRequest('mohanlal', filters, { type: 'person', id: '82732', name: 'Mohanlal' }),
     ).toEqual({ mode: 'person', personId: '82732', kind: 'all', year: 2016, language: undefined })
     expect(toRequest('premam', filters, null)).toMatchObject({ mode: 'search', query: 'premam' })
+  })
+})
+
+describe('described searches', () => {
+  const base = readFilters(new URLSearchParams())
+
+  it('browse what was described', () => {
+    const description = readDescription('korean thriller series', COMMON_LANGUAGES)
+    if (!description) throw new Error('not read as a description')
+    expect(
+      toRequest('korean thriller series', base, {
+        type: 'description',
+        query: 'korean thriller series',
+        description,
+      }),
+    ).toEqual({
+      mode: 'browse',
+      kind: 'series',
+      year: undefined,
+      language: 'ko',
+      genre: undefined,
+      sort: 'popularity',
+      vibes: ['thriller'],
+      titled: undefined,
+    })
+  })
+
+  it('takes one understood part out of the search', () => {
+    expect(withoutPhrase('Korean thriller', 'korean')).toBe('thriller')
+    expect(withoutPhrase('movies about time   travel', 'time travel')).toBe('movies about')
+    expect(withoutPhrase('rom-com', 'rom-com')).toBe('')
+    // Only whole words.
+    expect(withoutPhrase('teenage drama', 'teen')).toBe('teenage drama')
   })
 })

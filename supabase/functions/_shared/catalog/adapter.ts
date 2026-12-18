@@ -26,6 +26,8 @@ export interface SearchParams {
 export interface BrowseParams extends Omit<SearchParams, 'query'> {
   country?: string
   sort: CatalogSort
+  /** A described search's phrases (see vibes.ts). */
+  vibes?: string[]
 }
 
 /** What one person's list can be narrowed to. */

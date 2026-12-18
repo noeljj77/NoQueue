@@ -172,6 +172,25 @@ export async function runCatalogQuery(
   }
 }
 
+/**
+ * A described search ("revenge") that is also a title ("Revenge"): titles with
+ * exactly that name lead, then the described results, without repeats.
+ */
+export function withExactTitles(
+  described: SearchResponse,
+  searched: SearchResponse | null,
+  query: string,
+): SearchResponse {
+  const wanted = normalizeTitle(query)
+  const exact = (searched?.results ?? []).filter((item) => titleSet(item).has(wanted))
+  if (exact.length === 0) return described
+  const keys = new Set(exact.map((item) => item.key))
+  return {
+    ...described,
+    results: [...exact, ...described.results.filter((item) => !keys.has(item.key))],
+  }
+}
+
 /** One person's films and series. Only TMDB lists people. */
 export async function runPersonQuery(
   request: { personId: string; page: number } & PersonFilters,

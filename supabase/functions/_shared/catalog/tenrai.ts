@@ -328,6 +328,8 @@ export function createTenraiAdapter({
 
     async browse(p: BrowseParams) {
       if (p.kind !== 'anime') return { skipped: 'Tenrai is used for anime only.' }
+      if (p.vibes?.length)
+        return { skipped: 'Searches by description use TMDB, so these are TMDB’s anime.' }
       const skip = unsupported(p)
       if (skip) return skip
       if (p.country && p.country !== 'JP') return { skipped: 'Tenrai lists Japanese anime only.' }

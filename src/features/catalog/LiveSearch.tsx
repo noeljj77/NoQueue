@@ -1,4 +1,6 @@
 import type { KindFilter, Person } from '@catalog/contract'
+import { readDescription } from '@catalog/vibes'
+import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
@@ -14,6 +16,7 @@ import {
   languageLookup,
   readFilters,
   toRequest,
+  withoutPhrase,
   type Lookup,
 } from './searchFilters'
 
@@ -27,14 +30,17 @@ export function LiveSearch() {
   const filters = readFilters(params)
   const meta = useCatalogMeta()
   const personId = params.get('person')
-  // A name opens that person's work; a language on its own browses it, unless the
-  // words themselves were asked for.
+  // A name opens that person's work; a language on its own browses it, and a
+  // description ("teen drama") browses what it describes, unless the words
+  // themselves were asked for.
+  const languages = meta.data?.languages ?? COMMON_LANGUAGES
+  const words = params.get('words') === '1'
+  const asLanguage = query && !filters.language && !words ? languageLookup(query, languages) : null
+  const description = query && !words && !asLanguage ? readDescription(query, languages) : null
   const lookup: Lookup | null =
     personId && /^\d+$/.test(personId)
       ? { type: 'person', id: personId, name: params.get('pname') ?? 'this person' }
-      : query && !filters.language && params.get('words') !== '1'
-        ? languageLookup(query, meta.data?.languages ?? COMMON_LANGUAGES)
-        : null
+      : (asLanguage ?? (description ? { type: 'description', query, description } : null))
   const search = useCatalogSearch(toRequest(query, filters, lookup))
 
   useEffect(() => {
@@ -134,13 +140,21 @@ export function LiveSearch() {
         query={query}
         heading={heading}
         aside={
-          lookup?.type === 'language' && (
-            <p className="text-muted-foreground text-sm">
-              Looking for a title with that name?{' '}
-              <Button variant="link" className="h-auto p-0" onClick={searchWords}>
-                Search the words instead
-              </Button>
-            </p>
+          (lookup?.type === 'language' || lookup?.type === 'description') && (
+            <>
+              {lookup.type === 'description' && (
+                <Understood
+                  parts={lookup.description.parts}
+                  onRemove={(phrase) => setInput(withoutPhrase(input, phrase))}
+                />
+              )}
+              <p className="text-muted-foreground text-sm">
+                Looking for a title with that name?{' '}
+                <Button variant="link" className="h-auto p-0" onClick={searchWords}>
+                  Search the words instead
+                </Button>
+              </p>
+            </>
           )
         }
         kind={filters.kind}
@@ -157,6 +171,36 @@ export function LiveSearch() {
         onOpenChange={setManualOpen}
         initialTitle={query}
       />
+    </div>
+  )
+}
+
+/** What a described search was read as, each part a chip that takes it out of the search. */
+function Understood({
+  parts,
+  onRemove,
+}: {
+  parts: { phrase: string; label: string }[]
+  onRemove: (phrase: string) => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-muted-foreground text-sm">Read as</span>
+      <ul className="flex flex-wrap gap-2" aria-label="What the search was read as">
+        {parts.map((part) => (
+          <li key={part.phrase}>
+            <button
+              type="button"
+              aria-label={`Take “${part.label}” out of the search`}
+              onClick={() => onRemove(part.phrase)}
+              className="bg-card text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-1.5 rounded-full py-1 pr-2 pl-3 text-sm transition-colors outline-none focus-visible:ring-3"
+            >
+              {part.label}
+              <X aria-hidden className="size-3.5" />
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

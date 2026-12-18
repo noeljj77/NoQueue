@@ -293,6 +293,7 @@ Quiet, solid and tactile; one amber button per group at most.
 ### Chips
 
 - **Genre chip:** full-round hairline outline, muted-parchment text, 4px by 12px.
+- **Read-as chip:** on a described search ("korean thriller"), each understood part is a genre-sized chip on the card fill with a small ×; it takes that part out of the search. A plain "Search the words instead" link follows, never more.
 - **Sample-data note:** full-round dashed hairline with a flask icon, 12px label; it marks development sample data and must stay visible wherever samples are shown.
 
 ### Cards / Containers

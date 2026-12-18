@@ -35,6 +35,7 @@ import {
 } from './contract.ts'
 import { fetchJson, ProviderError, type FetchJsonOptions } from './http.ts'
 import { foldLetters } from './letters.ts'
+import { discoverFilters } from './vibes.ts'
 
 const API = 'https://api.themoviedb.org/3'
 const ANIMATION_GENRE = 16
@@ -571,7 +572,43 @@ export function createTmdbAdapter({ token, cached = noCache, http }: TmdbOptions
   const movieRelated = (id: string) =>
     load(`/movie/${id}`, { append_to_response: 'recommendations' }, rawMovieRelated, 'details')
 
+  /** Least votes for a described search's results, so obscure titles don't crowd it. */
+  const DESCRIBED_FLOOR = { movie: 200, tv: 50, anime: 20 }
+
+  /**
+   * The discover filters for a described search ("teen drama"), merged with
+   * genres the caller needs anyway (anime's Animation). Null when the
+   * description doesn't apply to this kind of title, e.g. reality films.
+   */
+  function described(type: 'movie' | 'tv', p: BrowseParams, genres: number[], anime: boolean) {
+    const f = discoverFilters(p.vibes ?? [], type)
+    if (!f) return null
+    const all = [...new Set([...genres, ...f.genres, ...(p.genre ? [p.genre] : [])])]
+    const date = type === 'movie' ? 'primary_release_date' : 'first_air_date'
+    return {
+      // TMDB reads commas as "and" and pipes as "or", but can't mix them.
+      with_genres:
+        all.length > 0 ? all.join(',') : f.anyGenres.length > 0 ? f.anyGenres.join('|') : undefined,
+      with_keywords: f.keywords.length > 0 ? f.keywords.join('|') : undefined,
+      ...(f.years
+        ? { [`${date}.gte`]: `${f.years[0]}-01-01`, [`${date}.lte`]: `${f.years[1]}-12-31` }
+        : {}),
+      'vote_count.gte': DESCRIBED_FLOOR[anime ? 'anime' : type],
+    } satisfies Params
+  }
+
   function discover(type: 'movie' | 'tv', p: BrowseParams, extra: Params = {}) {
+    if (p.vibes?.length) {
+      const genres = extra.with_genres ? [Number(extra.with_genres)] : []
+      const filters = described(type, p, genres, genres.includes(ANIMATION_GENRE))
+      if (!filters)
+        return Promise.resolve<AdapterPage>({
+          items: [],
+          hasMore: false,
+          upstream: ['year', 'language', 'genre'],
+        })
+      extra = { ...extra, ...filters }
+    }
     const today = new Date().toISOString().slice(0, 10)
     const params: Params = {
       page: p.page,

@@ -6,6 +6,7 @@ import {
   type Provider,
   type SearchRequest,
 } from '@catalog/contract'
+import type { Description } from '@catalog/vibes'
 
 export interface CatalogFilters {
   kind: KindFilter
@@ -40,6 +41,8 @@ export function readFilters(params: URLSearchParams): CatalogFilters {
 export type Lookup =
   | { type: 'person'; id: string; name: string }
   | { type: 'language'; code: string; name: string; kind?: KindFilter }
+  /** "teen drama", "korean thriller": genres and stories rather than a name. */
+  | { type: 'description'; query: string; description: Description }
 
 const KIND_WORDS: Record<string, KindFilter> = {
   movie: 'movie',
@@ -83,6 +86,21 @@ export function toRequest(
       year: f.year,
       language: f.language,
     }
+  if (lookup?.type === 'description') {
+    const d = lookup.description
+    const kind = d.kind ?? f.kind
+    return {
+      mode: 'browse',
+      kind,
+      year: f.year,
+      language: d.language?.code ?? f.language,
+      // Genre ids belong to films or series; a kind the words chose may not match.
+      genre: kind === f.kind ? f.genre : undefined,
+      sort: 'popularity',
+      vibes: d.vibes,
+      titled: d.mayBeTitle ? lookup.query : undefined,
+    }
+  }
   if (lookup?.type === 'language')
     return {
       mode: 'browse',
@@ -133,4 +151,13 @@ export function browseHeading(f: CatalogFilters): string {
 export function yearOptions(): number[] {
   const last = new Date().getFullYear() + 1
   return Array.from({ length: last - 1900 + 1 }, (_, i) => last - i)
+}
+
+/** The search with one understood part taken out: "korean thriller" without Korean is "thriller". */
+export function withoutPhrase(query: string, phrase: string): string {
+  const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')
+  return query
+    .replace(new RegExp(`(^|\\s)${escaped}(?=\\s|$)`, 'i'), ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 }

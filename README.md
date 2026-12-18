@@ -28,8 +28,9 @@ testers for now.
 - **Search in any script.** Films and series from TMDB, anime from a second catalogue, searched together. If neither
   has a title, add it by hand. Seen it already? One tap on the result adds it as completed, and the + beside it puts
   it on your watchlist. Back returns to the same place in the results. Type a language ("malayalam", "tamil
-  movies") to browse it, or an actor's or director's name to see everything they're in. Letters like ş, ı or é can be
-  typed plainly: "kis uykusu" finds Kış Uykusu.
+  movies") to browse it, or an actor's or director's name to see everything they're in. Describe what you're after
+  ("teen drama", "korean thriller", "90s anime") and it browses that, showing what it understood. Letters like ş, ı
+  or é can be typed plainly: "kis uykusu" finds Kış Uykusu.
 - **Every title shows its neighbours.** A film lists the rest of its collection in order, an anime its prequels and
   sequels, and anything shows more like it, each ready to add from there.
 - **Pick up where you left off.** Home opens on what you're watching, one show at a time in its own colour, with the
