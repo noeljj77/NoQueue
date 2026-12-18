@@ -11,6 +11,7 @@ import {
 } from '../_shared/catalog/contract.ts'
 import { runRecommended, type Liked } from '../_shared/catalog/recommend.ts'
 import { runCatalogQuery, runPersonQuery, withExactTitles } from '../_shared/catalog/search.ts'
+import { runSuggest } from '../_shared/catalog/suggest.ts'
 import { loadTmdbMeta } from '../_shared/catalog/tmdb.ts'
 import { adapters, admin, dbCached, env, HttpError, serve } from '../_shared/server.ts'
 
@@ -80,6 +81,7 @@ serve({ name: 'search', perMinute: 60, perDay: 2000 }, async (_req, body, userId
   }
 
   if (request.mode === 'person') return runPersonQuery(request, adapters())
+  if (request.mode === 'suggest') return runSuggest(request, adapters())
   if (request.mode === 'browse' && request.vibes?.length && request.titled && request.page === 1) {
     // A description that is also a title's name: ask for both, the title first.
     const providers = adapters()

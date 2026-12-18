@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { CatalogItem, SearchResponse } from './contract.ts'
 import { withExactTitles } from './search.ts'
 import { createTmdbAdapter } from './tmdb.ts'
-import { discoverFilters, readDescription, VIBES } from './vibes.ts'
+import {
+  discoverFilters,
+  fitsTopic,
+  readDescription,
+  readTopic,
+  VIBES,
+  type TopicCandidate,
+} from './vibes.ts'
 
 const LANGUAGES = [
   { code: 'en', name: 'English' },
@@ -221,5 +228,67 @@ describe('withExactTitles', () => {
       described,
     )
     expect(withExactTitles(described, null, 'revenge')).toBe(described)
+  })
+})
+
+describe('readTopic', () => {
+  it('finds what a collection name is about, passing over other words', () => {
+    expect(readTopic(['My anime'])).toMatchObject({ vibes: [], kind: 'anime' })
+    expect(readTopic(['🌧️ Rainy day comfort!'])).toMatchObject({ vibes: ['feel-good'] })
+    expect(readTopic(['Malayalam thrillers to rewatch'])).toMatchObject({
+      vibes: ['thriller'],
+      language: { code: 'ml' },
+    })
+    expect(readTopic(['Best of 2023'])).toBeNull()
+  })
+
+  it('reads the description when the name says nothing', () => {
+    expect(readTopic(['Sunday list', 'Korean dramas for slow evenings'])).toMatchObject({
+      vibes: ['drama'],
+      language: { code: 'ko' },
+    })
+    expect(readTopic(['Sunday list', null])).toBeNull()
+  })
+
+  it('keeps the first kind named rather than giving up', () => {
+    expect(readTopic(['Anime and movies'])?.kind).toBe('anime')
+  })
+})
+
+describe('fitsTopic', () => {
+  const title = (over: Partial<TopicCandidate>): TopicCandidate => ({
+    kind: 'series',
+    category: 'general',
+    originalLanguage: 'en',
+    releaseYear: 2015,
+    genres: [],
+    ...over,
+  })
+  const topic = (name: string) => {
+    const t = readTopic([name])
+    if (!t) throw new Error(`nothing read from ${name}`)
+    return t
+  }
+
+  it('matches kind, language and genres', () => {
+    expect(fitsTopic(title({ category: 'anime' }), topic('Anime'))).toBe(true)
+    expect(fitsTopic(title({}), topic('Anime'))).toBe(false)
+    expect(fitsTopic(title({ kind: 'movie', category: 'anime' }), topic('Movies'))).toBe(true)
+    expect(fitsTopic(title({ category: 'anime' }), topic('Series'))).toBe(false)
+    expect(fitsTopic(title({ originalLanguage: 'ko' }), topic('Korean'))).toBe(true)
+    expect(fitsTopic(title({ genres: ['Drama', 'Crime'] }), topic('Crime'))).toBe(true)
+  })
+
+  it('knows series genres and anime themes by name', () => {
+    expect(fitsTopic(title({ genres: ['Sci-Fi & Fantasy'] }), topic('Sci-fi'))).toBe(true)
+    expect(fitsTopic(title({ category: 'anime', genres: ['Isekai'] }), topic('Isekai'))).toBe(true)
+    expect(fitsTopic(title({ genres: ['Romance', 'Comedy'] }), topic('Romcoms'))).toBe(true)
+    expect(fitsTopic(title({ genres: ['Comedy'] }), topic('Romcoms'))).toBe(false)
+  })
+
+  it('dates decades and leaves stories it can’t see alone', () => {
+    expect(fitsTopic(title({ releaseYear: 1994 }), topic('90s'))).toBe(true)
+    expect(fitsTopic(title({ releaseYear: 2001 }), topic('90s'))).toBe(false)
+    expect(fitsTopic(title({ genres: ['Crime'] }), topic('Heists'))).toBe(false)
   })
 })

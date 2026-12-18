@@ -76,7 +76,7 @@ export function toRequest(
   query: string,
   f: CatalogFilters,
   lookup: Lookup | null = null,
-): Exclude<SearchRequest, { mode: 'meta' | 'recommended' }> {
+): Exclude<SearchRequest, { mode: 'meta' | 'recommended' | 'suggest' }> {
   const shared = { kind: f.kind, year: f.year, language: f.language, genre: f.genre }
   if (lookup?.type === 'person')
     return {

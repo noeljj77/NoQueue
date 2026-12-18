@@ -440,6 +440,7 @@ export function ShowcaseEditor({
       {adding !== null && (
         <AddTitlesDialog
           entries={entries.filter((e) => !find(shelves, e.id))}
+          shelfName={shelves[adding]?.name}
           room={shelves.reduce((n, s) => n + MAX_SPINES - s.spines.length, 0)}
           onAdd={(picked) => {
             void add(adding, picked)

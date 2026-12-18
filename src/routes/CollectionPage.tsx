@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { CollectionCover, VisibilityTag } from '@/features/collections/CollectionCover'
 import { CollectionDialog } from '@/features/collections/CollectionDialog'
+import { CollectionSuggestions } from '@/features/collections/CollectionSuggestions'
 import {
   useCollection,
   useDeleteCollection,
@@ -176,7 +177,7 @@ export function CollectionPage() {
           }
         >
           {isOwn
-            ? 'Add titles from your library here, or use “Add to collection” on any title page.'
+            ? 'Add titles from your library, or take some of the suggestions below.'
             : undefined}
         </EmptyState>
       ) : isOwn ? (
@@ -239,6 +240,10 @@ export function CollectionPage() {
             </li>
           ))}
         </ol>
+      )}
+
+      {isOwn && library.data && (
+        <CollectionSuggestions collection={collection} library={library.data} />
       )}
 
       {editing && (

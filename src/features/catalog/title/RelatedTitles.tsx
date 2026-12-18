@@ -1,4 +1,5 @@
 import type { RelatedItem } from '@catalog/contract'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Poster } from '@/components/media/Poster'
 import { StatusBadge } from '@/components/media/StatusBadge'
@@ -87,12 +88,18 @@ export function RelatedCard({
   entry,
   canAdd,
   note,
+  addTo,
+  action,
 }: {
   item: RelatedItem
   here?: boolean
   entry: LibraryEntry | undefined
   canAdd: boolean
   note?: string
+  /** Where the quick-add buttons put the title too, e.g. a collection. */
+  addTo?: { name: string; add: (mediaItemId: string) => Promise<unknown> }
+  /** Shown in place of the status or quick-add buttons. */
+  action?: ReactNode
 }) {
   const meta = note ?? [item.relation, item.releaseYear].filter(Boolean).join(' · ')
   return (
@@ -126,11 +133,12 @@ export function RelatedCard({
             {here ? 'This one' : meta}
           </p>
         )}
-        {entry ? (
-          <StatusBadge status={entry.status} />
-        ) : (
-          !here && canAdd && <QuickAdd item={item} />
-        )}
+        {action ??
+          (entry ? (
+            <StatusBadge status={entry.status} />
+          ) : (
+            !here && canAdd && <QuickAdd item={item} addTo={addTo} />
+          ))}
       </div>
     </article>
   )

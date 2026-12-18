@@ -33,6 +33,8 @@ export interface Vibe {
   years?: [number, number]
   /** Jargon ("romcom", "isekai") rather than a word a title could be named. */
   coined?: true
+  /** Genre names that together mean this in a library, beyond the genres above. */
+  libraryGenres?: string[][]
 }
 
 // TMDB genre ids. Films and series have different lists: series have no
@@ -218,6 +220,7 @@ export const VIBES: readonly Vibe[] = [
   {
     id: 'romcom',
     coined: true,
+    libraryGenres: [['romance', 'comedy']],
     label: 'Romantic comedy',
     phrases: [
       'romcom',
@@ -242,6 +245,7 @@ export const VIBES: readonly Vibe[] = [
   {
     id: 'teen-drama',
     coined: true,
+    libraryGenres: [['drama', 'school']],
     label: 'Teen drama',
     phrases: ['teen drama', 'teen dramas', 'high school drama', 'high school dramas'],
     movie: { genres: [G.drama], keywords: [6270, 296608] },
@@ -572,6 +576,101 @@ const KIND_LABELS: Record<KindFilter, string> = {
   anime: 'Anime',
 }
 
+/** What a stretch of text was understood to name. */
+interface Reading {
+  vibes: string[]
+  kind?: KindFilter
+  language?: { code: string; name: string }
+  parts: { phrase: string; label: string }[]
+}
+
+const PHRASES = new Map<string, { type: 'vibe'; vibe: Vibe } | { type: 'kind'; kind: KindFilter }>()
+for (const vibe of VIBES) for (const p of vibe.phrases) PHRASES.set(p, { type: 'vibe', vibe })
+for (const [p, kind] of Object.entries(KIND_PHRASES)) PHRASES.set(p, { type: 'kind', kind })
+const LONGEST = Math.max(...[...PHRASES.keys()].map((p) => p.split(' ').length))
+
+const wordsOf = (text: string) =>
+  text
+    .toLocaleLowerCase()
+    .replace(/[’]/g, "'")
+    // Emoji, punctuation and the like: names such as "🌧️ Rainy day comfort!" too.
+    .replace(/[^\p{L}\p{N}'&\s-]+/gu, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+
+/**
+ * Finds the phrases in some words, longest first. Strict: every word must be
+ * understood and kinds or languages can't disagree, else null. Lenient (for a
+ * collection's name): unknown words are passed over and the first kind or
+ * language named wins.
+ */
+function scan(
+  words: string[],
+  languages: readonly { code: string; name: string }[],
+  strict: boolean,
+): Reading | null {
+  const vibes: string[] = []
+  const parts: Reading['parts'] = []
+  let kind: KindFilter | undefined
+  let language: Reading['language']
+  const allLanguages = [...languages, ...KNOWN_LANGUAGES]
+
+  for (let i = 0; i < words.length;) {
+    let taken = 0
+    for (let n = Math.min(LONGEST, words.length - i); n >= 1 && taken === 0; n--) {
+      const phrase = words.slice(i, i + n).join(' ')
+      const found = PHRASES.get(phrase)
+      if (found?.type === 'vibe') {
+        if (!vibes.includes(found.vibe.id)) {
+          vibes.push(found.vibe.id)
+          parts.push({ phrase, label: found.vibe.label })
+        }
+        taken = n
+      } else if (found?.type === 'kind') {
+        if (kind && kind !== found.kind) {
+          if (strict) return null
+        } else if (!kind) {
+          kind = found.kind
+          parts.push({ phrase, label: KIND_LABELS[found.kind] })
+        }
+        taken = n
+      } else if (n === 1) {
+        const alias = LANGUAGE_ALIASES[phrase]
+        const named = allLanguages.find((l) => l.name.toLocaleLowerCase() === phrase)
+        const code = alias?.code ?? named?.code
+        if (code) {
+          if (language && language.code !== code) {
+            if (strict) return null
+          } else if (!language) {
+            const name = named?.name ?? allLanguages.find((l) => l.code === code)?.name ?? phrase
+            language = { code, name }
+            parts.push({
+              phrase,
+              label: alias ? phrase.replace(/^\w/, (c) => c.toUpperCase()) : name,
+            })
+            if (alias?.kind) {
+              if (kind && kind !== alias.kind) {
+                if (strict) return null
+              } else kind = alias.kind
+            }
+          }
+        } else if (strict && !FILLER.has(phrase)) return null
+        taken = 1
+      }
+    }
+    i += taken
+  }
+
+  // Teen and drama together are the teen-drama phrase, said apart.
+  if (vibes.includes('teen') && vibes.includes('drama')) {
+    vibes.splice(vibes.indexOf('drama'), 1)
+    vibes.splice(vibes.indexOf('teen'), 1, 'teen-drama')
+  }
+  // A story only told in one kind decides the kind, when none was named.
+  kind ??= vibes.map((id) => BY_ID.get(id)?.kind).find(Boolean)
+  return { vibes, kind, language, parts }
+}
+
 /**
  * Reads a query as a description, or returns null when any word isn't
  * understood, so titles and names are searched as typed. At least one genre,
@@ -581,85 +680,101 @@ export function readDescription(
   query: string,
   languages: readonly { code: string; name: string }[],
 ): Description | null {
-  const words = query
-    .toLocaleLowerCase()
-    .replace(/[’]/g, "'")
-    .replace(/[,.!?;:]+/g, ' ')
-    .split(/\s+/)
-    .filter(Boolean)
+  const words = wordsOf(query)
   if (words.length === 0 || words.length > 8) return null
+  const reading = scan(words, languages, true)
+  if (!reading || reading.vibes.length === 0) return null
+  const only = reading.parts.length === 1 ? BY_ID.get(reading.vibes[0] ?? '') : undefined
+  return { ...reading, mayBeTitle: !!only && !only.coined }
+}
 
-  const phrases = new Map<
-    string,
-    { type: 'vibe'; vibe: Vibe } | { type: 'kind'; kind: KindFilter }
-  >()
-  for (const vibe of VIBES) for (const p of vibe.phrases) phrases.set(p, { type: 'vibe', vibe })
-  for (const [p, kind] of Object.entries(KIND_PHRASES)) phrases.set(p, { type: 'kind', kind })
-  const longest = Math.max(...[...phrases.keys()].map((p) => p.split(' ').length))
+/** What a collection or shelf seems to be about, from its name. */
+export type Topic = Reading
 
-  const vibes: string[] = []
-  const parts: Description['parts'] = []
-  let kind: KindFilter | undefined
-  let language: Description['language']
-
-  for (let i = 0; i < words.length;) {
-    let matched = false
-    for (let n = Math.min(longest, words.length - i); n >= 1 && !matched; n--) {
-      const phrase = words.slice(i, i + n).join(' ')
-      const found = phrases.get(phrase)
-      if (found?.type === 'vibe') {
-        if (!vibes.includes(found.vibe.id)) {
-          vibes.push(found.vibe.id)
-          parts.push({ phrase, label: found.vibe.label })
-        }
-      } else if (found?.type === 'kind') {
-        if (kind && kind !== found.kind) return null
-        kind = found.kind
-        parts.push({ phrase, label: KIND_LABELS[found.kind] })
-      } else if (n === 1) {
-        const alias = LANGUAGE_ALIASES[phrase]
-        const named = [...languages, ...KNOWN_LANGUAGES].find(
-          (l) => l.name.toLocaleLowerCase() === phrase,
-        )
-        const code = alias?.code ?? named?.code
-        if (code) {
-          if (language && language.code !== code) return null
-          const name =
-            named?.name ??
-            [...languages, ...KNOWN_LANGUAGES].find((l) => l.code === code)?.name ??
-            phrase
-          language = { code, name }
-          parts.push({
-            phrase,
-            label: alias ? phrase.replace(/^\w/, (c) => c.toUpperCase()) : name,
-          })
-          if (alias?.kind) {
-            if (kind && kind !== alias.kind) return null
-            kind = alias.kind
-          }
-        } else if (!FILLER.has(phrase)) return null
-        else {
-          i += 1
-          matched = true
-          continue
-        }
-      } else continue
-      i += n
-      matched = true
-    }
-    if (!matched) return null
+/**
+ * Reads a collection's name (then its description, if the name says nothing)
+ * for genres, stories, a kind or a language, passing over everything else:
+ * "My anime", "Rainy day comfort", "Malayalam thrillers". Null when nothing is
+ * understood, and suggestions then come from what's in it alone.
+ */
+export function readTopic(
+  texts: readonly (string | null | undefined)[],
+  languages: readonly { code: string; name: string }[] = [],
+): Topic | null {
+  for (const text of texts) {
+    if (!text) continue
+    const reading = scan(wordsOf(text).slice(0, 60), languages, false)
+    if (reading && (reading.vibes.length > 0 || reading.kind || reading.language)) return reading
   }
+  return null
+}
 
-  if (vibes.length === 0) return null
-  // Teen and drama together are the teen-drama phrase, typed apart.
-  if (vibes.includes('teen') && vibes.includes('drama')) {
-    vibes.splice(vibes.indexOf('drama'), 1)
-    vibes.splice(vibes.indexOf('teen'), 1, 'teen-drama')
-  }
-  // A story only told in one kind decides the kind, when none was typed.
-  kind ??= vibes.map((id) => BY_ID.get(id)?.kind).find(Boolean)
-  const only = parts.length === 1 ? BY_ID.get(vibes[0] ?? '') : undefined
-  return { vibes, kind, language, parts, mayBeTitle: !!only && !only.coined }
+/** Genre names, as the catalogues give them, for each TMDB genre id. */
+const GENRE_NAMES: Record<number, string[]> = {
+  [G.action]: ['action'],
+  [G.adventure]: ['adventure'],
+  [G.animation]: ['animation'],
+  [G.comedy]: ['comedy'],
+  [G.crime]: ['crime'],
+  [G.documentary]: ['documentary'],
+  [G.drama]: ['drama'],
+  [G.family]: ['family'],
+  [G.fantasy]: ['fantasy'],
+  [G.history]: ['history', 'historical'],
+  [G.horror]: ['horror'],
+  [G.music]: ['music'],
+  [G.mystery]: ['mystery'],
+  [G.romance]: ['romance'],
+  [G.scifi]: ['science fiction', 'sci-fi'],
+  [G.thriller]: ['thriller', 'suspense'],
+  [G.war]: ['war', 'military'],
+  [G.western]: ['western'],
+  [G.tvAction]: ['action & adventure', 'action', 'adventure'],
+  [G.tvKids]: ['kids'],
+  [G.tvReality]: ['reality'],
+  [G.tvScifi]: ['sci-fi & fantasy', 'science fiction', 'sci-fi', 'fantasy'],
+  [G.tvWar]: ['war & politics', 'war', 'military'],
+}
+
+/** A title as the library knows it, enough to tell whether it fits a topic. */
+export interface TopicCandidate {
+  kind: 'movie' | 'series'
+  category: 'general' | 'anime'
+  originalLanguage: string | null
+  releaseYear: number | null
+  genres: readonly string[]
+}
+
+function fitsVibe(vibe: Vibe, genres: ReadonlySet<string>, year: number | null): boolean {
+  if (vibe.years) return year !== null && year >= vibe.years[0] && year <= vibe.years[1]
+  const named = (id: number) => (GENRE_NAMES[id] ?? []).some((n) => genres.has(n))
+  const facetFits = (f: Facet | undefined) =>
+    !!f &&
+    ((f.genres?.length ?? 0) > 0 || (f.anyGenres?.length ?? 0) > 0) &&
+    (f.genres ?? []).every(named) &&
+    (f.anyGenres?.length ? f.anyGenres.some(named) : true)
+  if (facetFits(vibe.movie) || facetFits(vibe.tv)) return true
+  if (vibe.libraryGenres?.some((all) => all.every((n) => genres.has(n)))) return true
+  // MyAnimeList names some stories outright: Isekai, Mecha, School, Slice of Life.
+  return [vibe.label, ...vibe.phrases].some((p) => genres.has(p.toLocaleLowerCase()))
+}
+
+/**
+ * Whether a title already in the library fits a topic: its kind, language and
+ * every genre or story named. Stories the catalogues don't record as genres
+ * (heists, time travel) can't be told from the library, so they fit nothing.
+ */
+export function fitsTopic(title: TopicCandidate, topic: Topic): boolean {
+  if (topic.kind === 'movie' && title.kind !== 'movie') return false
+  if (topic.kind === 'series' && (title.kind !== 'series' || title.category === 'anime'))
+    return false
+  if (topic.kind === 'anime' && title.category !== 'anime') return false
+  if (topic.language && title.originalLanguage !== topic.language.code) return false
+  const genres = new Set(title.genres.map((g) => g.toLocaleLowerCase()))
+  return topic.vibes.every((id) => {
+    const vibe = BY_ID.get(id)
+    return !!vibe && fitsVibe(vibe, genres, title.releaseYear)
+  })
 }
 
 /** One kind of title's TMDB discover filters for a set of phrases, or null when they don't apply to it. */

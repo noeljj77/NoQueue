@@ -19,7 +19,7 @@ export interface CatalogRef {
   providerId: string
 }
 
-type SearchFilters = Exclude<SearchRequest, { mode: 'meta' | 'recommended' }>
+type SearchFilters = Exclude<SearchRequest, { mode: 'meta' | 'recommended' | 'suggest' }>
 
 export const catalogKeys = {
   search: (filters: SearchFilters) => ['catalog', 'search', filters] as const,

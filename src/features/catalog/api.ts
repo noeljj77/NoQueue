@@ -5,6 +5,7 @@ import {
   recommendedResponseSchema,
   saveResponseSchema,
   searchResponseSchema,
+  suggestResponseSchema,
   type CatalogDetails,
   type DetailsRequest,
   type EpisodesResponse,
@@ -54,6 +55,12 @@ export const searchCatalog = (request: SearchRequest, signal?: AbortSignal) =>
 
 export const loadCatalogMeta = (signal?: AbortSignal) =>
   invoke('catalog-search', { mode: 'meta' }, metaResponseSchema, signal)
+
+/** Titles for a collection or shelf: what fits its name and what's like what's in it. */
+export const loadSuggestions = (
+  request: Extract<SearchRequest, { mode: 'suggest' }>,
+  signal?: AbortSignal,
+) => invoke('catalog-search', request, suggestResponseSchema, signal)
 
 /** What to watch next, from the signed-in person's library. */
 export const loadRecommended = (signal?: AbortSignal) =>

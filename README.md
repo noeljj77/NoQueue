@@ -47,6 +47,9 @@ testers for now.
   genres and languages. Only you see them unless you choose to show the numbers on your profile.
 - **A showcase.** Arrange what you've finished on shelves of your own: drag, colour, turn posters out, name each shelf,
   and share it with a link.
+- **Collections that fill themselves.** Name one "Anime" or "Korean thrillers" and it suggests titles: first what's
+  in your library that fits, then new finds like what's in it, added to both in one tap. A shelf's name puts the titles
+  that fit it first.
 - **Privacy per title.** Every entry and collection is private, for followers, or public, whatever your profile is.
 - **Many at once.** Select titles, or everything the current filters show, and make them Private, Followers or Public
   in one go. It works with a thumb on a phone, and can be undone.

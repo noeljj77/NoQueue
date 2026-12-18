@@ -23,8 +23,17 @@ export const shelfRef = ({ type, providerId }: Pick<ShelfTitle, 'type' | 'provid
 export async function addTitle(
   userId: string,
   ref: CatalogRef,
-  { status, visibility, soFar }: AddAs,
+  as: AddAs,
 ): Promise<'added' | 'already there'> {
+  return (await addTitleWithId(userId, ref, as)).outcome
+}
+
+/** As `addTitle`, also saying which media item the title is, to put it somewhere next. */
+export async function addTitleWithId(
+  userId: string,
+  ref: CatalogRef,
+  { status, visibility, soFar }: AddAs,
+): Promise<{ outcome: 'added' | 'already there'; mediaItemId: string }> {
   const db = requireSupabase()
   // Worked out before anything is saved, so a failure leaves nothing half done.
   const details =
@@ -52,7 +61,7 @@ export async function addTitle(
     })
     .select('id')
     .single()
-  if (error?.code === UNIQUE_VIOLATION) return 'already there'
+  if (error?.code === UNIQUE_VIOLATION) return { outcome: 'already there', mediaItemId }
   if (error) throw error
   if (episodes.length > 0) {
     const marked = await db.rpc('set_watched_so_far', {
@@ -66,5 +75,5 @@ export async function addTitle(
       throw marked.error
     }
   }
-  return 'added'
+  return { outcome: 'added', mediaItemId }
 }

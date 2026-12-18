@@ -69,6 +69,21 @@ export const searchRequestSchema = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('meta') }),
   /** What to watch next, from the signed-in person's own library. */
   z.object({ mode: z.literal('recommended') }),
+  /** Titles for a collection or shelf: what fits its name, and what's like what's in it. */
+  z.object({
+    mode: z.literal('suggest'),
+    kind: kindFilterSchema.default('all'),
+    language: languageCode.optional(),
+    vibes: z
+      .array(z.string().regex(/^[a-z0-9-]{1,40}$/))
+      .max(8)
+      .optional(),
+    seeds: z
+      .array(z.object({ key: z.string().max(80), title: z.string().max(300) }))
+      .max(20)
+      .default([]),
+    exclude: z.array(z.string().max(80)).max(500).default([]),
+  }),
   /** Everything one person (TMDB) acted in or directed. */
   z.object({
     mode: z.literal('person'),
@@ -250,6 +265,9 @@ export const recommendedResponseSchema = z.object({
   basedOn: z.number().int(),
 })
 export type RecommendedResponse = z.infer<typeof recommendedResponseSchema>
+
+export const suggestResponseSchema = z.object({ suggestions: z.array(recommendationSchema) })
+export type SuggestResponse = z.infer<typeof suggestResponseSchema>
 
 export const episodeSchema = z.object({
   number: z.number().int(),

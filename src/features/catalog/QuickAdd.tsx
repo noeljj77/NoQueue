@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { Spines } from '@/components/feedback/ShelfLoader'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { addTitle } from '@/features/landing/addTitle'
+import { addTitleWithId } from '@/features/landing/addTitle'
 import { usePreferences } from '@/features/preferences/usePreferences'
 import type { LibraryStatus, Visibility } from '@/types/media'
 
@@ -21,15 +21,18 @@ const WHO_SEES: Record<Visibility, string> = {
  */
 export function QuickAdd({
   item,
+  addTo,
 }: {
   item: Pick<CatalogItem, 'provider' | 'providerMediaType' | 'providerId' | 'title'>
+  /** Somewhere to put the title too once it's in the library, e.g. a collection. */
+  addTo?: { name: string; add: (mediaItemId: string) => Promise<unknown> }
 }) {
   const { user } = useAuth()
   const [preferences, , { loading }] = usePreferences()
   const queryClient = useQueryClient()
   const add = useMutation({
-    mutationFn: ({ userId, status }: { userId: string; status: LibraryStatus }) =>
-      addTitle(
+    mutationFn: async ({ userId, status }: { userId: string; status: LibraryStatus }) => {
+      const { mediaItemId } = await addTitleWithId(
         userId,
         {
           provider: item.provider,
@@ -41,16 +44,19 @@ export function QuickAdd({
           visibility: preferences.defaultEntryVisibility,
           soFar: { type: status === 'completed' ? 'all' : 'none' },
         },
-      ),
+      )
+      if (addTo) await addTo.add(mediaItemId)
+    },
     onSuccess: (_, { status }) =>
-      toast.success(`${item.title} · ${status === 'completed' ? 'Seen' : 'Watchlist'}`, {
-        description: WHO_SEES[preferences.defaultEntryVisibility],
-      }),
+      toast.success(
+        `${item.title} · ${status === 'completed' ? 'Seen' : 'Watchlist'}${addTo ? ` · in “${addTo.name}”` : ''}`,
+        { description: WHO_SEES[preferences.defaultEntryVisibility] },
+      ),
     onError: (error) => toast.error(`Couldn’t add ${item.title}`, { description: error.message }),
     onSettled: () =>
       Promise.all(
-        [['library'], ['stats'], ['media-item'], ['social'], ['showcase']].map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
+        [['library'], ['stats'], ['media-item'], ['social'], ['showcase'], ['collections']].map(
+          (queryKey) => queryClient.invalidateQueries({ queryKey }),
         ),
       ),
   })
