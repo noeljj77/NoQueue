@@ -57,7 +57,8 @@ export function PickSeveral({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      {/* A column: only the list scrolls, between the filter and the footer. */}
+      <DialogContent className="flex max-h-[min(88dvh,46rem)] flex-col sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>From your library</DialogTitle>
           <DialogDescription>
@@ -68,7 +69,7 @@ export function PickSeveral({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <div className="relative flex-1">
             <Search
               aria-hidden
@@ -98,7 +99,11 @@ export function PickSeveral({
           </Button>
         </div>
 
-        <ul aria-label="Titles to add" className="-mx-1 max-h-[50vh] overflow-y-auto px-1">
+        <ul
+          aria-label="Titles to add"
+          // On phones the sheet scrolls its middle itself; on laptops only the list scrolls.
+          className="-mx-1 px-1 sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:overscroll-contain"
+        >
           {shown.length === 0 ? (
             <li className="text-muted-foreground py-8 text-center text-sm">No titles match.</li>
           ) : (
@@ -147,7 +152,7 @@ export function PickSeveral({
           )}
         </ul>
 
-        <DialogFooter>
+        <DialogFooter className="static shrink-0">
           <Button variant="ghost" disabled={busy} onClick={onClose}>
             Cancel
           </Button>
