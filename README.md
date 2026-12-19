@@ -48,8 +48,8 @@ testers for now.
 - **A showcase.** Arrange what you've finished on shelves of your own: drag, colour, turn posters out, name each shelf,
   and share it with a link.
 - **Collections that fill themselves.** Name one "Anime" or "Korean thrillers" and it suggests titles: first what's
-  in your library that fits, then new finds like what's in it, added to both in one tap. A shelf's name puts the titles
-  that fit it first.
+  in your library that fits, then new finds like what's in it, added to both in one tap. Tick several from your library
+  and add them at once. A shelf's name puts the titles that fit it first.
 - **Privacy per title.** Every entry and collection is private, for followers, or public, whatever your profile is.
 - **Many at once.** Select titles, or everything the current filters show, and make them Private, Followers or Public
   in one go. It works with a thumb on a phone, and can be undone.
@@ -109,7 +109,7 @@ Some problems that were more interesting than they look:
 | Layer         | What is checked                                                                               |
 | ------------- | --------------------------------------------------------------------------------------------- |
 | Database      | 268 pgTAP checks on privacy, blocking, trials, limits and integrity                           |
-| Code          | 162 unit tests, strict TypeScript, ESLint                                                     |
+| Code          | 197 unit tests, strict TypeScript, ESLint                                                     |
 | Whole app     | 76 Playwright tests on a production build, with the production security headers               |
 | Accessibility | axe scans (WCAG 2.1 A and AA) of the pages at phone size and the main dialogs, dark and light |
 
