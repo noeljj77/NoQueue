@@ -51,7 +51,8 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'bg-popover text-popover-foreground ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-5 rounded-2xl p-6 text-sm shadow-[0_30px_60px_-20px_oklch(0.05_0.02_50/0.7)] ring-1 duration-150 outline-none sm:max-w-md',
+          // Its own scroll box, so the sticky footer pins to the dialog, not the page behind it.
+          'bg-popover text-popover-foreground ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-5 overflow-y-auto overscroll-contain rounded-2xl p-6 text-sm shadow-[0_30px_60px_-20px_oklch(0.05_0.02_50/0.7)] ring-1 duration-150 outline-none sm:max-w-md',
           className,
         )}
         {...props}

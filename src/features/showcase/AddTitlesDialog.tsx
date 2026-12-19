@@ -98,7 +98,8 @@ export function AddTitlesDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[92dvh] sm:max-w-2xl">
+      {/* A column: only the titles scroll, between the search and the footer. */}
+      <DialogContent className="flex max-h-[min(92dvh,52rem)] flex-col sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Add titles</DialogTitle>
           <DialogDescription>
@@ -109,7 +110,7 @@ export function AddTitlesDialog({
         </DialogHeader>
         {entries.length > 0 && (
           <>
-            <div className="relative">
+            <div className="relative shrink-0">
               <Search
                 aria-hidden
                 className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
@@ -123,7 +124,7 @@ export function AddTitlesDialog({
                 className="pl-9"
               />
             </div>
-            <div className="-mx-1 max-h-[52dvh] space-y-5 overflow-y-auto p-1">
+            <div className="-mx-1 min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-1">
               {fitting.length > 0 && (
                 <section aria-labelledby="fitting-heading" className="space-y-2">
                   <h3 id="fitting-heading" className="text-muted-foreground text-sm">
@@ -145,7 +146,7 @@ export function AddTitlesDialog({
             </div>
           </>
         )}
-        <DialogFooter>
+        <DialogFooter className="static shrink-0">
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
