@@ -8,6 +8,7 @@ import {
   PencilLine,
   Plus,
   Search,
+  RefreshCw,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -31,6 +32,7 @@ import {
   useCatalogMeta,
   useCatalogSearch,
   useRecommended,
+  useRefreshRecommended,
 } from '@/features/catalog/queries'
 import { COMMON_LANGUAGES } from '@/features/catalog/searchFilters'
 import { RelatedCard } from '@/features/catalog/title/RelatedTitles'
@@ -649,6 +651,7 @@ function WatchingSlide({
 /** A row of what people who liked the same titles went on to. Quiet until it has some. */
 function WatchNext({ library }: { library: LibraryEntry[] }) {
   const recommended = useRecommended()
+  const refresh = useRefreshRecommended()
   const list = notYetAdded(recommended.data?.recommendations ?? [], library).slice(0, 10)
   if (list.length === 0) return null
   return (
@@ -657,7 +660,24 @@ function WatchNext({ library }: { library: LibraryEntry[] }) {
         <h2 id="next-heading" className="section-label">
           What to watch next
         </h2>
-        <SeeAll to="/next">See all</SeeAll>
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => refresh.mutate()}
+            disabled={refresh.isPending}
+            className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-1.5 text-sm transition-colors disabled:opacity-60"
+          >
+            <RefreshCw
+              aria-hidden
+              className={cn(
+                'size-3.5',
+                refresh.isPending && 'animate-spin motion-reduce:animate-none',
+              )}
+            />
+            {refresh.isPending ? 'Finding others…' : 'Show others'}
+          </button>
+          <SeeAll to="/next">See all</SeeAll>
+        </div>
       </div>
       {/* Sized and snapped like the poster rails on profiles (DESIGN.md, Layout). */}
       <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto overscroll-x-contain px-4 pb-3 sm:mx-0 sm:scroll-px-0 sm:px-0">

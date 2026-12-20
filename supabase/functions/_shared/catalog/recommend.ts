@@ -22,9 +22,16 @@ export const SEEDS = 20
 export const SHOWN = 20
 const AT_ONCE = 5
 
-/** Finished or favourite TMDB titles, favourites and the best rated first. Low ratings say "not this". */
-export function chooseSeeds(library: Liked[]): Liked[] {
-  return library
+/** How many of the best-liked titles stay when the rest are mixed. */
+export const KEPT = 5
+
+/**
+ * Finished or favourite TMDB titles, favourites and the best rated first. Low ratings say "not this".
+ * Given `random`, only the top few stay and the rest are drawn from everything else liked, so asking
+ * again turns up other titles.
+ */
+export function chooseSeeds(library: Liked[], random?: () => number): Liked[] {
+  const liked = library
     .filter(
       (e) =>
         e.key.startsWith('tmdb-') &&
@@ -36,7 +43,13 @@ export function chooseSeeds(library: Liked[]): Liked[] {
         (b.rating ?? 0) - (a.rating ?? 0) ||
         b.updatedAt.localeCompare(a.updatedAt),
     )
-    .slice(0, SEEDS)
+  if (!random || liked.length <= SEEDS) return liked.slice(0, SEEDS)
+  const rest = liked.slice(KEPT)
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[rest[i], rest[j]] = [rest[j], rest[i]]
+  }
+  return [...liked.slice(0, KEPT), ...rest.slice(0, SEEDS - KEPT)]
 }
 
 /** How much one liked title's word counts: a 10 or a favourite more than a 6. */
@@ -48,6 +61,7 @@ export function weightOf(seed: Liked): number {
 export function rankRecommendations(
   lists: { seed: Liked; items: CatalogItem[] }[],
   owned: ReadonlySet<string>,
+  random?: () => number,
 ): Recommendation[] {
   const pooled = new Map<
     string,
@@ -66,21 +80,32 @@ export function rankRecommendations(
       pooled.set(item.key, entry)
     })
   }
-  return [...pooled.values()]
-    .sort(
-      (a, b) =>
-        b.score - a.score ||
-        b.votes.length - a.votes.length ||
-        (b.item.score ?? 0) - (a.item.score ?? 0),
-    )
+  const ranked = [...pooled.values()].sort(
+    (a, b) =>
+      b.score - a.score ||
+      b.votes.length - a.votes.length ||
+      (b.item.score ?? 0) - (a.item.score ?? 0),
+  )
+  return (random ? draw(ranked, random) : ranked.slice(0, SHOWN)).map(({ item, votes }) => ({
+    item: toRelated(item),
+    because: votes
+      .sort((a, b) => b.part - a.part)
+      .slice(0, 3)
+      .map((v) => v.title),
+  }))
+}
+
+/** Asked again: SHOWN drawn from the best three times as many, kept in ranked order. */
+function draw<T>(ranked: T[], random: () => number): T[] {
+  const pool = ranked.slice(0, SHOWN * 3).map((item, rank) => ({ item, rank }))
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[pool[i], pool[j]] = [pool[j], pool[i]]
+  }
+  return pool
     .slice(0, SHOWN)
-    .map(({ item, votes }) => ({
-      item: toRelated(item),
-      because: votes
-        .sort((a, b) => b.part - a.part)
-        .slice(0, 3)
-        .map((v) => v.title),
-    }))
+    .sort((a, b) => a.rank - b.rank)
+    .map((p) => p.item)
 }
 
 export async function inBatches<T, R>(items: T[], run: (item: T) => Promise<R>) {
@@ -94,8 +119,10 @@ export async function inBatches<T, R>(items: T[], run: (item: T) => Promise<R>) 
 export async function runRecommended(
   library: Liked[],
   tmdb: CatalogAdapter,
+  mix = false,
 ): Promise<RecommendedResponse> {
-  const seeds = chooseSeeds(library)
+  const random = mix ? Math.random : undefined
+  const seeds = chooseSeeds(library, random)
   if (!tmdb.recommendations || seeds.length === 0)
     return { recommendations: [], basedOn: seeds.length }
   const ask = tmdb.recommendations.bind(tmdb)
@@ -113,7 +140,7 @@ export async function runRecommended(
   // One title TMDB can't find is fine; nothing at all means TMDB is down.
   if (failure && lists.every((l) => l.items.length === 0)) throw failure
   return {
-    recommendations: rankRecommendations(lists, new Set(library.map((e) => e.key))),
+    recommendations: rankRecommendations(lists, new Set(library.map((e) => e.key)), random),
     basedOn: seeds.length,
   }
 }

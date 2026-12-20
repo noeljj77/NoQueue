@@ -1,5 +1,11 @@
 import type { CatalogItem, ProviderMediaType, Provider, SearchRequest } from '@catalog/contract'
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { requireSupabase } from '@/lib/supabase'
 import type { EntryRow } from '@/features/library/entry'
@@ -104,6 +110,16 @@ export function useRecommended() {
     staleTime: 30 * 60_000,
     gcTime: 60 * 60_000,
     retry: false,
+  })
+}
+
+/** Asks again from a different mix of liked titles, and shows that everywhere. */
+export function useRefreshRecommended() {
+  const { user } = useAuth()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => loadRecommended(undefined, true),
+    onSuccess: (data) => client.setQueryData(catalogKeys.recommended(user?.id), data),
   })
 }
 

@@ -77,7 +77,7 @@ serve({ name: 'search', perMinute: 60, perDay: 2000 }, async (_req, body, userId
   if (request.mode === 'recommended') {
     const tmdb = adapters().tmdb
     if (!tmdb) throw new HttpError(503, 'not_configured', 'The TMDB catalogue isn’t configured yet')
-    return runRecommended(await libraryOf(userId), tmdb)
+    return runRecommended(await libraryOf(userId), tmdb, request.mix)
   }
 
   if (request.mode === 'person') return runPersonQuery(request, adapters())

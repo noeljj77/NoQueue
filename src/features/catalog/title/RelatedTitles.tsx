@@ -129,7 +129,12 @@ export function RelatedCard({
           </Link>
         )}
         {(meta || here) && (
-          <p className={cn('text-muted-foreground text-xs', note ? 'line-clamp-2' : 'truncate')}>
+          <p
+            className={cn(
+              'text-muted-foreground text-xs',
+              note ? 'line-clamp-2 min-h-8' : 'truncate',
+            )}
+          >
             {here ? 'This one' : meta}
           </p>
         )}

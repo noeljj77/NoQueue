@@ -63,8 +63,8 @@ export const loadSuggestions = (
 ) => invoke('catalog-search', request, suggestResponseSchema, signal)
 
 /** What to watch next, from the signed-in person's library. */
-export const loadRecommended = (signal?: AbortSignal) =>
-  invoke('catalog-search', { mode: 'recommended' }, recommendedResponseSchema, signal)
+export const loadRecommended = (signal?: AbortSignal, mix = false) =>
+  invoke('catalog-search', { mode: 'recommended', mix }, recommendedResponseSchema, signal)
 
 export async function loadCatalogDetails(
   request: Omit<DetailsRequest, 'season' | 'page'>,

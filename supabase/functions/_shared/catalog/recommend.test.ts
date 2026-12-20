@@ -2,7 +2,14 @@ import { describe, expect, it, vi } from 'vitest'
 import type { CatalogAdapter } from './adapter.ts'
 import { catalogKey, type CatalogItem } from './contract.ts'
 import { ProviderError } from './http.ts'
-import { chooseSeeds, rankRecommendations, runRecommended, SEEDS, type Liked } from './recommend.ts'
+import {
+  chooseSeeds,
+  KEPT,
+  rankRecommendations,
+  runRecommended,
+  SEEDS,
+  type Liked,
+} from './recommend.ts'
 
 function liked(id: string, extra: Partial<Liked> = {}): Liked {
   return {
@@ -67,6 +74,16 @@ describe('choosing what to ask about', () => {
   it('asks about twenty at most', () => {
     const many = Array.from({ length: 50 }, (_, i) => liked(String(i)))
     expect(chooseSeeds(many)).toHaveLength(SEEDS)
+  })
+
+  it('keeps the best liked and mixes the rest when asked again', () => {
+    const many = Array.from({ length: 50 }, (_, i) => liked(String(i), { rating: 10 - i / 10 }))
+    let n = 0.37
+    const seeds = chooseSeeds(many, () => (n = (n * 7.13) % 1))
+    expect(seeds).toHaveLength(SEEDS)
+    expect(seeds.slice(0, KEPT)).toEqual(chooseSeeds(many).slice(0, KEPT))
+    expect(seeds.map((s) => s.key)).not.toEqual(chooseSeeds(many).map((s) => s.key))
+    expect(new Set(seeds.map((s) => s.key)).size).toBe(SEEDS)
   })
 })
 

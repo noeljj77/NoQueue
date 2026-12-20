@@ -68,7 +68,7 @@ export const searchRequestSchema = z.discriminatedUnion('mode', [
   }),
   z.object({ mode: z.literal('meta') }),
   /** What to watch next, from the signed-in person's own library. */
-  z.object({ mode: z.literal('recommended') }),
+  z.object({ mode: z.literal('recommended'), mix: z.boolean().optional() }),
   /** Titles for a collection or shelf: what fits its name, and what's like what's in it. */
   z.object({
     mode: z.literal('suggest'),
