@@ -14,6 +14,7 @@ const browser = process.env.E2E_BROWSER as 'firefox' | 'webkit' | undefined
  */
 export default defineConfig({
   testDir: 'e2e',
+  globalSetup: './e2e/stack.ts',
   outputDir: `test-results/run-${PORT}`,
   // One worker: the tests share a catalogue and a rate-limited provider.
   workers: 1,

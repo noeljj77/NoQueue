@@ -31,3 +31,16 @@ export function localStack(): Stack {
   cached = { url, anonKey, serviceKey }
   return cached
 }
+
+/** Stops the run at once, with what to do, instead of failing test by test. */
+export default async function checkFunctions() {
+  const { url } = localStack()
+  const answer = await fetch(`${url}/functions/v1/catalog-details`, {
+    method: 'OPTIONS',
+    signal: AbortSignal.timeout(20_000),
+  }).catch(() => null)
+  if (!answer?.ok)
+    throw new Error(
+      'The local Edge Functions aren’t answering. Start them with: npx supabase functions serve --env-file supabase/functions/.env',
+    )
+}
