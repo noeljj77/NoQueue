@@ -2,3 +2,6 @@ dist
 coverage
 node_modules
 package-lock.json
+# Hidden folders, except the workflows
+.*/
+!.github/

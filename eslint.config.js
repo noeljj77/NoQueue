@@ -6,7 +6,16 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'test-results', 'playwright-report', 'supabase/functions'] },
+  {
+    ignores: [
+      '**/.*/**',
+      'dist',
+      'coverage',
+      'test-results',
+      'playwright-report',
+      'supabase/functions',
+    ],
+  },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.strict],

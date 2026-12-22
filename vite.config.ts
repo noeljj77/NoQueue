@@ -52,6 +52,14 @@ export default defineConfig({
     env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' },
     // The catalogue adapters are runtime-neutral, so their tests run here too.
     // pgTAP tests (supabase/tests) run with `npx supabase test db`.
-    exclude: ['node_modules', 'dist', 'supabase/tests/**', 'e2e/**', 'test-results/**'],
+    // Hidden folders can hold whole copies of the project.
+    exclude: [
+      '**/node_modules/**',
+      '**/.*/**',
+      'dist',
+      'supabase/tests/**',
+      'e2e/**',
+      'test-results/**',
+    ],
   },
 })
