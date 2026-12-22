@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { saveCatalogItem } from '@/features/catalog/api'
 import { fetchAll } from '@/lib/fetchAll'
+import { refreshEntries } from '@/lib/refreshEntries'
 import { requireSupabase } from '@/lib/supabase'
 import type { EpisodeProgress, LibraryEntrySummary, LibraryStatus, Visibility } from '@/types/media'
 import { completionPatch, type EntryRow, type EntryWrite } from './entry'
@@ -15,7 +16,7 @@ const ENTRY_SELECT = `*,
     poster_url, backdrop_url, overview, genres, known_episode_count, runtime_minutes,
     media_sources ( provider, provider_item_id, provider_media_type )
   ),
-  episode_progress ( season_number )`
+  episode_progress ( count )`
 
 /** A library entry with everything the library page sorts and filters on. */
 export interface LibraryEntry extends LibraryEntrySummary {
@@ -44,7 +45,7 @@ type Loaded = EntryRow & {
     runtime_minutes: number | null
     media_sources: { provider: string; provider_item_id: string; provider_media_type: string }[]
   } | null
-  episode_progress: { season_number: number }[]
+  episode_progress: { count: number }[]
 }
 
 /** Route id for a saved title: the catalogue key when it has a source (no extra lookup), else its UUID. */
@@ -64,8 +65,7 @@ export function titleRouteId(media: {
 function toEntry(row: Loaded): LibraryEntry | null {
   const media = row.media_items
   if (!media) return null
-  // Unique episodes watched; specials (season 0) are extra, not part of the total.
-  const watched = row.episode_progress.filter((p) => p.season_number > 0).length
+  const watched = row.episode_progress[0]?.count ?? 0
   const progress: EpisodeProgress | null =
     media.kind === 'series' && (watched > 0 || row.current_episode_number != null)
       ? {
@@ -119,6 +119,9 @@ export function useMyLibrary() {
           .from('library_entries')
           .select(ENTRY_SELECT)
           .eq('user_id', user.id)
+          // Unique episodes watched, counted by the database: listed, a long show would be
+          // cut off at the row limit. Specials (season 0) are extra, not part of the total.
+          .gt('episode_progress.season_number', 0)
           .order('updated_at', { ascending: false })
           .order('id')
           .range(from, to),
@@ -172,7 +175,7 @@ export function useSaveEntry() {
       if (updateError) throw updateError
       return { entryId: existing.id, mediaItemId }
     },
-    onSuccess: () => invalidateLibrary(queryClient),
+    onSettled: () => refreshEntries(queryClient),
   })
 }
 
@@ -184,15 +187,8 @@ export function useRemoveEntry() {
       const { error } = await requireSupabase().from('library_entries').delete().eq('id', entryId)
       if (error) throw error
     },
-    onSuccess: () => invalidateLibrary(queryClient),
+    onSettled: () => refreshEntries(queryClient),
   })
-}
-
-function invalidateLibrary(queryClient: ReturnType<typeof useQueryClient>) {
-  return Promise.all([
-    queryClient.invalidateQueries({ queryKey: ['library'] }),
-    queryClient.invalidateQueries({ queryKey: ['media-item'] }),
-  ])
 }
 
 /** One-tap status change from a suggestion ("Mark completed?"). */
@@ -207,7 +203,7 @@ export function useQuickStatus() {
         .eq('id', entry.id)
       if (error) throw error
     },
-    onSuccess: () => invalidateLibrary(queryClient),
+    onSettled: () => refreshEntries(queryClient),
   })
 }
 
@@ -223,11 +219,6 @@ export function useSetVisibility() {
       if (error) throw error
       return data
     },
-    onSettled: () =>
-      Promise.all(
-        [['library'], ['media-item'], ['social'], ['showcase']].map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
-        ),
-      ),
+    onSettled: () => refreshEntries(queryClient),
   })
 }

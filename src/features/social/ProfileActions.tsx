@@ -252,6 +252,8 @@ export function ReportDialog({
           toast.success('Report sent', {
             description: 'Thanks. It’s private to you and the app’s admin.',
           })
+          setReason(REASONS[0] as string)
+          setDetails('')
           onOpenChange(false)
         },
         onError: failed('send the report'),

@@ -20,7 +20,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/responsive-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { EntryRow } from '@/features/library/entry'
+import { today, type EntryRow } from '@/features/library/entry'
 import {
   episodeKey,
   useEpisodeProgress,
@@ -29,6 +29,7 @@ import {
   type EpisodeRef,
   type ProgressRow,
 } from '@/features/watch/queries'
+import { aired } from '@/features/watch/soFar'
 import { useStatusSuggestion } from '@/features/watch/useStatusSuggestion'
 import { useIsPhone } from '@/hooks/useIsPhone'
 import { formatDate } from '@/lib/format'
@@ -137,7 +138,8 @@ function EpisodeRow({
   episode: CatalogEpisode
   season: number
   tracking: Tracking | null
-  onMarkUpTo: (episode: number) => void
+  /** Absent for an episode that isn't out yet. */
+  onMarkUpTo?: (episode: number) => void
 }) {
   const watched = tracking?.progress.get(episodeKey(season, ep.number))
   const facts = [formatDate(ep.airDate), ep.runtimeMinutes ? `${ep.runtimeMinutes} min` : null]
@@ -223,7 +225,15 @@ function EpisodeRow({
                 ]
               : [
                   { icon: Check, label: 'Mark watched', run: toggle },
-                  { icon: Check, label: 'Mark all up to here', run: () => onMarkUpTo(ep.number) },
+                  ...(onMarkUpTo
+                    ? [
+                        {
+                          icon: Check,
+                          label: 'Mark all up to here',
+                          run: () => onMarkUpTo(ep.number),
+                        },
+                      ]
+                    : []),
                 ]
           }
         />
@@ -252,7 +262,14 @@ function SeasonRow({
   const watchedCount = tracking
     ? [...tracking.progress.keys()].filter((k) => k.startsWith(`${season.number}:`)).length
     : 0
-  const unwatched = list.filter((ep) => !isWatched(ep.number))
+  // Marked together, episodes that aren't out yet are left alone.
+  const out = aired(list, today())
+  const unwatched = out.filter((ep) => !isWatched(ep.number))
+  const markLabel = episodes.hasNextPage
+    ? `Mark these ${unwatched.length} watched`
+    : unwatched.length === out.length
+      ? 'Mark season watched'
+      : `Mark remaining ${unwatched.length} watched`
 
   function markUpTo(episode: number) {
     const todo = unwatched.filter((ep) => ep.number <= episode)
@@ -317,9 +334,7 @@ function SeasonRow({
                       onClick={() => markUpTo(Number.POSITIVE_INFINITY)}
                     >
                       <Check data-icon="inline-start" aria-hidden />
-                      {unwatched.length === list.length
-                        ? 'Mark season watched'
-                        : `Mark remaining ${unwatched.length} watched`}
+                      {markLabel}
                     </Button>
                   )}
                   {watchedCount > 0 && (
@@ -349,7 +364,7 @@ function SeasonRow({
                     episode={ep}
                     season={season.number}
                     tracking={tracking}
-                    onMarkUpTo={markUpTo}
+                    onMarkUpTo={out.some((e) => e.number === ep.number) ? markUpTo : undefined}
                   />
                 ))}
               </ol>

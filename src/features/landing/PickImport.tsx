@@ -5,6 +5,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { addTitle, shelfRef } from './addTitle'
 import { importPicks, loadPicks } from './picks'
 import type { ShelfTitle } from './shelfTitles'
+import { refreshEntries } from '@/lib/refreshEntries'
 
 /** One pick, as Completed and private. */
 const addPick = (userId: string, title: ShelfTitle) =>
@@ -29,11 +30,7 @@ export function PickImport() {
       running = true
       try {
         const { added, failed } = await importPicks((title) => addPick(id, title))
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: ['library'] }),
-          queryClient.invalidateQueries({ queryKey: ['stats'] }),
-          queryClient.invalidateQueries({ queryKey: ['media-item'] }),
-        ])
+        await refreshEntries(queryClient)
         if (added.length > 0)
           toast.success(
             added.length === 1

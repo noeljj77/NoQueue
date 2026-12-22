@@ -6,6 +6,7 @@ import { addTitle, shelfRef } from '@/features/landing/addTitle'
 import { loadPicks } from '@/features/landing/picks'
 import { requireSupabase } from '@/lib/supabase'
 import { importSample, markSampleOffered, sampleOffered, sampleTitles } from './sample'
+import { refreshEntries } from '@/lib/refreshEntries'
 
 let running = false
 
@@ -21,12 +22,7 @@ export function SampleImport() {
     // What they marked on the shelf takes its place.
     if (loadPicks().length > 0) return
     running = true
-    const refresh = () =>
-      Promise.all(
-        ['library', 'stats', 'media-item'].map((key) =>
-          queryClient.invalidateQueries({ queryKey: [key] }),
-        ),
-      )
+    const refresh = () => refreshEntries(queryClient)
     async function run(id: string) {
       try {
         const db = requireSupabase()

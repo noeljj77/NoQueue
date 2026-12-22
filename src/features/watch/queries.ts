@@ -2,9 +2,10 @@
  * Watch tracking. Clients only write watch_events; the database derives
  * episode_progress and rewatch flags from them in the same transaction.
  */
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { fetchAll } from '@/lib/fetchAll'
+import { refreshEntries } from '@/lib/refreshEntries'
 import { requireSupabase } from '@/lib/supabase'
 import type { Database } from '@/types/database'
 
@@ -19,16 +20,6 @@ export const episodeKey = (season: number, episode: number) => `${season}:${epis
 
 export const watchKeys = {
   progress: (entryId: string) => ['watch', 'progress', entryId] as const,
-}
-
-/**
- * Refreshes everything a watch change affects. A first load already on its way
- * may predate the change, and invalidating doesn't restart one, so stop it first.
- */
-async function invalidateWatches(queryClient: QueryClient) {
-  const keys = [['watch'], ['library'], ['media-item'], ['social']]
-  await Promise.all(keys.map((queryKey) => queryClient.cancelQueries({ queryKey })))
-  await Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
 }
 
 /** Unique watched episodes for one entry, keyed `season:episode`. */
@@ -122,9 +113,12 @@ export function useLogEpisodes() {
       }
       return { logged }
     },
-    onSuccess: () => invalidateWatches(queryClient),
+    onSettled: () => refreshEntries(queryClient),
   })
 }
+
+/** Ids go in the address, which has a length limit. */
+const IDS_AT_ONCE = 100
 
 /** Takes back exactly the viewings just logged, and the position as it was before. */
 export function useUndoLog() {
@@ -140,8 +134,13 @@ export function useUndoLog() {
       position: Position
     }) => {
       const db = requireSupabase()
-      const { error } = await db.from('watch_events').delete().in('id', logged)
-      if (error) throw error
+      for (let i = 0; i < logged.length; i += IDS_AT_ONCE) {
+        const { error } = await db
+          .from('watch_events')
+          .delete()
+          .in('id', logged.slice(i, i + IDS_AT_ONCE))
+        if (error) throw error
+      }
       const { error: moveError } = await db
         .from('library_entries')
         .update({
@@ -151,7 +150,7 @@ export function useUndoLog() {
         .eq('id', entryId)
       if (moveError) throw moveError
     },
-    onSuccess: () => invalidateWatches(queryClient),
+    onSettled: () => refreshEntries(queryClient),
   })
 }
 
@@ -170,11 +169,14 @@ export function useSetWatchedSoFar() {
       })
       if (error) throw error
     },
-    onSuccess: () => invalidateWatches(queryClient),
+    onSettled: () => refreshEntries(queryClient),
   })
 }
 
-/** Removes every viewing of the given episodes (or a whole season). */
+/**
+ * Removes every viewing of an episode or a whole season. When that was where the
+ * entry had got to, it goes back to the furthest episode still watched.
+ */
 export function useUnmarkEpisodes() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -188,7 +190,8 @@ export function useUnmarkEpisodes() {
       /** Omit to unmark the whole season. */
       episode?: number
     }) => {
-      let query = requireSupabase()
+      const db = requireSupabase()
+      let query = db
         .from('watch_events')
         .delete()
         .eq('library_entry_id', entryId)
@@ -197,7 +200,31 @@ export function useUnmarkEpisodes() {
       if (episode !== undefined) query = query.eq('episode_number', episode)
       const { error } = await query
       if (error) throw error
+      // Specials (season 0) don't move the main position.
+      if (season === 0) return
+
+      const { data: furthest, error: readError } = await db
+        .from('episode_progress')
+        .select('season_number, episode_number')
+        .eq('library_entry_id', entryId)
+        .gt('season_number', 0)
+        .order('season_number', { ascending: false })
+        .order('episode_number', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      if (readError) throw readError
+      let move = db
+        .from('library_entries')
+        .update({
+          current_season_number: furthest?.season_number ?? null,
+          current_episode_number: furthest?.episode_number ?? null,
+        })
+        .eq('id', entryId)
+        .eq('current_season_number', season)
+      if (episode !== undefined) move = move.eq('current_episode_number', episode)
+      const { error: moveError } = await move
+      if (moveError) throw moveError
     },
-    onSuccess: () => invalidateWatches(queryClient),
+    onSettled: () => refreshEntries(queryClient),
   })
 }

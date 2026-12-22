@@ -1,7 +1,7 @@
 import type { KindFilter, Person } from '@catalog/contract'
 import { readDescription } from '@catalog/vibes'
 import { X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { CatalogFilterPanel, type FilterPatch } from './CatalogFilterPanel'
@@ -27,6 +27,13 @@ export function LiveSearch() {
   const [manualOpen, setManualOpen] = useState(false)
   // 300 ms debounce; a new key cancels the stale request through its AbortSignal.
   const query = useDebouncedValue(input.trim(), 300)
+  // The address can change from outside the box: the menu's Search, a link, or Back.
+  const asked = params.get('q') ?? ''
+  const [lastAsked, setLastAsked] = useState(asked)
+  if (asked !== lastAsked) {
+    setLastAsked(asked)
+    if (asked !== query) setInput(asked)
+  }
   const filters = readFilters(params)
   const meta = useCatalogMeta()
   const personId = params.get('person')
@@ -43,7 +50,7 @@ export function LiveSearch() {
       : (asLanguage ?? (description ? { type: 'description', query, description } : null))
   const search = useCatalogSearch(toRequest(query, filters, lookup))
 
-  useEffect(() => {
+  const keepInAddress = useEffectEvent((query: string) => {
     // Coming back to a search already in the address leaves the history entry alone,
     // so the place in the results it remembers still applies.
     if ((new URLSearchParams(window.location.search).get('q') ?? '') === query) return
@@ -58,7 +65,9 @@ export function LiveSearch() {
       },
       { replace: true, preventScrollReset: true },
     )
-  }, [query, setParams])
+  })
+  // Only when the words change, or an address changed from outside would be put back.
+  useEffect(() => keepInAddress(query), [query])
 
   // Its own history entry, so Back returns to the results it came from.
   function openPerson(person: Person) {

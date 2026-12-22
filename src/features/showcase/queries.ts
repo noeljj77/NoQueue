@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useMyProfile } from '@/features/account/queries'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { refreshEntries } from '@/lib/refreshEntries'
 import { requireSupabase } from '@/lib/supabase'
 import { readShowcase, writeShelves, type ShelfOf, type Showcase } from './showcase'
 
@@ -81,11 +82,6 @@ export function useMakePublic() {
         .in('id', entries)
       if (error) throw error
     },
-    onSettled: () =>
-      Promise.all(
-        [['showcase'], ['library'], ['social'], ['media-item']].map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
-        ),
-      ),
+    onSettled: () => refreshEntries(queryClient),
   })
 }

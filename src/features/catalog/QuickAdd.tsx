@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { addTitleWithId } from '@/features/landing/addTitle'
 import { usePreferences } from '@/features/preferences/usePreferences'
+import { refreshEntries } from '@/lib/refreshEntries'
 import type { LibraryStatus, Visibility } from '@/types/media'
 
 const WHO_SEES: Record<Visibility, string> = {
@@ -53,12 +54,7 @@ export function QuickAdd({
         { description: WHO_SEES[preferences.defaultEntryVisibility] },
       ),
     onError: (error) => toast.error(`Couldn’t add ${item.title}`, { description: error.message }),
-    onSettled: () =>
-      Promise.all(
-        [['library'], ['stats'], ['media-item'], ['social'], ['showcase'], ['collections']].map(
-          (queryKey) => queryClient.invalidateQueries({ queryKey }),
-        ),
-      ),
+    onSettled: () => refreshEntries(queryClient),
   })
 
   if (!user) return null
