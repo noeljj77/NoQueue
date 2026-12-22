@@ -2,7 +2,9 @@ import { defineConfig } from '@playwright/test'
 import { localStack } from './e2e/stack.ts'
 
 const { url, anonKey } = localStack()
-const PORT = 4199
+/** Set another to run two parts of the suite side by side. */
+const PORT = Number(process.env.E2E_PORT ?? 4199)
+const BUILD = `test-results/app-${PORT}`
 const browser = process.env.E2E_BROWSER as 'firefox' | 'webkit' | undefined
 
 /**
@@ -12,6 +14,7 @@ const browser = process.env.E2E_BROWSER as 'firefox' | 'webkit' | undefined
  */
 export default defineConfig({
   testDir: 'e2e',
+  outputDir: `test-results/run-${PORT}`,
   // One worker: the tests share a catalogue and a rate-limited provider.
   workers: 1,
   timeout: 60_000,
@@ -25,7 +28,7 @@ export default defineConfig({
     reducedMotion: 'reduce',
   },
   webServer: {
-    command: `npx vite build --outDir test-results/app --emptyOutDir && npx vite preview --outDir test-results/app --port ${PORT} --strictPort`,
+    command: `npx vite build --outDir ${BUILD} --emptyOutDir && npx vite preview --outDir ${BUILD} --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 120_000,
