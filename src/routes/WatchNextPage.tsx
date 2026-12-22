@@ -8,6 +8,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { useRecommended } from '@/features/catalog/queries'
 import { RelatedCard } from '@/features/catalog/title/RelatedTitles'
 import { useMyLibrary } from '@/features/library/queries'
+import { ShowOthers } from '@/features/recommended/ShowOthers'
 import { becauseLine, notYetAdded } from '@/features/recommended/recommended'
 
 export function WatchNextPage() {
@@ -47,12 +48,15 @@ function LiveWatchNext() {
         icon={Sparkles}
         title={recommended.data.basedOn === 0 ? 'Nothing to go on yet' : 'You’re all caught up'}
         action={
-          <Button asChild>
-            <Link to="/search">
-              <Search data-icon="inline-start" aria-hidden />
-              Find a title
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Button asChild>
+              <Link to="/search">
+                <Search data-icon="inline-start" aria-hidden />
+                Find a title
+              </Link>
+            </Button>
+            {recommended.data.basedOn > 0 && <ShowOthers />}
+          </div>
         }
       >
         {recommended.data.basedOn === 0
@@ -61,17 +65,20 @@ function LiveWatchNext() {
       </EmptyState>
     )
   return (
-    <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-      {list.map(({ item, because }) => (
-        <li key={item.key}>
-          <RelatedCard
-            item={item}
-            entry={undefined}
-            canAdd={library.isSuccess}
-            note={becauseLine(because)}
-          />
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-4">
+      <ShowOthers />
+      <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+        {list.map(({ item, because }) => (
+          <li key={item.key}>
+            <RelatedCard
+              item={item}
+              entry={undefined}
+              canAdd={library.isSuccess}
+              note={becauseLine(because)}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

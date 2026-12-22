@@ -8,7 +8,6 @@ import {
   PencilLine,
   Plus,
   Search,
-  RefreshCw,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -32,7 +31,6 @@ import {
   useCatalogMeta,
   useCatalogSearch,
   useRecommended,
-  useRefreshRecommended,
 } from '@/features/catalog/queries'
 import { COMMON_LANGUAGES } from '@/features/catalog/searchFilters'
 import { RelatedCard } from '@/features/catalog/title/RelatedTitles'
@@ -40,6 +38,7 @@ import { today } from '@/features/library/entry'
 import { airingLine, upcoming } from '@/features/watch/airing'
 import { useMyLibrary, type LibraryEntry } from '@/features/library/queries'
 import { becauseLine, notYetAdded } from '@/features/recommended/recommended'
+import { ShowOthers } from '@/features/recommended/ShowOthers'
 import { ShowcaseInvite } from '@/features/showcase/ShowcaseInvite'
 import { countEpisodesWatched, useLogEpisodes, useUndoLog } from '@/features/watch/queries'
 import { useStatusSuggestion } from '@/features/watch/useStatusSuggestion'
@@ -484,10 +483,11 @@ function WatchingSlide({
   const { media, progress, row } = entry
   const isSeries = media.kind === 'series'
   const position = { season: row.current_season_number, episode: row.current_episode_number }
-  const finished =
-    progress?.total != null && progress.total > 0 && progress.watched >= progress.total
   // Shows only: what's up next, and when it comes out if it isn't out yet.
   const details = useCatalogDetails(isSeries ? parseCatalogKey(media.id) : null)
+  // A show can gain episodes after it was saved, so the catalogue's count comes first.
+  const total = details.data?.episodeCount ?? media.episodeCount ?? null
+  const finished = total != null && total > 0 && (progress?.watched ?? 0) >= total
   const now = today()
   const coming = details.data ? upcoming(details.data, now) : null
   const toLog = details.data ? nextEpisode(details.data.seasons, position) : null
@@ -549,21 +549,15 @@ function WatchingSlide({
       }
       const { logged } = await log.mutateAsync({ entryId: entry.id, episodes: [next], position })
       const label = `${media.title} S${next.season} E${next.episode}`
-      suggest(
-        row,
-        'series',
-        `Logged ${label}`,
-        await countEpisodesWatched(entry.id),
-        media.episodeCount ?? null,
-        () =>
-          undo.mutate(
-            { entryId: entry.id, logged, position },
-            {
-              onSuccess: () => toast.success(`Took back ${label}`),
-              onError: (error) =>
-                toast.error('Couldn’t take it back', { description: error.message }),
-            },
-          ),
+      suggest(row, 'series', `Logged ${label}`, await countEpisodesWatched(entry.id), total, () =>
+        undo.mutate(
+          { entryId: entry.id, logged, position },
+          {
+            onSuccess: () => toast.success(`Took back ${label}`),
+            onError: (error) =>
+              toast.error('Couldn’t take it back', { description: error.message }),
+          },
+        ),
       )
     } catch (e) {
       toast.error('Couldn’t log the next episode', {
@@ -651,7 +645,6 @@ function WatchingSlide({
 /** A row of what people who liked the same titles went on to. Quiet until it has some. */
 function WatchNext({ library }: { library: LibraryEntry[] }) {
   const recommended = useRecommended()
-  const refresh = useRefreshRecommended()
   const list = notYetAdded(recommended.data?.recommendations ?? [], library).slice(0, 10)
   if (list.length === 0) return null
   return (
@@ -661,21 +654,7 @@ function WatchNext({ library }: { library: LibraryEntry[] }) {
           What to watch next
         </h2>
         <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => refresh.mutate()}
-            disabled={refresh.isPending}
-            className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-1.5 text-sm transition-colors disabled:opacity-60"
-          >
-            <RefreshCw
-              aria-hidden
-              className={cn(
-                'size-3.5',
-                refresh.isPending && 'animate-spin motion-reduce:animate-none',
-              )}
-            />
-            {refresh.isPending ? 'Finding others…' : 'Show others'}
-          </button>
+          <ShowOthers />
           <SeeAll to="/next">See all</SeeAll>
         </div>
       </div>

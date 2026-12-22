@@ -117,9 +117,12 @@ export function useRecommended() {
 export function useRefreshRecommended() {
   const { user } = useAuth()
   const client = useQueryClient()
+  const queryKey = catalogKeys.recommended(user?.id)
   return useMutation({
+    // An ordinary load finishing later would put the old ones back.
+    onMutate: () => client.cancelQueries({ queryKey }),
     mutationFn: () => loadRecommended(undefined, true),
-    onSuccess: (data) => client.setQueryData(catalogKeys.recommended(user?.id), data),
+    onSuccess: (data) => client.setQueryData(queryKey, data),
   })
 }
 
