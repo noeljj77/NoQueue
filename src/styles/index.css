@@ -129,11 +129,14 @@
   --tab-bar-height: 3.875rem;
   --tab-bar-gap: max(0.75rem, calc(env(safe-area-inset-bottom) - 0.875rem));
   --tab-bar-top: calc(var(--tab-bar-gap) + var(--tab-bar-height));
+  /* How far pinned things must move down to stay on screen; see useVisibleEdges. */
+  --pin-top: 0px;
+  --pin-bottom: 0px;
 }
 
 /* Toasts rise above the tab bar where there is one. */
 :root:has(#tab-bar) {
-  --toast-bottom: calc(var(--tab-bar-top) + 0.75rem);
+  --toast-bottom: calc(var(--tab-bar-top) + 0.75rem - var(--pin-bottom));
 }
 
 /* Tungsten (default dark) */
@@ -203,7 +206,7 @@
   body::before {
     content: '';
     position: fixed;
-    inset: 0 0 auto;
+    inset: var(--pin-top) 0 auto;
     z-index: 45;
     height: env(safe-area-inset-top);
     pointer-events: none;

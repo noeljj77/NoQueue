@@ -6,6 +6,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Wordmark } from '@/components/brand/Wordmark'
 import { BandProvider, TitleBand } from '@/components/layout/band'
 import type { Band } from '@/components/layout/useTitleBand'
+import { useVisibleEdges } from '@/components/layout/useVisibleEdges'
 import { GlobalSearchField } from '@/components/layout/GlobalSearchField'
 import { primaryNav, secondaryNav, type NavItem } from '@/components/layout/nav'
 import { PhoneHeader, TabBar } from '@/components/layout/PhoneChrome'
@@ -34,6 +35,7 @@ const COLLAPSE_KEY = 'noqueue-rail-collapsed'
 export function AppShell() {
   const location = useLocation()
   const still = useReducedMotion()
+  useVisibleEdges()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1')
   const profile = useMyProfile()
   const { isTrial } = useAuth()

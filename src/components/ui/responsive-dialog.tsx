@@ -138,7 +138,7 @@ function SheetContent({
     <DrawerPrimitive.Portal>
       <DrawerPrimitive.Overlay
         data-slot="drawer-overlay"
-        className="fixed inset-0 z-50 bg-[oklch(0.08_0.01_50/0.62)]"
+        className="fixed inset-x-0 top-0 bottom-[calc(-1*var(--pin-bottom))] z-50 bg-[oklch(0.08_0.01_50/0.62)]"
       />
       <DrawerPrimitive.Content
         data-slot="sheet-content"
@@ -146,7 +146,7 @@ function SheetContent({
         data-height={full ? 'full' : 'half'}
         // In light mode the glass sits over the dimmed page, so it is made nearly solid
         // to keep muted text above 4.5:1 whatever shows through.
-        className="glass glass-edge text-popover-foreground not-dark:bg-card/95! fixed inset-x-0 bottom-0 z-50 rounded-t-[1.75rem] text-sm outline-none"
+        className="glass glass-edge text-popover-foreground not-dark:bg-card/95! fixed inset-x-0 bottom-[calc(-1*var(--pin-bottom))] z-50 rounded-t-[1.75rem] text-sm outline-none"
         // Focus the sheet itself, as a dialog would its first field: a phone keyboard
         // or a focus ring on the first control is a surprise when a sheet slides up.
         onOpenAutoFocus={(event) => {

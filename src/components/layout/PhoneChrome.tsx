@@ -83,8 +83,9 @@ export function PhoneHeader() {
   return (
     <div
       ref={ref}
+      data-phone-header
       className={cn(
-        'pointer-events-none fixed inset-x-0 top-[env(safe-area-inset-top)] z-40 flex h-12 items-center justify-center border-b px-16 transition-[background-color,border-color,backdrop-filter] duration-200 lg:hidden',
+        'pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+var(--pin-top))] z-40 flex h-12 items-center justify-center border-b px-16 transition-[background-color,border-color,backdrop-filter] duration-200 lg:hidden',
         title ? 'glass border-border' : 'border-transparent',
       )}
     >
@@ -129,7 +130,7 @@ export function TabBar() {
       id="tab-bar"
       aria-label="Primary"
       data-small={small || undefined}
-      className="group/bar ease-out-expo fixed inset-x-[max(0.75rem,env(safe-area-inset-left))] bottom-(--tab-bar-gap) z-40 mx-auto flex h-(--tab-bar-height) max-w-md items-end gap-2.5 transition-[height] duration-300 data-small:h-12 lg:hidden"
+      className="group/bar ease-out-expo fixed inset-x-[max(0.75rem,env(safe-area-inset-left))] bottom-[calc(var(--tab-bar-gap)-var(--pin-bottom))] z-40 mx-auto flex h-(--tab-bar-height) max-w-md items-end gap-2.5 transition-[height] duration-300 data-small:h-12 lg:hidden"
     >
       <ul className="glass glass-edge grid h-full min-w-0 flex-1 grid-cols-4 rounded-full p-1">
         {phoneTabs.map((item) => {
