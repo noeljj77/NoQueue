@@ -7,6 +7,7 @@ import { ErrorState } from '@/components/feedback/ErrorState'
 import { NotConnected } from '@/components/feedback/NotConnected'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { tidyUsername } from '@/features/account/username'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { ProfileShowcase } from '@/features/showcase/ProfileShowcase'
 import { BothSeen } from '@/features/social/BothSeen'
@@ -63,7 +64,7 @@ function AccountProfile() {
   if (!card.data) {
     return (
       <EmptyState icon={UserRoundX} title="Profile not found">
-        There’s no profile called @{username}, or it isn’t available to you.
+        There’s no profile called @{tidyUsername(username)}, or it isn’t available to you.
       </EmptyState>
     )
   }

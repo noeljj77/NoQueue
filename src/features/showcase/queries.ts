@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useMyProfile } from '@/features/account/queries'
+import { canBeUsername, tidyUsername } from '@/features/account/username'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { refreshEntries } from '@/lib/refreshEntries'
 import { requireSupabase } from '@/lib/supabase'
@@ -10,12 +11,14 @@ const key = (username: string, viewer: string | undefined) =>
   ['showcase', username.toLowerCase(), viewer ?? 'anon'] as const
 
 /** A showcase as whoever is asking may see it. Works signed out. */
-export function useShowcase(username: string) {
+export function useShowcase(asked: string) {
   const { ready, user } = useAuth()
+  const username = tidyUsername(asked)
   return useQuery({
     queryKey: key(username, user?.id),
     enabled: ready && username.length > 0,
     queryFn: async () => {
+      if (!canBeUsername(username)) return null
       const { data, error } = await requireSupabase().rpc('get_showcase', {
         target_username: username,
       })

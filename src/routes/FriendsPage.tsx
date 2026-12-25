@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMyProfile } from '@/features/account/queries'
+import { tidyUsername } from '@/features/account/username'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { FollowButton, PersonRow } from '@/features/social/ProfileActions'
 import {
@@ -190,10 +191,10 @@ function ListShell({
 }
 
 function PeopleSearch({ q }: { q: string }) {
-  const debounced = useDebouncedValue(q, 250)
+  const debounced = useDebouncedValue(tidyUsername(q), 250)
   const found = useFindProfiles(debounced)
   const outgoing = useMyOutgoingFollows()
-  const short = debounced.trim().length < 2
+  const short = debounced.length < 2
 
   return (
     <section aria-label="People">
@@ -206,9 +207,7 @@ function PeopleSearch({ q }: { q: string }) {
           loading={found.isPending}
           error={found.error}
           onRetry={() => void found.refetch()}
-          empty={
-            found.data?.length === 0 ? `Nobody’s username starts with “${debounced.trim()}”.` : null
-          }
+          empty={found.data?.length === 0 ? `Nobody’s username starts with “${debounced}”.` : null}
         >
           {found.data?.map((person) => (
             <PersonRow key={person.id} person={person}>

@@ -4,6 +4,7 @@
  * what the viewer may see.
  */
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { canBeUsername, tidyUsername } from '@/features/account/username'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { MEDIA_LITE, mediaFromRow, type MediaLiteRow } from '@/features/library/media'
 import { fetchAll } from '@/lib/fetchAll'
@@ -40,12 +41,14 @@ export function invalidateSocial(queryClient: QueryClient) {
 }
 
 /** What this viewer may know about a profile; null when missing or it blocked them. */
-export function useProfileCard(username: string) {
+export function useProfileCard(asked: string) {
   const { user } = useAuth()
+  const username = tidyUsername(asked)
   return useQuery({
     queryKey: socialKeys.card(username),
     enabled: !!user && username.length > 0,
     queryFn: async () => {
+      if (!canBeUsername(username)) return null
       const { data, error } = await requireSupabase().rpc('get_profile_card', {
         target_username: username,
       })
@@ -236,11 +239,12 @@ export function useMyBlocks() {
 
 export function useFindProfiles(search: string) {
   const { user } = useAuth()
-  const q = search.trim().toLowerCase()
+  const q = tidyUsername(search)
   return useQuery({
     queryKey: socialKeys.find(q),
     enabled: !!user && q.length >= 2,
     queryFn: async () => {
+      if (!canBeUsername(q)) return []
       const { data, error } = await requireSupabase().rpc('find_profiles', {
         search: q,
         max_results: 20,

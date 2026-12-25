@@ -1,6 +1,10 @@
 const USERNAME = /^[a-z0-9][a-z0-9._]{1,22}[a-z0-9]$/
 
-export const tidyUsername = (text: string) => text.trim().toLowerCase()
+/** Usernames are shown with an @, so they are often typed or pasted with one. */
+export const tidyUsername = (text: string) => text.trim().replace(/^@+/, '').toLowerCase()
+
+/** False for text no username contains, which isn't worth asking the database about. */
+export const canBeUsername = (text: string) => /^[a-z0-9._]+$/.test(text)
 
 /** What's wrong with a username before asking whether it's free, or null. */
 export function usernameProblem(handle: string): string | null {
