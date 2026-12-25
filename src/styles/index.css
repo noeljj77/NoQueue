@@ -134,6 +134,13 @@
   --pin-bottom: 0px;
 }
 
+@media (width < 64rem) {
+  :root:has(#tab-bar) {
+    scroll-padding-top: calc(env(safe-area-inset-top) + 3.75rem);
+    scroll-padding-bottom: calc(var(--tab-bar-top) + 0.75rem);
+  }
+}
+
 /* Toasts rise above the tab bar where there is one. */
 :root:has(#tab-bar) {
   --toast-bottom: calc(var(--tab-bar-top) + 0.75rem - var(--pin-bottom));
@@ -188,6 +195,8 @@
   html {
     @apply bg-background font-sans;
     color-scheme: light;
+    /* What takes focus scrolls clear of the bars pinned over the page. */
+    scroll-padding: 1rem;
     -webkit-tap-highlight-color: transparent;
   }
 

@@ -32,7 +32,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
                 {children}
                 <Toaster
                   position="bottom-center"
-                  mobileOffset={{ bottom: 'var(--toast-bottom, 16px)' }}
+                  mobileOffset={{
+                    top: 'calc(env(safe-area-inset-top) + 12px)',
+                    bottom: 'var(--toast-bottom, 16px)',
+                  }}
                 />
               </TooltipProvider>
             </MotionConfig>

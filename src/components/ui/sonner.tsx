@@ -1,12 +1,14 @@
 'use client'
 
 import { useTheme } from '@/app/theme'
+import { useSheetOpen } from '@/components/ui/openSheets'
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon } from 'lucide-react'
 import { Spines } from '@/components/feedback/ShelfLoader'
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { resolvedTheme } = useTheme()
+  const sheet = useSheetOpen()
 
   return (
     <Sonner
@@ -29,10 +31,13 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }
       toastOptions={{
         classNames: {
-          toast: 'cn-toast',
+          // Still usable while a dialog has the rest of the page switched off.
+          toast: 'cn-toast pointer-events-auto',
         },
       }}
       {...props}
+      // A sheet covers the bottom of the screen, so its title and buttons stay clear of toasts.
+      position={sheet ? 'top-center' : props.position}
     />
   )
 }

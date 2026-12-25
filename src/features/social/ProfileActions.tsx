@@ -67,6 +67,7 @@ export function FollowButton({
   if (status === 'accepted') {
     return (
       <Button
+        key={status}
         variant="outline"
         size={size}
         disabled={busy}
@@ -97,6 +98,7 @@ export function FollowButton({
   if (status === 'pending') {
     return (
       <Button
+        key={status}
         variant="outline"
         size={size}
         disabled={busy}
@@ -116,6 +118,7 @@ export function FollowButton({
   const isPrivate = person.profile_visibility === 'private'
   return (
     <Button
+      key="follow"
       size={size}
       disabled={busy}
       onClick={() =>

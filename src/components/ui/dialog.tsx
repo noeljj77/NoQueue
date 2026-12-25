@@ -3,6 +3,7 @@ import { cn } from 'cn'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 
 import { Button } from '@/components/ui/button'
+import { placeOf, returnTo } from '@/lib/focus'
 import { XIcon } from 'lucide-react'
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -37,6 +38,40 @@ function DialogOverlay({
   )
 }
 
+type Content = React.ComponentProps<typeof DialogPrimitive.Content>
+
+/**
+ * Called by what a dialog mounts as it opens. Closing returns focus to where it
+ * was, however the dialog was opened (Radix alone only knows its own trigger),
+ * and using a toast doesn't count as clicking outside.
+ */
+export function useDialogManners({
+  onCloseAutoFocus,
+  onPointerDownOutside,
+}: Pick<Content, 'onCloseAutoFocus' | 'onPointerDownOutside'>) {
+  const [origin] = React.useState(() => {
+    const focused = document.activeElement
+    return focused instanceof HTMLElement && focused !== document.body ? placeOf(focused) : null
+  })
+  return {
+    onCloseAutoFocus: (event: Event) => {
+      onCloseAutoFocus?.(event)
+      if (event.defaultPrevented || !origin) return
+      event.preventDefault()
+      returnTo(origin)
+    },
+    onPointerDownOutside: (event: Parameters<NonNullable<Content['onPointerDownOutside']>>[0]) => {
+      onPointerDownOutside?.(event)
+      if ((event.target as Element).closest('[data-sonner-toaster]')) event.preventDefault()
+    },
+  }
+}
+
+/** Mounted only while the dialog is open. */
+function Panel(props: Content) {
+  return <DialogPrimitive.Content {...props} {...useDialogManners(props)} />
+}
+
 function DialogContent({
   className,
   children,
@@ -48,11 +83,11 @@ function DialogContent({
   return (
     <DialogPortal>
       <DialogOverlay />
-      <DialogPrimitive.Content
+      <Panel
         data-slot="dialog-content"
         className={cn(
           // Its own scroll box, so the sticky footer pins to the dialog, not the page behind it.
-          'bg-popover text-popover-foreground ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-5 overflow-y-auto overscroll-contain rounded-2xl p-6 text-sm shadow-[0_30px_60px_-20px_oklch(0.05_0.02_50/0.7)] ring-1 duration-150 outline-none sm:max-w-md',
+          'bg-popover text-popover-foreground ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 grid-cols-[minmax(0,1fr)] gap-5 overflow-y-auto overscroll-contain rounded-2xl p-6 text-sm shadow-[0_30px_60px_-20px_oklch(0.05_0.02_50/0.7)] ring-1 duration-150 outline-none has-data-[slot=dialog-footer]:scroll-pb-28 sm:max-w-md sm:has-data-[slot=dialog-footer]:scroll-pb-20',
           className,
         )}
         {...props}
@@ -66,7 +101,7 @@ function DialogContent({
             </Button>
           </DialogPrimitive.Close>
         )}
-      </DialogPrimitive.Content>
+      </Panel>
     </DialogPortal>
   )
 }

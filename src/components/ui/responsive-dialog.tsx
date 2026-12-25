@@ -16,6 +16,7 @@ import { Drawer as DrawerPrimitive } from 'vaul'
 
 import { Button } from '@/components/ui/button'
 import * as Centred from '@/components/ui/dialog'
+import { sheetOpened } from '@/components/ui/openSheets'
 import { useIsPhone } from '@/hooks/useIsPhone'
 
 const SheetContext = React.createContext(false)
@@ -112,6 +113,12 @@ function DialogContent({ className, ...props }: ContentProps) {
 const isPart = (node: React.ReactNode, part: React.ElementType) =>
   React.isValidElement(node) && node.type === part
 
+/** Mounted only while the sheet is open. */
+function SheetPanel(props: React.ComponentProps<typeof DrawerPrimitive.Content>) {
+  React.useEffect(() => sheetOpened(), [])
+  return <DrawerPrimitive.Content {...props} {...Centred.useDialogManners(props)} />
+}
+
 function SheetContent({
   children,
   showCloseButton = true,
@@ -149,7 +156,7 @@ function SheetContent({
         ref={overlay}
         className="fixed inset-x-0 top-0 bottom-[calc(-1*var(--pin-bottom))] z-50 bg-[oklch(0.08_0.01_50/0.62)]"
       />
-      <DrawerPrimitive.Content
+      <SheetPanel
         data-slot="sheet-content"
         ref={sheet}
         data-height={full ? 'full' : 'half'}
@@ -199,7 +206,7 @@ function SheetContent({
           <div
             ref={body}
             className={cn(
-              'grid min-h-0 flex-1 content-start gap-5 overflow-y-auto overscroll-contain px-6 pt-3 pb-4',
+              'grid min-h-0 flex-1 scroll-py-5 grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-y-auto overscroll-contain px-6 pt-3 pb-4',
               // What scrolls fades out under the header and footer instead of being cut.
               '[mask-image:linear-gradient(to_bottom,transparent,#000_0.75rem,#000_calc(100%-1rem),transparent)]',
               footer.length === 0 && 'pb-[max(1.5rem,env(safe-area-inset-bottom))]',
@@ -217,7 +224,7 @@ function SheetContent({
             </Button>
           </DrawerPrimitive.Close>
         )}
-      </DrawerPrimitive.Content>
+      </SheetPanel>
     </DrawerPrimitive.Portal>
   )
 }

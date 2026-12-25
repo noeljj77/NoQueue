@@ -26,12 +26,15 @@ function ToggleGroup({
   spacing = 2,
   orientation = 'horizontal',
   children,
+  onKeyDownCapture,
+  onFocus,
   ...props
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Root> &
   VariantProps<typeof toggleVariants> & {
     spacing?: number
     orientation?: 'horizontal' | 'vertical'
   }) {
+  const byArrow = React.useRef(false)
   return (
     <ToggleGroupPrimitive.Root
       data-slot="toggle-group"
@@ -45,6 +48,19 @@ function ToggleGroup({
         className,
       )}
       {...props}
+      // One choice out of several is a set of radio buttons, where the arrow keys choose
+      // as they move. Radix only moves.
+      onKeyDownCapture={(event) => {
+        onKeyDownCapture?.(event)
+        byArrow.current = /^(Arrow|Home$|End$)/.test(event.key)
+      }}
+      onFocus={(event) => {
+        onFocus?.(event)
+        const option = event.target
+        if (byArrow.current && option.role === 'radio' && option.ariaChecked !== 'true')
+          option.click()
+        byArrow.current = false
+      }}
     >
       <ToggleGroupContext.Provider value={{ variant, size, spacing, orientation }}>
         {children}
