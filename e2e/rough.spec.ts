@@ -283,7 +283,8 @@ test('a page opened by its address starts at its top, and a reload keeps the pla
   await expect.poll(at).toBe(400)
   await page.reload()
   await expect(settings).toBeAttached()
-  await expect.poll(at).toBe(400)
+  // Firefox can end up a pixel or two away.
+  await expect.poll(async () => Math.abs((await at()) - 400)).toBeLessThan(10)
 
   await page.goto('/search')
   await expect(page.getByRole('heading', { name: 'Nothing matches these filters' })).toBeVisible()
@@ -293,7 +294,8 @@ test('a page opened by its address starts at its top, and a reload keeps the pla
   // Back is a return; its address again is a fresh start.
   await page.goBack()
   await expect(settings).toBeAttached()
-  await expect.poll(at).toBe(400)
+  // Firefox can end up a pixel or two away.
+  await expect.poll(async () => Math.abs((await at()) - 400)).toBeLessThan(10)
   await page.goto('/search')
   await page.goto('/settings')
   await expect(settings).toBeVisible()

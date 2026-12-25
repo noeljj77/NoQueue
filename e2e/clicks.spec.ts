@@ -17,8 +17,10 @@ async function clickTwice(page: Page, target: Locator, gap: number) {
   const box = await target.boundingBox()
   if (!box) throw new Error('Nothing on screen to click')
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+  // On a busy computer the steps themselves take time, and too late is no longer a double-click.
+  const start = Date.now()
   await page.mouse.click(x, y)
-  await page.waitForTimeout(gap)
+  await page.waitForTimeout(Math.max(0, gap - (Date.now() - start)))
   await page.mouse.move(x, y)
   await page.mouse.down({ clickCount: 2 })
   await page.mouse.up({ clickCount: 2 })
