@@ -54,8 +54,16 @@ test('a trial starts without Google, keeps to itself and ends cleanly', async ({
     await expect(page.getByLabel('Username')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Upload photo' })).toBeHidden()
 
-    // Ending it deletes it, there and then.
+    // Ending it asks first, from anywhere, then deletes it there and then.
+    const question = page.getByRole('dialog', { name: 'End the trial?' })
     await bar.getByRole('button', { name: 'End now' }).click()
+    await expect(question).toBeVisible()
+    await question.getByRole('button', { name: 'Cancel' }).click()
+    await expect(question).toBeHidden()
+    expect((await serviceDb().auth.admin.getUserById(id as string)).data.user).not.toBeNull()
+    await page.goto('/settings')
+    await page.locator('#main').getByRole('button', { name: 'End trial' }).click()
+    await question.getByRole('button', { name: 'End trial' }).click()
     await expect(page).toHaveURL(/\/$/)
     await expect(page.getByRole('button', { name: 'Try it first' })).toBeVisible()
     const { data } = await serviceDb().auth.admin.getUserById(id as string)

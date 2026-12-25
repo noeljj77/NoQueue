@@ -2,16 +2,15 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useAuth } from '@/features/auth/AuthProvider'
-import { useEndTrial } from '@/features/trial/useEndTrial'
+import { askToEndTrial } from '@/features/trial/useEndTrial'
 import { cn } from '@/lib/utils'
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useSignOut() {
   const { signOut, isTrial } = useAuth()
   const navigate = useNavigate()
-  const endTrial = useEndTrial()
   // A trial can't be signed back into, so leaving it ends it.
-  if (isTrial) return endTrial.end
+  if (isTrial) return askToEndTrial
   return async () => {
     try {
       await signOut()

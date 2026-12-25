@@ -6,10 +6,11 @@ import { useMyProfile } from '@/features/account/queries'
 import { useAuth } from '@/features/auth/AuthProvider'
 
 // Shared, so the whole app knows a trial is ending wherever it was ended from.
-let ending = false
+type Stage = 'idle' | 'asking' | 'ending'
+let stage: Stage = 'idle'
 const listeners = new Set<() => void>()
-function setEnding(next: boolean) {
-  ending = next
+function setStage(next: Stage) {
+  stage = next
   listeners.forEach((l) => l())
 }
 function subscribe(listener: () => void) {
@@ -17,9 +18,18 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener)
 }
 
-/** True while a trial is being deleted. */
-export function useTrialEnding() {
-  return useSyncExternalStore(subscribe, () => ending)
+/** Whether a trial is being asked about or deleted. */
+export function useTrialStage() {
+  return useSyncExternalStore(subscribe, () => stage)
+}
+
+/** Asks before ending a trial; `TrialEnding` shows the question. */
+export function askToEndTrial() {
+  if (stage === 'idle') setStage('asking')
+}
+
+export function keepTrial() {
+  if (stage === 'asking') setStage('idle')
 }
 
 /** Ends a trial now: everything in it is deleted, as it would be after a day. */
@@ -27,16 +37,15 @@ export function useEndTrial() {
   const { signOut } = useAuth()
   const profile = useMyProfile()
   const navigate = useNavigate()
-  const pending = useTrialEnding()
 
-  async function end() {
+  return async function end() {
     const username = profile.data?.username
-    if (!username || ending) return
-    setEnding(true)
+    if (!username || stage === 'ending') return
+    setStage('ending')
     try {
       await deleteAccount(username)
     } catch (error) {
-      setEnding(false)
+      setStage('idle')
       toast.error('Couldn’t end the trial', {
         description: error instanceof Error ? error.message : String(error),
       })
@@ -45,9 +54,7 @@ export function useEndTrial() {
     // The sign-in is already gone; this only clears it from the browser.
     await signOut().catch(() => {})
     navigate('/', { replace: true })
-    setEnding(false)
+    setStage('idle')
     toast.success('Trial ended', { description: 'Everything in it is gone.' })
   }
-
-  return { end, pending }
 }

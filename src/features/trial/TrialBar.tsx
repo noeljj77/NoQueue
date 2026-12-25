@@ -1,10 +1,11 @@
+import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { ShelfLoader, Spines } from '@/components/feedback/ShelfLoader'
 import { Button } from '@/components/ui/button'
-import { useEndTrial, useTrialEnding } from './useEndTrial'
+import { askToEndTrial, keepTrial, useEndTrial, useTrialStage } from './useEndTrial'
 
 /** A quiet line above every page of a trial: what it is, and the way out. */
 export function TrialBar() {
-  const { end, pending } = useEndTrial()
+  const pending = useTrialStage() === 'ending'
   return (
     <div
       role="note"
@@ -20,7 +21,7 @@ export function TrialBar() {
         size="sm"
         className="shrink-0"
         disabled={pending}
-        onClick={() => void end()}
+        onClick={askToEndTrial}
       >
         {pending && <Spines />}
         {pending ? 'Ending…' : 'End now'}
@@ -29,10 +30,21 @@ export function TrialBar() {
   )
 }
 
-/** Covers the app while a trial is deleted, from wherever it was ended. */
+/** Asks before a trial is deleted, then covers the app meanwhile, from wherever it was ended. */
 export function TrialEnding() {
-  const ending = useTrialEnding()
-  if (!ending) return null
+  const stage = useTrialStage()
+  const end = useEndTrial()
+  if (stage !== 'ending')
+    return (
+      <ConfirmDialog
+        open={stage === 'asking'}
+        onOpenChange={(open) => !open && keepTrial()}
+        title="End the trial?"
+        description="Everything in it is deleted now. It can’t be undone."
+        confirmLabel="End trial"
+        onConfirm={() => void end()}
+      />
+    )
   return (
     <div className="bg-background/90 fixed inset-0 z-50 grid place-items-center backdrop-blur-sm">
       <ShelfLoader label="Clearing the shelf…" />
