@@ -19,6 +19,9 @@ export interface EntryForm {
   visibility: Visibility
 }
 
+/** The most a note can hold, as the database has it. */
+export const REVIEW_LIMIT = 5000
+
 export type EntryErrors = Partial<Record<keyof EntryForm, string>>
 
 export function formFromRow(row: EntryRow | null, defaultVisibility: Visibility): EntryForm {
@@ -59,7 +62,9 @@ export function validateEntry(form: EntryForm): EntryErrors {
     (!Number.isInteger(form.rating) || form.rating < 1 || form.rating > 10)
   )
     errors.rating = 'Pick 1 to 10.'
-  if (form.review.length > 5000) errors.review = 'Keep it under 5,000 characters.'
+  const over = form.review.trim().length - REVIEW_LIMIT
+  if (over > 0)
+    errors.review = `That’s ${over.toLocaleString('en')} over the limit of 5,000 characters.`
   return errors
 }
 
@@ -82,4 +87,14 @@ export function rowFromForm(
     ...completionPatch(form.status, row, on),
     ...(ratingsEnabled && { rating: form.rating }),
   }
+}
+
+/**
+ * Only what changed since the form was opened, so saving here doesn't put back
+ * something changed meanwhile in another tab or on another device.
+ */
+export function changedValues(before: EntryWrite, after: EntryWrite): EntryWrite {
+  return Object.fromEntries(
+    Object.entries(after).filter(([key, value]) => before[key as keyof EntryWrite] !== value),
+  )
 }

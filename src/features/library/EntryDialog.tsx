@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Globe, Heart, Lock, Trash2, UsersRound, type LucideIcon } from 'lucide-react'
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useBlocker } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { Button } from '@/components/ui/button'
@@ -17,7 +18,11 @@ import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { loadCatalogEpisodes } from '@/features/catalog/api'
 import { usePreferences } from '@/features/preferences/usePreferences'
-import { useEpisodeProgress, useSetWatchedSoFar } from '@/features/watch/queries'
+import {
+  countEpisodesWatched,
+  useEpisodeProgress,
+  useSetWatchedSoFar,
+} from '@/features/watch/queries'
 import {
   availableEpisodes,
   episodesSoFar,
@@ -37,7 +42,9 @@ import {
   type Visibility,
 } from '@/types/media'
 import {
+  changedValues,
   formFromRow,
+  REVIEW_LIMIT,
   rowFromForm,
   today,
   validateEntry,
@@ -114,9 +121,12 @@ export function EntryDialog({
   entry,
 }: EntryDialogProps) {
   const [preferences] = usePreferences()
-  const [form, setForm] = useState<EntryForm>(() =>
-    formFromRow(entry, preferences.defaultEntryVisibility),
-  )
+  // As the entry was when the dialog opened; it can change underneath.
+  const [initial] = useState(() => ({
+    row: entry,
+    form: formFromRow(entry, preferences.defaultEntryVisibility),
+  }))
+  const [form, setForm] = useState<EntryForm>(initial.form)
   const [errors, setErrors] = useState<EntryErrors>({})
   const [confirmRemove, setConfirmRemove] = useState(false)
   const queryClient = useQueryClient()
@@ -127,6 +137,7 @@ export function EntryDialog({
   const [chosen, setChosen] = useState<SoFarForm | null>(null)
   const [soFarError, setSoFarError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const id = useId()
   const field = (name: keyof EntryForm) => `${id}-${name}`
   const isNew = !entry
@@ -160,6 +171,22 @@ export function EntryDialog({
     retry: false,
   })
 
+  const unsaved = open && !busy && form.review.trim() !== initial.form.review.trim()
+  const blocker = useBlocker(unsaved)
+  const leaving = useRef(false)
+  useEffect(() => {
+    if (!unsaved) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [unsaved])
+
+  /** Closing by a click outside, Escape or the corner button: easy to do by accident. */
+  function requestOpen(next: boolean) {
+    if (!next && unsaved) setConfirmDiscard(true)
+    else onOpenChange(next)
+  }
+
   const set = <K extends keyof EntryForm>(key: K, value: EntryForm[K]) =>
     setForm((current) => ({ ...current, [key]: value }))
 
@@ -167,7 +194,10 @@ export function EntryDialog({
     event.preventDefault()
     const found = validateEntry(form)
     setErrors(found)
-    if (Object.keys(found).length > 0) return
+    if (Object.keys(found).length > 0) {
+      if (found.review) document.getElementById(field('review'))?.focus()
+      return
+    }
     setSoFarError(null)
 
     let answer: SoFar = { type: 'keep' }
@@ -188,17 +218,35 @@ export function EntryDialog({
         source && answer.type !== 'keep'
           ? await episodesSoFar(source, answer, loadPage, today())
           : null
+      const options = { ratingsEnabled: preferences.ratingsEnabled, row: initial.row }
+      const values = rowFromForm(form, options)
       const saved = await save.mutateAsync({
         target,
         entryId: entry?.id ?? null,
-        values: rowFromForm(form, { ratingsEnabled: preferences.ratingsEnabled, row: entry }),
+        values: entry ? changedValues(rowFromForm(initial.form, options), values) : values,
       })
       // Nothing marked and nothing to mark: skip a pointless write.
       if (episodes && (episodes.length > 0 || !isNew))
         await markSoFar.mutateAsync({ entryId: saved.entryId, episodes })
-      toast.success(isNew ? 'Added to your library' : 'Saved', {
-        description: `${media.title} · ${statusMeta[form.status].label}`,
-      })
+      // Going back never removes an episode someone ticked themselves, so say when some stay.
+      const kept =
+        episodes && !isNew && (answer.type === 'none' || answer.type === 'upTo')
+          ? (await countEpisodesWatched(saved.entryId).catch(() => 0)) - episodes.length
+          : 0
+      if (kept > 0)
+        toast.info(
+          kept === 1
+            ? 'Saved, but 1 episode you ticked yourself stays watched'
+            : `Saved, but ${kept} episodes you ticked yourself stay watched`,
+          {
+            description: source?.ref ? 'You can untick them under Episodes.' : undefined,
+            duration: 10_000,
+          },
+        )
+      else
+        toast.success(isNew ? 'Added to your library' : 'Saved', {
+          description: `${media.title} · ${statusMeta[form.status].label}`,
+        })
       onOpenChange(false)
     } catch (error) {
       if (error instanceof SoFarError) setSoFarError(error.message)
@@ -229,7 +277,7 @@ export function EntryDialog({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open} onOpenChange={requestOpen}>
         <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{isNew ? 'Add to library' : 'Edit entry'}</DialogTitle>
@@ -340,12 +388,21 @@ export function EntryDialog({
               <textarea
                 id={field('review')}
                 rows={3}
-                maxLength={5000}
                 value={form.review}
                 onChange={(e) => set('review', e.target.value)}
                 className="border-input bg-card focus-visible:border-ring focus-visible:ring-ring/25 rounded-xl border px-3 py-2 text-sm focus-visible:ring-3 focus-visible:outline-none"
                 {...errorProps(field('review'), errors.review)}
               />
+              {form.review.length > REVIEW_LIMIT - 500 && (
+                <p
+                  className={cn(
+                    'text-muted-foreground text-xs tabular-nums',
+                    form.review.trim().length > REVIEW_LIMIT && 'text-destructive',
+                  )}
+                >
+                  {form.review.trim().length.toLocaleString('en')} / 5,000
+                </p>
+              )}
             </Field>
             {form.review.trim() && (
               <div className="-mt-3 flex items-center justify-between gap-4">
@@ -424,6 +481,23 @@ export function EntryDialog({
         </DialogContent>
       </Dialog>
 
+      <ConfirmDialog
+        open={confirmDiscard || blocker.state === 'blocked'}
+        onOpenChange={(next) => {
+          if (next) return
+          setConfirmDiscard(false)
+          if (blocker.state === 'blocked' && !leaving.current) blocker.reset()
+        }}
+        title="Discard your notes?"
+        description="What you wrote hasn’t been saved."
+        confirmLabel="Discard"
+        onConfirm={() => {
+          if (blocker.state === 'blocked') {
+            leaving.current = true
+            blocker.proceed()
+          } else onOpenChange(false)
+        }}
+      />
       <ConfirmDialog
         open={confirmRemove}
         onOpenChange={setConfirmRemove}

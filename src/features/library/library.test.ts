@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { MediaSummary } from '@/types/media'
-import { completionPatch, formFromRow, rowFromForm, validateEntry, type EntryRow } from './entry'
+import {
+  changedValues,
+  completionPatch,
+  formFromRow,
+  rowFromForm,
+  validateEntry,
+  type EntryRow,
+} from './entry'
 import {
   applyLibraryFilters,
   completedSummary,
@@ -201,5 +208,32 @@ describe('completed summary', () => {
     ).toBe('Completed 2 films, 1 series and 2 anime · 37 episodes watched')
     expect(completedSummary([done('1', {})])).toBe('Completed 1 film')
     expect(completedSummary([entry('1', {})])).toBe('Nothing completed yet')
+  })
+})
+
+describe('saving an edited entry', () => {
+  const write = (form: Partial<typeof blank>) =>
+    rowFromForm({ ...blank, ...form }, { ratingsEnabled: true }, '2026-12-25')
+
+  it('writes only what was changed', () => {
+    const before = write({ status: 'watching', rating: 8 })
+    expect(changedValues(before, before)).toEqual({})
+    expect(changedValues(before, write({ status: 'watching', rating: 8, review: 'Good' }))).toEqual(
+      {
+        review: 'Good',
+      },
+    )
+    expect(changedValues(before, write({ status: 'watching', rating: null }))).toEqual({
+      rating: null,
+    })
+    expect(changedValues(before, write({ status: 'completed', rating: 8 }))).toEqual({
+      status: 'completed',
+      completed_at: '2026-12-25',
+    })
+  })
+
+  it('says how far over the limit a note is', () => {
+    expect(validateEntry({ ...blank, review: 'a'.repeat(5000) })).toEqual({})
+    expect(validateEntry({ ...blank, review: 'a'.repeat(5774) }).review).toContain('774 over')
   })
 })

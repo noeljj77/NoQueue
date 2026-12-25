@@ -122,6 +122,7 @@ function SheetContent({
 }: Omit<ContentProps, 'className'>) {
   const [full, setFull] = React.useState(false)
   const sheet = React.useRef<HTMLDivElement>(null)
+  const overlay = React.useRef<HTMLDivElement>(null)
   const body = React.useRef<HTMLDivElement>(null)
   const pull = React.useRef<{ y: number; grabber: boolean } | null>(null)
 
@@ -132,12 +133,20 @@ function SheetContent({
   const footer = parts.filter((p) => isPart(p, DialogFooter))
   const middle = parts.filter((p) => !isPart(p, DialogHeader) && !isPart(p, DialogFooter))
 
+  /** A swipe can be refused, to ask about unsaved work: the sheet then slides back. */
+  const settle = () => {
+    if (sheet.current?.dataset.state !== 'open') return
+    sheet.current.style.transform = 'translate3d(0, 0, 0)'
+    if (overlay.current) overlay.current.style.opacity = '1'
+  }
+
   const canGrow = () => !!body.current && body.current.scrollHeight > body.current.clientHeight
 
   return (
     <DrawerPrimitive.Portal>
       <DrawerPrimitive.Overlay
         data-slot="drawer-overlay"
+        ref={overlay}
         className="fixed inset-x-0 top-0 bottom-[calc(-1*var(--pin-bottom))] z-50 bg-[oklch(0.08_0.01_50/0.62)]"
       />
       <DrawerPrimitive.Content
@@ -164,6 +173,7 @@ function SheetContent({
         }}
         onPointerUp={(event) => {
           onPointerUp?.(event)
+          requestAnimationFrame(settle)
           const start = pull.current
           pull.current = null
           if (!start) return

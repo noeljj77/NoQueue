@@ -153,6 +153,7 @@ export function useSaveEntry() {
       if (!user) throw new Error('Sign in to change your library')
       const db = requireSupabase()
       if (entryId) {
+        if (Object.keys(values).length === 0) return { entryId }
         const { error } = await db.from('library_entries').update(values).eq('id', entryId)
         if (error) throw error
         return { entryId }
