@@ -1,6 +1,6 @@
 import type { CatalogDetails, CatalogEpisode } from '@catalog/contract'
 import { Check, ChevronDown, Ellipsis, RotateCcw, Undo2, type LucideIcon } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { ErrorState } from '@/components/feedback/ErrorState'
@@ -55,7 +55,8 @@ interface Tracking {
   log: (episodes: EpisodeRef[], message: string) => void
   unmark: (season: number, episode?: number) => void
   confirm: (c: Confirmation) => void
-  busy: boolean
+  /** Episodes still being saved. `progress` already shows them as they will be. */
+  saving: ReadonlySet<string>
 }
 
 interface EpisodeAction {
@@ -141,12 +142,14 @@ function EpisodeRow({
   /** Absent for an episode that isn't out yet. */
   onMarkUpTo?: (episode: number) => void
 }) {
-  const watched = tracking?.progress.get(episodeKey(season, ep.number))
+  const key = episodeKey(season, ep.number)
+  const watched = tracking?.progress.get(key)
+  const saving = !!tracking?.saving.has(key)
   const facts = [formatDate(ep.airDate), ep.runtimeMinutes ? `${ep.runtimeMinutes} min` : null]
   const title = ep.title ?? `Episode ${ep.number}`
 
   function toggle() {
-    if (!tracking) return
+    if (!tracking || saving) return
     if (!watched) {
       tracking.log([{ season, episode: ep.number }], `Episode ${ep.number} watched`)
     } else if (watched.times_watched > 1) {
@@ -174,7 +177,7 @@ function EpisodeRow({
           aria-pressed={!!watched}
           aria-label={`Episode ${ep.number} watched`}
           onClick={toggle}
-          disabled={tracking.busy}
+          disabled={saving}
           className="group/check grid size-11 place-items-center rounded-full disabled:opacity-60"
         >
           <span
@@ -330,7 +333,6 @@ function SeasonRow({
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={tracking.busy}
                       onClick={() => markUpTo(Number.POSITIVE_INFINITY)}
                     >
                       <Check data-icon="inline-start" aria-hidden />
@@ -341,7 +343,7 @@ function SeasonRow({
                     <Button
                       variant="ghost"
                       size="sm"
-                      disabled={tracking.busy}
+                      disabled={tracking.saving.size > 0}
                       onClick={() =>
                         tracking.confirm({
                           title: `Unmark ${season.name}?`,
@@ -403,6 +405,9 @@ export function EpisodeGuide({ catalogRef, seasons, entry, totalEpisodes }: Epis
   const unmarkEpisodes = useUnmarkEpisodes()
   const suggest = useStatusSuggestion()
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
+  // What the ticks being saved will be, shown at once so none has to wait for another.
+  const [changes, setChanges] = useState<ReadonlyMap<string, boolean>>(new Map())
+  const underway = useRef(0)
 
   // Specials last, like the shelf they live on.
   const ordered = [...seasons.filter((s) => s.number > 0), ...seasons.filter((s) => s.number === 0)]
@@ -410,47 +415,57 @@ export function EpisodeGuide({ catalogRef, seasons, entry, totalEpisodes }: Epis
   const fail = (what: string) => (error: Error) =>
     toast.error(`Couldn’t ${what}`, { description: error.message })
 
+  async function track(keys: string[], watched: boolean, save: () => Promise<unknown>) {
+    underway.current++
+    setChanges((now) => new Map([...now, ...keys.map((key) => [key, watched] as const)]))
+    try {
+      await save()
+    } catch (error) {
+      setChanges((now) => new Map([...now].filter(([key]) => !keys.includes(key))))
+      fail(watched ? 'log that' : 'unmark that')(error as Error)
+    } finally {
+      // Each save reloads the list and stops the reload before it, so only the last is complete.
+      if (--underway.current === 0) setChanges(new Map())
+    }
+  }
+
+  const shown: Progress = new Map(progress.data)
+  for (const [key, watched] of changes) {
+    if (!watched) shown.delete(key)
+    else if (!shown.has(key)) shown.set(key, { times_watched: 1 })
+  }
+
   const tracking: Tracking | null =
     entry && progress.data
       ? {
           entry,
           totalEpisodes,
-          progress: progress.data,
-          busy: logEpisodes.isPending || unmarkEpisodes.isPending,
+          progress: shown,
+          saving: new Set(changes.keys()),
           confirm: setConfirmation,
           log: (episodes, message) => {
             if (episodes.length === 0) return
-            const map = progress.data
-            const newUnique = episodes.filter(
-              (e) => e.season > 0 && !map.has(episodeKey(e.season, e.episode)),
+            const keys = episodes.map((e) => episodeKey(e.season, e.episode))
+            const unique = [...new Set([...shown.keys(), ...keys])].filter(
+              (k) => !k.startsWith('0:'),
             ).length
-            const unique = [...map.keys()].filter((k) => !k.startsWith('0:')).length + newUnique
-            logEpisodes.mutate(
-              {
-                entryId: entry.id,
-                episodes,
-                position: {
-                  season: entry.current_season_number,
-                  episode: entry.current_episode_number,
-                },
-              },
-              {
-                onSuccess: () => suggest(entry, 'series', message, unique, totalEpisodes),
-                onError: fail('log that'),
-              },
-            )
+            void track(keys, true, async () => {
+              await logEpisodes.mutateAsync({ entryId: entry.id, episodes })
+              suggest(entry, 'series', message, unique, totalEpisodes)
+            })
           },
-          unmark: (season, episode) =>
-            unmarkEpisodes.mutate(
-              { entryId: entry.id, season, episode },
-              {
-                onSuccess: () =>
-                  toast.success(
-                    episode === undefined ? 'Season unmarked' : `Episode ${episode} unmarked`,
-                  ),
-                onError: fail('unmark that'),
-              },
-            ),
+          unmark: (season, episode) => {
+            const keys =
+              episode === undefined
+                ? [...shown.keys()].filter((k) => k.startsWith(`${season}:`))
+                : [episodeKey(season, episode)]
+            void track(keys, false, async () => {
+              await unmarkEpisodes.mutateAsync({ entryId: entry.id, season, episode })
+              toast.success(
+                episode === undefined ? 'Season unmarked' : `Episode ${episode} unmarked`,
+              )
+            })
+          },
         }
       : null
 

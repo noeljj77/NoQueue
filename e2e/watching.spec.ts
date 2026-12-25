@@ -87,6 +87,45 @@ test('unmarking the latest episode goes back to the one before', async ({ person
   await expect.poll(position).toEqual({ current_season_number: null, current_episode_number: null })
 })
 
+test('episodes ticked quickly on a slow connection are all saved', async ({ person }) => {
+  const who = await person('ivy')
+  const made = await show({ title: 'In a Hurry', airDates: past(8) })
+  await standInCatalogue(who.page, { shows: [made] })
+  const entry = await watching(who, made.mediaItemId, 0)
+  await openSeason(who, made)
+  await who.page.route('**/rest/v1/**', async (route) => {
+    await new Promise((r) => setTimeout(r, 300))
+    await route.fallback()
+  })
+  // Forced: a person doesn't wait for the last one to finish.
+  const tick = async (n: number, watched: boolean) => {
+    const button = who.page.getByRole('button', { name: `Episode ${n} watched` })
+    await button.click({ force: true })
+    await expect(button).toHaveAttribute('aria-pressed', String(watched), { timeout: 250 })
+  }
+  const saved = async () => {
+    const { data } = await who.db
+      .from('library_entries')
+      .select('current_episode_number, episode_progress ( episode_number, times_watched )')
+      .eq('id', entry)
+      .single()
+    return {
+      position: data?.current_episode_number,
+      watched: data?.episode_progress.map((e) => e.episode_number).sort(),
+      most: Math.max(0, ...(data?.episode_progress.map((e) => e.times_watched) ?? [])),
+    }
+  }
+  for (const n of [3, 1, 5, 2, 4]) await tick(n, true)
+  await expect.poll(saved).toEqual({ position: 5, watched: [1, 2, 3, 4, 5], most: 1 })
+
+  // And back, once those have settled.
+  for (const n of [4, 5])
+    await expect(who.page.getByRole('button', { name: `Episode ${n} watched` })).toBeEnabled()
+  for (const n of [5, 4]) await tick(n, false)
+  await expect.poll(saved).toEqual({ position: 3, watched: [1, 2, 3], most: 1 })
+  await expect(who.page.getByText('3 / 8 watched')).toBeVisible()
+})
+
 test('marking a season leaves out what hasn’t aired', async ({ person }) => {
   const who = await person('ira')
   const made = await show({

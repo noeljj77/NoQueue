@@ -547,7 +547,7 @@ function WatchingSlide({
         })
         return
       }
-      const { logged } = await log.mutateAsync({ entryId: entry.id, episodes: [next], position })
+      const { logged } = await log.mutateAsync({ entryId: entry.id, episodes: [next] })
       const label = `${media.title} S${next.season} E${next.episode}`
       suggest(row, 'series', `Logged ${label}`, await countEpisodesWatched(entry.id), total, () =>
         undo.mutate(

@@ -58,28 +58,19 @@ interface Position {
   episode: number | null
 }
 
-const after = (a: EpisodeRef, b: Position) =>
-  b.episode == null ||
-  a.season > (b.season ?? 0) ||
-  (a.season === (b.season ?? 0) && a.episode > b.episode)
+const after = (a: EpisodeRef, b: EpisodeRef) =>
+  a.season > b.season || (a.season === b.season && a.episode > b.episode)
 
 /**
  * Logs one viewing of each episode (a rewatch if it was watched before), then
  * moves the entry's "current" position forward to the furthest one logged.
+ * Several can run at once, so the database compares positions, not the page.
  */
 export function useLogEpisodes() {
   const { user } = useAuth()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({
-      entryId,
-      episodes,
-      position,
-    }: {
-      entryId: string
-      episodes: EpisodeRef[]
-      position: Position
-    }) => {
+    mutationFn: async ({ entryId, episodes }: { entryId: string; episodes: EpisodeRef[] }) => {
       if (!user) throw new Error('Sign in to log watches')
       if (episodes.length === 0) return { logged: [] }
       const db = requireSupabase()
@@ -101,14 +92,18 @@ export function useLogEpisodes() {
       const furthest = episodes
         .filter((e) => e.season > 0)
         .reduce<EpisodeRef | null>((best, e) => (!best || after(e, best) ? e : best), null)
-      if (furthest && after(furthest, position)) {
+      if (furthest) {
+        const { season, episode } = furthest
         const { error: moveError } = await db
           .from('library_entries')
           .update({
-            current_season_number: furthest.season,
-            current_episode_number: furthest.episode,
+            current_season_number: season,
+            current_episode_number: episode,
           })
           .eq('id', entryId)
+          .or(
+            `current_episode_number.is.null,current_season_number.is.null,current_season_number.lt.${season},and(current_season_number.eq.${season},current_episode_number.lt.${episode})`,
+          )
         if (moveError) throw moveError
       }
       return { logged }
@@ -203,27 +198,44 @@ export function useUnmarkEpisodes() {
       // Specials (season 0) don't move the main position.
       if (season === 0) return
 
-      const { data: furthest, error: readError } = await db
-        .from('episode_progress')
-        .select('season_number, episode_number')
-        .eq('library_entry_id', entryId)
-        .gt('season_number', 0)
-        .order('season_number', { ascending: false })
-        .order('episode_number', { ascending: false })
-        .limit(1)
-        .maybeSingle()
-      if (readError) throw readError
-      let move = db
-        .from('library_entries')
-        .update({
-          current_season_number: furthest?.season_number ?? null,
-          current_episode_number: furthest?.episode_number ?? null,
-        })
-        .eq('id', entryId)
-        .eq('current_season_number', season)
-      if (episode !== undefined) move = move.eq('current_episode_number', episode)
-      const { error: moveError } = await move
-      if (moveError) throw moveError
+      const readFurthest = async () => {
+        const { data, error: readError } = await db
+          .from('episode_progress')
+          .select('season_number, episode_number')
+          .eq('library_entry_id', entryId)
+          .gt('season_number', 0)
+          .order('season_number', { ascending: false })
+          .order('episode_number', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+        if (readError) throw readError
+        return data
+      }
+      let from: { season: number; episode?: number } = { season, episode }
+      let furthest = await readFurthest()
+      for (;;) {
+        let move = db
+          .from('library_entries')
+          .update({
+            current_season_number: furthest?.season_number ?? null,
+            current_episode_number: furthest?.episode_number ?? null,
+          })
+          .eq('id', entryId)
+          .eq('current_season_number', from.season)
+        if (from.episode !== undefined) move = move.eq('current_episode_number', from.episode)
+        const { error: moveError } = await move
+        if (moveError) throw moveError
+        // Another episode may have been ticked or unticked meanwhile; follow it.
+        const now = await readFurthest()
+        if (
+          !furthest ||
+          (now?.season_number === furthest.season_number &&
+            now.episode_number === furthest.episode_number)
+        )
+          return
+        from = { season: furthest.season_number, episode: furthest.episode_number }
+        furthest = now
+      }
     },
     onSettled: () => refreshEntries(queryClient),
   })
