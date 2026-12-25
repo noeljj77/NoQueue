@@ -150,25 +150,6 @@ export function useUndoLog() {
 }
 
 /**
- * Makes the watched episodes match "how far have you watched?". Marks carry no
- * date, so they never turn a viewing logged later into the first one.
- */
-export function useSetWatchedSoFar() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: async ({ entryId, episodes }: { entryId: string; episodes: EpisodeRef[] }) => {
-      const { error } = await requireSupabase().rpc('set_watched_so_far', {
-        target_entry: entryId,
-        seasons: episodes.map((e) => e.season),
-        episodes: episodes.map((e) => e.episode),
-      })
-      if (error) throw error
-    },
-    onSettled: () => refreshEntries(queryClient),
-  })
-}
-
-/**
  * Removes every viewing of an episode or a whole season. When that was where the
  * entry had got to, it goes back to the furthest episode still watched.
  */

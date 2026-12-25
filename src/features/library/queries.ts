@@ -3,12 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { saveCatalogItem } from '@/features/catalog/api'
 import { fetchAll } from '@/lib/fetchAll'
+import type { EpisodeRef } from '@/features/watch/queries'
 import { refreshEntries } from '@/lib/refreshEntries'
 import { requireSupabase } from '@/lib/supabase'
 import type { EpisodeProgress, LibraryEntrySummary, LibraryStatus, Visibility } from '@/types/media'
 import { completionPatch, type EntryRow, type EntryWrite } from './entry'
-
-const UNIQUE_VIOLATION = '23505'
 
 const ENTRY_SELECT = `*,
   media_items (
@@ -139,42 +138,37 @@ interface SaveEntryInput {
   /** The entry to update; null to create one. */
   entryId: string | null
   values: EntryWrite
+  /** Makes the watched episodes match these; leave out to leave them alone. */
+  episodes?: EpisodeRef[]
 }
 
 /**
  * Creates or updates the user's one entry for a title. A create that races an
- * existing entry (another tab) turns into an update instead of a duplicate.
+ * existing entry (another tab) turns into an update instead of a duplicate. The
+ * entry and its episodes are saved together or not at all.
  */
 export function useSaveEntry() {
   const { user } = useAuth()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ target, entryId, values }: SaveEntryInput) => {
+    mutationFn: async ({ target, entryId, values, episodes }: SaveEntryInput) => {
       if (!user) throw new Error('Sign in to change your library')
       const db = requireSupabase()
-      if (entryId) {
-        if (Object.keys(values).length === 0) return { entryId }
-        const { error } = await db.from('library_entries').update(values).eq('id', entryId)
-        if (error) throw error
-        return { entryId }
-      }
-      const { mediaItemId } = target.type === 'existing' ? target : await saveCatalogItem(target)
-      const { data, error } = await db
-        .from('library_entries')
-        .insert({ ...values, user_id: user.id, media_item_id: mediaItemId })
-        .select('id')
-        .single()
-      if (!error) return { entryId: data.id, mediaItemId }
-      if (error.code !== UNIQUE_VIOLATION) throw error
-      const { data: existing, error: updateError } = await db
-        .from('library_entries')
-        .update(values)
-        .eq('user_id', user.id)
-        .eq('media_item_id', mediaItemId)
-        .select('id')
-        .single()
-      if (updateError) throw updateError
-      return { entryId: existing.id, mediaItemId }
+      if (entryId && !episodes && Object.keys(values).length === 0) return { entryId }
+      const mediaItemId = entryId
+        ? undefined
+        : target.type === 'existing'
+          ? target.mediaItemId
+          : (await saveCatalogItem(target)).mediaItemId
+      const { data, error } = await db.rpc('save_entry', {
+        changes: values,
+        target_entry: entryId ?? undefined,
+        target_media: mediaItemId,
+        seasons: episodes?.map((e) => e.season),
+        episodes: episodes?.map((e) => e.episode),
+      })
+      if (error) throw error
+      return { entryId: data, mediaItemId }
     },
     onSettled: () => refreshEntries(queryClient),
   })

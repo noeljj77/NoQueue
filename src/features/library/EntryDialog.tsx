@@ -18,11 +18,7 @@ import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { loadCatalogEpisodes } from '@/features/catalog/api'
 import { usePreferences } from '@/features/preferences/usePreferences'
-import {
-  countEpisodesWatched,
-  useEpisodeProgress,
-  useSetWatchedSoFar,
-} from '@/features/watch/queries'
+import { countEpisodesWatched, useEpisodeProgress } from '@/features/watch/queries'
 import {
   availableEpisodes,
   episodesSoFar,
@@ -132,7 +128,6 @@ export function EntryDialog({
   const queryClient = useQueryClient()
   const save = useSaveEntry()
   const remove = useRemoveEntry()
-  const markSoFar = useSetWatchedSoFar()
   const progress = useEpisodeProgress(source && entry ? entry.id : null)
   const [chosen, setChosen] = useState<SoFarForm | null>(null)
   const [soFarError, setSoFarError] = useState<string | null>(null)
@@ -224,10 +219,8 @@ export function EntryDialog({
         target,
         entryId: entry?.id ?? null,
         values: entry ? changedValues(rowFromForm(initial.form, options), values) : values,
+        episodes: episodes ?? undefined,
       })
-      // Nothing marked and nothing to mark: skip a pointless write.
-      if (episodes && (episodes.length > 0 || !isNew))
-        await markSoFar.mutateAsync({ entryId: saved.entryId, episodes })
       // Going back never removes an episode someone ticked themselves, so say when some stay.
       const kept =
         episodes && !isNew && (answer.type === 'none' || answer.type === 'upTo')

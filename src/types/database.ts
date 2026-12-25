@@ -856,6 +856,16 @@ export type Database = {
       }
       set_profile_favorites: { Args: { entry_ids: string[] }; Returns: undefined }
       set_report_status: { Args: { new_status: string; report: string }; Returns: undefined }
+      save_entry: {
+        Args: {
+          changes: Json
+          episodes?: number[]
+          seasons?: number[]
+          target_entry?: string
+          target_media?: string
+        }
+        Returns: string
+      }
       set_entries_visibility: {
         Args: {
           entry_ids: string[]

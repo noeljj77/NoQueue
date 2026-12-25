@@ -184,3 +184,46 @@ test('“Not started” says when episodes ticked by hand stay', async ({ person
   await expect(page.getByText('1 episode you ticked yourself stays watched')).toBeVisible()
   await expect(page.getByText('1 / 3 watched')).toBeVisible()
 })
+
+test('an entry and its episodes are saved together or not at all', async ({ person }) => {
+  const who = await person('fay')
+  const id = await seedTitle({ title: 'By Hand', kind: 'series' })
+  seeded.push(id)
+  const entry = await inLibrary(who, id, 'watching')
+  const { page } = who
+  await page.goto(`/title/${id}`)
+  await page.getByRole('button', { name: 'Edit entry' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('radio', { name: 'Completed' }).click()
+  await dialog.getByRole('radio', { name: 'Up to…' }).click()
+  await dialog.getByLabel('Last episode watched').fill('5001')
+  await dialog.getByLabel('Notes or review').fill('Half saved')
+  await dialog.getByRole('radio', { name: 'Public' }).click()
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Couldn’t save')).toBeVisible()
+  const stored = async () =>
+    (
+      await who.db
+        .from('library_entries')
+        .select('status, visibility, review, current_episode_number')
+        .eq('id', entry)
+        .single()
+    ).data
+  expect(await stored()).toEqual({
+    status: 'watching',
+    visibility: 'private',
+    review: null,
+    current_episode_number: null,
+  })
+
+  // What was typed is still there, and saves once the number is right.
+  await dialog.getByLabel('Last episode watched').fill('12')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toBeHidden()
+  expect(await stored()).toEqual({
+    status: 'completed',
+    visibility: 'public',
+    review: 'Half saved',
+    current_episode_number: 12,
+  })
+})
