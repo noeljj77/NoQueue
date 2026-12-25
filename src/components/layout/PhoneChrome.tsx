@@ -107,7 +107,7 @@ function BackButton({ parent }: { parent: string }) {
   const navigate = useNavigate()
   const location = useLocation()
   // Opened straight from a link or the home screen: there is nothing to go back to.
-  const back = () => (location.key === 'default' ? navigate(parent) : navigate(-1))
+  const back = () => (location.key.startsWith('default') ? navigate(parent) : navigate(-1))
   return (
     <button
       type="button"

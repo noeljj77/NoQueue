@@ -268,3 +268,48 @@ test('the bottom bar’s names fit the narrowest phone', async ({ person }) => {
     )
   expect(cut).toEqual([])
 })
+
+test('a page opened by its address starts at its top, and a reload keeps the place', async ({
+  person,
+}) => {
+  const { page } = await person('top')
+  await standInCatalogue(page)
+  await page.setViewportSize({ width: 667, height: 375 })
+  const at = () => page.evaluate(() => Math.round(window.scrollY))
+  const settings = page.getByRole('heading', { name: 'Settings', level: 1 })
+  await page.goto('/settings')
+  await expect(settings).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 400))
+  await expect.poll(at).toBe(400)
+  await page.reload()
+  await expect(settings).toBeAttached()
+  await expect.poll(at).toBe(400)
+
+  await page.goto('/search')
+  await expect(page.getByRole('heading', { name: 'Nothing matches these filters' })).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(await at()).toBe(0)
+
+  // Back is a return; its address again is a fresh start.
+  await page.goBack()
+  await expect(settings).toBeAttached()
+  await expect.poll(at).toBe(400)
+  await page.goto('/search')
+  await page.goto('/settings')
+  await expect(settings).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(await at()).toBe(0)
+})
+
+test('Back on a page opened by its address stays in the app', async ({ person }) => {
+  const { page } = await person('bck')
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/about')
+  await page.goto('/settings')
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(page).toHaveURL(/\/you$/)
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page).toHaveURL(/\/settings$/)
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(page).toHaveURL(/\/you$/)
+})

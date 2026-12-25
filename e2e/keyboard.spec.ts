@@ -186,6 +186,9 @@ test('the control in focus is never behind a bar, a header or a footer', async (
     await page.waitForTimeout(300)
     await check(`Filters ${size}`, 16)
     await page.goto('/search')
+    // The button moves when the results arrive, and again with the typefaces.
+    await expect(page.getByRole('heading', { name: 'Nothing matches these filters' })).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
     await page
       .getByRole('button', { name: /Add it by hand/ })
       .last()

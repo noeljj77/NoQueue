@@ -137,8 +137,9 @@ export function keepFocus() {
   document.addEventListener('focusin', ({ target }) => {
     waiting = false
     place = keyboard && target instanceof HTMLElement ? placeOf(target) : null
-    // Tab going round from a dialog's last control to its first moves focus without scrolling.
-    if (place?.area?.matches(LAYER)) place.el.scrollIntoView({ block: 'nearest' })
+    // Tab going round from a dialog's last control to its first moves focus without scrolling,
+    // and Firefox leaves a control that is partly behind a bar where it is.
+    if (place?.area && place.el.tabIndex >= 0) place.el.scrollIntoView({ block: 'nearest' })
   })
   new MutationObserver(() => {
     if (place && !frame) frame = requestAnimationFrame(check)

@@ -92,4 +92,9 @@ export const routeObjects: RouteObject[] = [
   },
 ]
 
+// Pages opened by their address all get the key "default", and would open scrolled to where the
+// last one was. Each gets its own; the start still says there is nothing in the app to go back to.
+const opened = window.history.state as { key?: string } | null
+if (!opened?.key) window.history.replaceState({ ...opened, key: `default-${Date.now()}` }, '')
+
 export const router = createBrowserRouter(routeObjects)
