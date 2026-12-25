@@ -633,6 +633,8 @@ test('15. on a phone, dialogs are sheets that pass the scan and close with a swi
   await expect(sheet).toHaveAttribute('data-height', 'half')
   const heading = page.getByRole('dialog').getByRole('heading', { name: 'Edit entry' })
   const pull = async (dy: number) => {
+    // Once the sheet is still: measured as it slides in, the heading is below the screen.
+    await page.waitForTimeout(700)
     const box = await heading.boundingBox()
     if (!box) throw new Error('The sheet has no heading on screen')
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]

@@ -5,6 +5,8 @@
  */
 const SOON = 500
 const CONTROL = 'button, a, input, select, textarea, [role=button], [role=menuitem], [role=radio]'
+/** Anything else done in between, typing by voice or suggestion included, and it isn't a double-click. */
+const BREAKS = ['keydown', 'input', 'popstate'] as const
 const CLICK = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click'] as const
 
 export function ignoreStrayClicks(target: Window = window) {
@@ -33,15 +35,14 @@ export function ignoreStrayClicks(target: Window = window) {
     event.stopImmediatePropagation()
   }
 
-  // A key or the Back button in between, and it isn't a double-click.
   const forget = () => {
     last = null
   }
 
   for (const type of CLICK) target.addEventListener(type, drop, { capture: true })
-  for (const type of ['keydown', 'popstate']) target.addEventListener(type, forget, true)
+  for (const type of BREAKS) target.addEventListener(type, forget, true)
   return () => {
-    for (const type of ['keydown', 'popstate']) target.removeEventListener(type, forget, true)
+    for (const type of BREAKS) target.removeEventListener(type, forget, true)
     for (const type of CLICK) target.removeEventListener(type, drop, { capture: true })
   }
 }
