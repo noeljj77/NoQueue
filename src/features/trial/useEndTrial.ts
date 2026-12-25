@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -47,7 +48,7 @@ export function useEndTrial() {
     } catch (error) {
       setStage('idle')
       toast.error('Couldn’t end the trial', {
-        description: error instanceof Error ? error.message : String(error),
+        description: problem(error),
       })
       return
     }

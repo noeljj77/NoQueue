@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -76,7 +77,7 @@ export function useUpdatePreferences() {
     },
     onError: (error, _patch, context) => {
       if (context?.previous) queryClient.setQueryData(key, context.previous)
-      toast.error('Couldn’t save that setting', { description: error.message })
+      toast.error('Couldn’t save that setting', { description: problem(error) })
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   })
@@ -106,7 +107,7 @@ export function useUpdateProfile() {
     },
     onError: (error, _patch, context) => {
       if (context?.previous) queryClient.setQueryData(key, context.previous)
-      toast.error('Couldn’t save your profile', { description: error.message })
+      toast.error('Couldn’t save your profile', { description: problem(error) })
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   })

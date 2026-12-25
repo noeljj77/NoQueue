@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { ArrowDown, ArrowUp, BookMarked, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -50,7 +51,7 @@ function LiveCollections() {
       step,
     )
     reorder.mutate(ids, {
-      onError: (e) => toast.error('Couldn’t reorder', { description: e.message }),
+      onError: (e) => toast.error('Couldn’t reorder', { description: problem(e) }),
     })
   }
 

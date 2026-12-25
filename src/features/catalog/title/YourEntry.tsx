@@ -19,7 +19,9 @@ export function YourEntry({ entry }: { entry: EntryRow }) {
           Show notes (contains spoilers)
         </Button>
       ) : (
-        <p className="max-w-[65ch] leading-relaxed whitespace-pre-line">{entry.review}</p>
+        <p className="max-w-[65ch] leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line">
+          {entry.review}
+        </p>
       )}
     </section>
   )

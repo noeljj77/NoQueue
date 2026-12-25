@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { RotateCw, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -27,7 +28,9 @@ export function ErrorState({
       <TriangleAlert aria-hidden className="text-destructive size-5 shrink-0" />
       <div className="flex-1">
         <h2 className="font-medium">{title}</h2>
-        <p className="text-muted-foreground mt-1 text-sm">{message}</p>
+        <p className="text-muted-foreground mt-1 text-sm [overflow-wrap:anywhere]">
+          {problem(message)}
+        </p>
       </div>
       {onRetry && (
         <Button variant="outline" onClick={onRetry}>

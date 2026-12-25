@@ -1,3 +1,4 @@
+import { QUERY_LIMIT } from './searchFilters'
 import type { KindFilter } from '@catalog/contract'
 import { Search as SearchIcon } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
@@ -32,6 +33,7 @@ export function SearchBox({
         id="search-page-input"
         type="search"
         autoFocus
+        maxLength={QUERY_LIMIT}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={wide ? 'Try “Premam”, “விக்ரம்” or “Frieren”' : 'Try “விக்ரம்” or “Frieren”'}

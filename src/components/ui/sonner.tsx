@@ -32,7 +32,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           // Still usable while a dialog has the rest of the page switched off.
-          toast: 'cn-toast pointer-events-auto',
+          toast: 'cn-toast pointer-events-auto [overflow-wrap:anywhere]',
         },
       }}
       {...props}

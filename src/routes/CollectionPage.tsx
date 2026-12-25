@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { ArrowDown, ArrowUp, BookMarked, EyeOff, Flag, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -77,7 +78,7 @@ export function CollectionPage() {
   function move(index: number, step: -1 | 1) {
     reorder.mutate(
       { collectionId: cid, mediaIds: moveItem(ids, index, step) },
-      { onError: (e) => toast.error('Couldn’t reorder', { description: e.message }) },
+      { onError: (e) => toast.error('Couldn’t reorder', { description: problem(e) }) },
     )
   }
 
@@ -86,7 +87,7 @@ export function CollectionPage() {
       { collectionId: cid, mediaItemId, add: false },
       {
         onSuccess: () => toast.success(`Removed “${title}”`),
-        onError: (e) => toast.error('Couldn’t remove it', { description: e.message }),
+        onError: (e) => toast.error('Couldn’t remove it', { description: problem(e) }),
       },
     )
   }
@@ -122,7 +123,7 @@ export function CollectionPage() {
             {collection.name}
           </h1>
           {collection.description && (
-            <p className="text-muted-foreground max-w-2xl leading-relaxed whitespace-pre-line">
+            <p className="text-muted-foreground max-w-2xl leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line">
               {collection.description}
             </p>
           )}
@@ -263,7 +264,7 @@ export function CollectionPage() {
               { collectionId: collection.id, mediaItemId: entry.row.media_item_id, add: true },
               {
                 onSuccess: () => toast.success(`Added “${entry.media.title}”`),
-                onError: (e) => toast.error('Couldn’t add it', { description: e.message }),
+                onError: (e) => toast.error('Couldn’t add it', { description: problem(e) }),
               },
             )
           }
@@ -282,7 +283,7 @@ export function CollectionPage() {
               toast.success('Collection deleted')
               void navigate('/collections')
             },
-            onError: (e) => toast.error('Couldn’t delete it', { description: e.message }),
+            onError: (e) => toast.error('Couldn’t delete it', { description: problem(e) }),
           })
         }
       />

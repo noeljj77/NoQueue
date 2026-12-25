@@ -51,7 +51,9 @@ export function TitleView({
           <div className="space-y-5">
             {tagline && <p className="text-muted-foreground text-xl">{tagline}</p>}
             {media.overview ? (
-              <p className="max-w-[65ch] text-lg leading-relaxed">{media.overview}</p>
+              <p className="max-w-[65ch] text-lg leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line">
+                {media.overview}
+              </p>
             ) : (
               <p className="text-muted-foreground">No description yet.</p>
             )}

@@ -202,7 +202,11 @@ export function CatalogResults({
   return (
     <section aria-labelledby="results-heading" aria-busy={search.isFetching} className="space-y-5">
       <div className="space-y-2">
-        <h2 id="results-heading" aria-live="polite" className="text-muted-foreground text-sm">
+        <h2
+          id="results-heading"
+          aria-live="polite"
+          className="text-muted-foreground text-sm [overflow-wrap:anywhere]"
+        >
           {heading}
         </h2>
         {aside}

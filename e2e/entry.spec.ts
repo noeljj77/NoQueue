@@ -196,11 +196,27 @@ test('an entry and its episodes are saved together or not at all', async ({ pers
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('radio', { name: 'Completed' }).click()
   await dialog.getByRole('radio', { name: 'Up to…' }).click()
-  await dialog.getByLabel('Last episode watched').fill('5001')
+  await dialog.getByLabel('Last episode watched').fill('12')
   await dialog.getByLabel('Notes or review').fill('Half saved')
   await dialog.getByRole('radio', { name: 'Public' }).click()
+  // More episodes than the database takes at once: it refuses after changing the entry.
+  const save = '**/rest/v1/rpc/save_entry'
+  const many = Array.from({ length: 5001 }, (_, i) => i + 1)
+  await page.route(save, (route) =>
+    route.request().method() === 'POST'
+      ? route.continue({
+          postData: JSON.stringify({
+            ...(route.request().postDataJSON() as object),
+            seasons: many.map(() => 1),
+            episodes: many,
+          }),
+        })
+      : route.fallback(),
+  )
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Couldn’t save')).toBeVisible()
+  await expect(page.getByText('too many episodes at once')).toBeVisible()
+  await page.unroute(save)
   const stored = async () =>
     (
       await who.db
@@ -216,8 +232,7 @@ test('an entry and its episodes are saved together or not at all', async ({ pers
     current_episode_number: null,
   })
 
-  // What was typed is still there, and saves once the number is right.
-  await dialog.getByLabel('Last episode watched').fill('12')
+  // What was typed is still there, and saves when tried again.
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(dialog).toBeHidden()
   expect(await stored()).toEqual({

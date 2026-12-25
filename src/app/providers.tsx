@@ -9,6 +9,9 @@ import { AuthProvider } from '@/features/auth/AuthProvider'
 function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
+      // Offline, a save fails and says so. Left waiting, it would go through on reconnecting,
+      // whatever had been decided since.
+      mutations: { networkMode: 'always' },
       queries: {
         staleTime: 60_000,
         retry: (failureCount, error) =>

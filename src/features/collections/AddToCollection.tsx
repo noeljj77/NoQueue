@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { BookMarked, Check, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -32,7 +33,7 @@ export function AddToCollection({ mediaItemId, title }: { mediaItemId: string; t
       { collectionId, mediaItemId, add },
       {
         onSuccess: () => toast.success(add ? `Added to “${name}”` : `Removed from “${name}”`),
-        onError: (e) => toast.error('Couldn’t update the collection', { description: e.message }),
+        onError: (e) => toast.error('Couldn’t update the collection', { description: problem(e) }),
       },
     )
   }
@@ -57,7 +58,7 @@ export function AddToCollection({ mediaItemId, title }: { mediaItemId: string; t
               <Skeleton className="h-12 w-full" />
             </div>
           ) : collections.isError ? (
-            <p className="text-destructive text-sm">{collections.error.message}</p>
+            <p className="text-destructive text-sm">{problem(collections.error)}</p>
           ) : (
             <ul className="-mx-1 max-h-[50vh] space-y-1 overflow-y-auto px-1">
               {collections.data.length === 0 && (

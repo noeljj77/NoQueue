@@ -1,3 +1,4 @@
+import { isUuid } from '@/lib/uuid'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/AuthProvider'
 import {
@@ -38,6 +39,7 @@ export function useCollection(id: string) {
     queryKey: collectionKeys.one(id),
     enabled: id.length > 0,
     queryFn: async () => {
+      if (!isUuid(id)) return null
       const db = requireSupabase()
       const { data, error } = await db
         .from('custom_collections')

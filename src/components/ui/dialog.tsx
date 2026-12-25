@@ -144,7 +144,7 @@ function DialogTitle({ className, ...props }: React.ComponentProps<typeof Dialog
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('font-display pr-8 text-2xl leading-tight', className)}
+      className={cn('font-display pr-8 text-2xl leading-tight [overflow-wrap:anywhere]', className)}
       {...props}
     />
   )
@@ -158,7 +158,7 @@ function DialogDescription({
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
-        'text-muted-foreground *:[a]:hover:text-foreground text-sm *:[a]:underline *:[a]:underline-offset-3',
+        'text-muted-foreground *:[a]:hover:text-foreground text-sm [overflow-wrap:anywhere] *:[a]:underline *:[a]:underline-offset-3',
         className,
       )}
       {...props}

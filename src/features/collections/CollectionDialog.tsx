@@ -1,3 +1,5 @@
+import { cleanName } from '@/lib/names'
+import { problem } from '@/lib/problem'
 import { useId, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -48,7 +50,7 @@ export function CollectionDialog({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const trimmed = name.trim()
+    const trimmed = cleanName(name)
     if (!trimmed) return setError('Give it a name.')
     setError(null)
     save.mutate(
@@ -68,7 +70,7 @@ export function CollectionDialog({
           onOpenChange(false)
           onSaved?.(savedId, trimmed)
         },
-        onError: (e) => setError(e.message),
+        onError: (e) => setError(problem(e)),
       },
     )
   }

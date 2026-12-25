@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { Check, Copy } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
@@ -79,7 +80,8 @@ export function ShareDialog({
             checked={on}
             onCheckedChange={(next) =>
               setLink.mutate(next, {
-                onError: (e) => toast.error('Couldn’t change the link', { description: e.message }),
+                onError: (e) =>
+                  toast.error('Couldn’t change the link', { description: problem(e) }),
               })
             }
           />
@@ -135,7 +137,7 @@ export function ShareDialog({
                       ids.length === 1 ? 'It’s Public now' : `${ids.length} titles are Public now`,
                     )
                   },
-                  onError: (e) => toast.error('Couldn’t change those', { description: e.message }),
+                  onError: (e) => toast.error('Couldn’t change those', { description: problem(e) }),
                 })
               }}
             >

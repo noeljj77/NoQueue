@@ -1,3 +1,5 @@
+import { cleanName } from '@/lib/names'
+import { problem } from '@/lib/problem'
 import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -35,19 +37,19 @@ export function SetUp({ profile }: { profile: ProfileRow }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const handle = tidyUsername(username)
-    if (!name.trim()) return setError('Add a name.')
-    const problem = usernameProblem(handle)
-    if (problem) return setError(`Username: ${problem}`)
+    if (!cleanName(name)) return setError('Add a name.')
+    const wrong = usernameProblem(handle)
+    if (wrong) return setError(`Username: ${wrong}`)
     setError(null)
     save.mutate(
       {
-        display_name: name.trim(),
+        display_name: cleanName(name),
         username: handle,
         is_set_up: true,
         // A new account has no photo; an existing one keeps its own.
         ...(usePhoto && usablePhoto ? { avatar_url: usablePhoto } : {}),
       },
-      { onError: (e) => setError(e.message) },
+      { onError: (e) => setError(problem(e)) },
     )
   }
 

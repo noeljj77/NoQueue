@@ -1,3 +1,5 @@
+import { cleanName } from '@/lib/names'
+import { problem } from '@/lib/problem'
 import type { ManualItem } from '@catalog/contract'
 import { useId, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
@@ -38,17 +40,25 @@ export function ManualAddDialog({ open, onOpenChange, initialTitle }: ManualAddD
   const navigate = useNavigate()
   const [kind, setKind] = useState<ManualItem['kind']>('movie')
   const [anime, setAnime] = useState(false)
+  const [untitled, setUntitled] = useState(false)
   const id = useId()
+  const field = (name: string) => `${id}-${name}`
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const text = (name: string) => String(form.get(name) ?? '').trim() || undefined
+    const title = cleanName(text('title') ?? '')
+    if (!title) {
+      setUntitled(true)
+      document.getElementById(field('title'))?.focus()
+      return
+    }
     const item: ManualItem = {
       kind,
       category: anime ? 'anime' : 'general',
-      title: text('title') ?? '',
-      originalTitle: text('originalTitle'),
+      title,
+      originalTitle: cleanName(text('originalTitle') ?? '') || undefined,
       releaseYear: optionalInt(form.get('releaseYear')),
       originalLanguage: text('originalLanguage'),
       overview: text('overview'),
@@ -67,12 +77,11 @@ export function ManualAddDialog({ open, onOpenChange, initialTitle }: ManualAddD
       navigate(`/title/${mediaItemId}`)
     } catch (error) {
       toast.error('Couldn’t add that title', {
-        description: error instanceof Error ? error.message : String(error),
+        description: problem(error),
       })
     }
   }
 
-  const field = (name: string) => `${id}-${name}`
   const thisYear = new Date().getFullYear()
 
   return (
@@ -93,7 +102,15 @@ export function ManualAddDialog({ open, onOpenChange, initialTitle }: ManualAddD
               required
               maxLength={300}
               defaultValue={initialTitle}
+              onChange={() => setUntitled(false)}
+              aria-invalid={untitled || undefined}
+              aria-describedby={untitled ? field('untitled') : undefined}
             />
+            {untitled && (
+              <p id={field('untitled')} role="alert" className="text-destructive text-xs">
+                Give it a title.
+              </p>
+            )}
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor={field('originalTitle')}>Original title (optional)</Label>

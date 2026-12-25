@@ -134,6 +134,9 @@ export const PROVIDER_NAMES: Record<Provider, string> = {
   tenrai: 'MyAnimeList',
 }
 
+/** As much as the catalogues are asked about. */
+export const QUERY_LIMIT = 200
+
 export function browseHeading(f: CatalogFilters): string {
   const noun = { all: 'films & series', movie: 'films', series: 'series', anime: 'anime' }[f.kind]
   switch (f.sort) {

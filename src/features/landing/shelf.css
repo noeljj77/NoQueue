@@ -44,7 +44,19 @@
 }
 
 .shelf-spine:focus-visible {
-  outline-offset: -4px;
+  outline: none;
+}
+
+/* Drawn over the poster, which covers the spine once it's open. */
+.shelf-item:has(.shelf-spine:focus-visible)::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: 1;
+  border: 2px solid var(--ring);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px rgb(0 0 0 / 55%);
+  pointer-events: none;
 }
 
 .shelf-lettering {

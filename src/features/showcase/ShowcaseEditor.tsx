@@ -1,3 +1,5 @@
+import { cleanName } from '@/lib/names'
+import { problem } from '@/lib/problem'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
@@ -92,7 +94,7 @@ export function ShowcaseEditor({
           if (now === 'failed')
             toast.error('Couldn’t save your showcase', {
               id: 'showcase-save',
-              description: error instanceof Error ? error.message : undefined,
+              description: problem(error),
             })
         },
         SAVE_AFTER_MS,
@@ -112,9 +114,17 @@ export function ShowcaseEditor({
     const leaving = () => {
       if (document.visibilityState === 'hidden') void saver.flush()
     }
+    // Reloading or closing before a change is stored: save it now, and ask to wait for it.
+    const unloading = (event: BeforeUnloadEvent) => {
+      if (saver.settled) return
+      event.preventDefault()
+      void saver.flush()
+    }
     document.addEventListener('visibilitychange', leaving)
+    window.addEventListener('beforeunload', unloading)
     return () => {
       document.removeEventListener('visibilitychange', leaving)
+      window.removeEventListener('beforeunload', unloading)
       void saver.flush()
     }
   }, [saver, changed, initial, unsaved])
@@ -313,7 +323,7 @@ export function ShowcaseEditor({
                 maxLength={MAX_NAME}
                 onChange={(e) => change(renameShelf(shelves, i, e.target.value))}
                 onBlur={(e) => {
-                  if (!e.target.value.trim()) change(renameShelf(shelves, i, `Shelf ${i + 1}`))
+                  if (!cleanName(e.target.value)) change(renameShelf(shelves, i, `Shelf ${i + 1}`))
                 }}
                 className="font-display hover:border-input focus:border-input min-w-0 flex-1 rounded-lg border border-transparent bg-transparent py-1 text-xl outline-none sm:text-2xl"
               />

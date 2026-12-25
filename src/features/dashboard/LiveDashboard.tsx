@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { parseCatalogKey } from '@catalog/contract'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -555,13 +556,13 @@ function WatchingSlide({
           {
             onSuccess: () => toast.success(`Took back ${label}`),
             onError: (error) =>
-              toast.error('Couldn’t take it back', { description: error.message }),
+              toast.error('Couldn’t take it back', { description: problem(error) }),
           },
         ),
       )
     } catch (e) {
       toast.error('Couldn’t log the next episode', {
-        description: e instanceof Error ? e.message : String(e),
+        description: problem(e),
       })
     } finally {
       setBusy(false)

@@ -1,3 +1,5 @@
+import { cleanName } from '@/lib/names'
+import { problem } from '@/lib/problem'
 import { ArrowDown, ArrowUp, Eye, ImagePlus, Plus, Search, Trash2, X } from 'lucide-react'
 import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -115,17 +117,17 @@ function IdentityForm({ row }: { row: ProfileRow }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const name = displayName.trim()
+    const name = cleanName(displayName)
     const handle = tidyUsername(username)
     if (!name) return setError('Add a display name.')
-    const problem = usernameProblem(handle)
-    if (problem) return setError(`Username: ${problem}`)
+    const wrong = usernameProblem(handle)
+    if (wrong) return setError(`Username: ${wrong}`)
     setError(null)
     save.mutate(
       { display_name: name, username: handle, bio: bio.trim() || null },
       {
         onSuccess: () => toast.success('Profile saved'),
-        onError: (e) => setError(e.message),
+        onError: (e) => setError(problem(e)),
       },
     )
   }
@@ -193,8 +195,8 @@ function ImagesSection({ row }: { row: ProfileRow }) {
 
   async function upload(kind: 'avatar' | 'banner', file: File | undefined) {
     if (!file || !user) return
-    const problem = imageProblem(file)
-    if (problem) return toast.error(problem)
+    const wrong = imageProblem(file)
+    if (wrong) return toast.error(wrong)
     setBusy(kind)
     try {
       const url = await uploadProfileImage(user.id, kind, file)
@@ -204,7 +206,7 @@ function ImagesSection({ row }: { row: ProfileRow }) {
       toast.success(kind === 'avatar' ? 'Photo updated' : 'Banner updated')
     } catch (e) {
       toast.error('Couldn’t upload that image', {
-        description: e instanceof Error ? e.message : String(e),
+        description: problem(e),
       })
     } finally {
       setBusy(null)
@@ -217,7 +219,7 @@ function ImagesSection({ row }: { row: ProfileRow }) {
       await save.mutateAsync(kind === 'avatar' ? { avatar_url: null } : { banner_url: null })
       void removeProfileImage(previous)
     } catch (e) {
-      toast.error('Couldn’t remove it', { description: e instanceof Error ? e.message : String(e) })
+      toast.error('Couldn’t remove it', { description: problem(e) })
     }
   }
 
@@ -230,7 +232,7 @@ function ImagesSection({ row }: { row: ProfileRow }) {
       toast.success('Banner updated')
     } catch (e) {
       toast.error('Couldn’t set the banner', {
-        description: e instanceof Error ? e.message : String(e),
+        description: problem(e),
       })
     }
   }
@@ -394,7 +396,7 @@ function AccentSection({ row }: { row: ProfileRow }) {
               onClick={() =>
                 save.mutate(
                   { accent_theme: accent },
-                  { onError: (e) => toast.error('Couldn’t save', { description: e.message }) },
+                  { onError: (e) => toast.error('Couldn’t save', { description: problem(e) }) },
                 )
               }
               className={cn(
@@ -430,7 +432,7 @@ function LayoutSection({ row }: { row: ProfileRow }) {
       {
         onError: (e) => {
           setLayout(before)
-          toast.error('Couldn’t save the layout', { description: e.message })
+          toast.error('Couldn’t save the layout', { description: problem(e) })
         },
       },
     )
@@ -450,7 +452,7 @@ function LayoutSection({ row }: { row: ProfileRow }) {
         {
           onError: (e) => {
             setShowStats(!on)
-            toast.error('Couldn’t save', { description: e.message })
+            toast.error('Couldn’t save', { description: problem(e) })
           },
         },
       )
@@ -575,7 +577,7 @@ function TopTenSection() {
 
   function save(next: string[]) {
     setFavorites.mutate(next, {
-      onError: (e) => toast.error('Couldn’t save your Top 10', { description: e.message }),
+      onError: (e) => toast.error('Couldn’t save your Top 10', { description: problem(e) }),
     })
   }
 

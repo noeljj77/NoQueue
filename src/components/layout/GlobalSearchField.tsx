@@ -1,3 +1,4 @@
+import { QUERY_LIMIT } from '@/features/catalog/searchFilters'
 import { Search } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
@@ -50,6 +51,7 @@ export function GlobalSearchField({ className }: { className?: string }) {
         ref={inputRef}
         id="global-search"
         type="search"
+        maxLength={QUERY_LIMIT}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Search films, series, anime…"

@@ -25,7 +25,7 @@ export function EmptyState({ icon: Icon, title, children, action, className }: E
       </span>
       <h2 className="mt-5 text-xl font-bold">{title}</h2>
       {children && (
-        <div className="text-muted-foreground mt-2 max-w-md text-sm leading-relaxed">
+        <div className="text-muted-foreground mt-2 max-w-md text-sm leading-relaxed [overflow-wrap:anywhere]">
           {children}
         </div>
       )}

@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Globe, Heart, Lock, Trash2, UsersRound, type LucideIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
@@ -156,6 +157,7 @@ export function EntryDialog({
       queryKey: ['catalog', 'episodes-page', ref, season, page],
       queryFn: ({ signal }) => loadCatalogEpisodes({ ...ref, season, page }, signal),
       staleTime: 30 * 60_000,
+      networkMode: 'always',
     })
   const choices = useQuery({
     queryKey: ['catalog', 'episode-choices', source, soFar.season],
@@ -201,9 +203,19 @@ export function EntryDialog({
       else if (/^[1-9]\d{0,5}$/.test(soFar.episode.trim()))
         answer = { type: 'upTo', season: soFar.season, episode: Number(soFar.episode) }
       else {
-        setSoFarError('Which episode did you last watch?')
+        setSoFarError(
+          soFar.episode.trim()
+            ? 'Type the episode’s number, like 12.'
+            : 'Which episode did you last watch?',
+        )
         return
       }
+    }
+
+    // As many as are saved in one go.
+    if (answer.type === 'upTo' && answer.episode > 5000) {
+      setSoFarError('Up to 5,000 episodes can be marked.')
+      return
     }
 
     setBusy(true)
@@ -245,7 +257,7 @@ export function EntryDialog({
       if (error instanceof SoFarError) setSoFarError(error.message)
       else
         toast.error('Couldn’t save', {
-          description: error instanceof Error ? error.message : String(error),
+          description: problem(error),
         })
     } finally {
       setBusy(false)
@@ -261,7 +273,7 @@ export function EntryDialog({
       onOpenChange(false)
     } catch (error) {
       toast.error('Couldn’t remove it', {
-        description: error instanceof Error ? error.message : String(error),
+        description: problem(error),
       })
     }
   }

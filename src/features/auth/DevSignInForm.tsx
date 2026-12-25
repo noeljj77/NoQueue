@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -26,7 +27,7 @@ export function DevSignInForm({ onSignedIn }: { onSignedIn?: () => void }) {
       onSignedIn?.()
       navigate('/app')
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(problem(err))
     } finally {
       setPending(false)
     }

@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import {
   Ban,
   Check,
@@ -42,7 +43,7 @@ import {
 import { Spines } from '@/components/feedback/ShelfLoader'
 
 const failed = (what: string) => (error: Error) =>
-  toast.error(`Couldn’t ${what}`, { description: error.message })
+  toast.error(`Couldn’t ${what}`, { description: problem(error) })
 
 interface FollowTarget {
   id: string

@@ -24,6 +24,11 @@ export class Saver<T> {
     this.delay = delay
   }
 
+  /** Whether everything is stored. */
+  get settled() {
+    return !this.dirty && !this.running
+  }
+
   /** Something changed: save it shortly. */
   change(value: T) {
     this.latest = value

@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { fitsTopic, readTopic } from '@catalog/vibes'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ListChecks, Plus } from 'lucide-react'
@@ -145,7 +146,7 @@ export function CollectionSuggestions({
                         {
                           onSuccess: () => toast.success(`Added “${entry.media.title}”`),
                           onError: (e) =>
-                            toast.error('Couldn’t add it', { description: e.message }),
+                            toast.error('Couldn’t add it', { description: problem(e) }),
                         },
                       )
                     }
@@ -195,7 +196,7 @@ export function CollectionSuggestions({
                   )
                   setPicking(false)
                 },
-                onError: (e) => toast.error('Couldn’t add them', { description: e.message }),
+                onError: (e) => toast.error('Couldn’t add them', { description: problem(e) }),
               },
             )
           }

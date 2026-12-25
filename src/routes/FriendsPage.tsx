@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { Check, Link2, Search, Users, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -61,7 +62,7 @@ function FriendsHeading() {
 }
 
 const failed = (what: string) => (e: Error) =>
-  toast.error(`Couldn’t ${what}`, { description: e.message })
+  toast.error(`Couldn’t ${what}`, { description: problem(e) })
 
 function LiveFriends() {
   const { user } = useAuth()
@@ -186,7 +187,12 @@ function ListShell({
       </div>
     )
   if (error) return <ErrorState message={error.message} onRetry={onRetry} />
-  if (empty) return <p className="text-muted-foreground py-10 text-center text-sm">{empty}</p>
+  if (empty)
+    return (
+      <p className="text-muted-foreground py-10 text-center text-sm [overflow-wrap:anywhere]">
+        {empty}
+      </p>
+    )
   return <ul className="bg-card divide-border/60 divide-y rounded-2xl px-4">{children}</ul>
 }
 

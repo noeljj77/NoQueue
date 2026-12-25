@@ -3,6 +3,7 @@
  * the version, nothing that was typed. Signed-in people only; the database
  * keeps at most twenty a day from each.
  */
+import { problem } from '@/lib/problem'
 import { supabase } from '@/lib/supabase'
 
 const sent = new Set<string>()
@@ -12,10 +13,10 @@ export const pageName = (path: string) =>
   path.replace(/^\/(profile|s|title|collections)\/[^/]+/, '/$1/…').slice(0, 120)
 
 // Not faults of ours: lost connections, and a benign browser notice.
-const IGNORE = /failed to fetch|load failed|networkerror|aborted|ResizeObserver/i
+const IGNORE = /no connection|failed to fetch|load failed|networkerror|aborted|ResizeObserver/i
 
 export function reportError(error: unknown) {
-  const message = (error instanceof Error ? `${error.name}: ${error.message}` : String(error))
+  const message = (error instanceof Error ? `${error.name}: ${error.message}` : problem(error))
     // Addresses can carry search words or ids.
     .replace(/https?:\/\/\S+/g, '(address)')
     .slice(0, 500)

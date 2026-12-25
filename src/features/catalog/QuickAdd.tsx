@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import type { CatalogItem } from '@catalog/contract'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check, Plus } from 'lucide-react'
@@ -53,7 +54,7 @@ export function QuickAdd({
         `${item.title} · ${status === 'completed' ? 'Seen' : 'Watchlist'}${addTo ? ` · in “${addTo.name}”` : ''}`,
         { description: WHO_SEES[preferences.defaultEntryVisibility] },
       ),
-    onError: (error) => toast.error(`Couldn’t add ${item.title}`, { description: error.message }),
+    onError: (error) => toast.error(`Couldn’t add ${item.title}`, { description: problem(error) }),
     onSettled: () => refreshEntries(queryClient),
   })
 

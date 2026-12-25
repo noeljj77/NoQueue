@@ -14,6 +14,7 @@ import {
   browseHeading,
   COMMON_LANGUAGES,
   languageLookup,
+  QUERY_LIMIT,
   readFilters,
   toRequest,
   withoutPhrase,
@@ -26,7 +27,7 @@ export function LiveSearch() {
   const [input, setInput] = useState(params.get('q') ?? '')
   const [manualOpen, setManualOpen] = useState(false)
   // 300 ms debounce; a new key cancels the stale request through its AbortSignal.
-  const query = useDebouncedValue(input.trim(), 300)
+  const query = useDebouncedValue(input.trim().slice(0, QUERY_LIMIT), 300)
   // The address can change from outside the box: the menu's Search, a link, or Back.
   const asked = params.get('q') ?? ''
   const [lastAsked, setLastAsked] = useState(asked)

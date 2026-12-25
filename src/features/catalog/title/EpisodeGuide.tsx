@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import type { CatalogDetails, CatalogEpisode } from '@catalog/contract'
 import { Check, ChevronDown, Ellipsis, RotateCcw, Undo2, type LucideIcon } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
@@ -413,7 +414,7 @@ export function EpisodeGuide({ catalogRef, seasons, entry, totalEpisodes }: Epis
   const ordered = [...seasons.filter((s) => s.number > 0), ...seasons.filter((s) => s.number === 0)]
 
   const fail = (what: string) => (error: Error) =>
-    toast.error(`Couldn’t ${what}`, { description: error.message })
+    toast.error(`Couldn’t ${what}`, { description: problem(error) })
 
   async function track(keys: string[], watched: boolean, save: () => Promise<unknown>) {
     underway.current++

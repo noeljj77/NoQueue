@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { AuthError } from '@supabase/supabase-js'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -39,9 +40,7 @@ export function TryItButton({
         description:
           error instanceof AuthError && error.status === 429
             ? 'Too many trials from this network in the last hour. Try again later.'
-            : error instanceof Error
-              ? error.message
-              : String(error),
+            : problem(error),
       })
     }
   }

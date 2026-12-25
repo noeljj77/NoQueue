@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { Check, X } from 'lucide-react'
 import { useEffect, useEffectEvent } from 'react'
 import { toast } from 'sonner'
@@ -171,13 +172,13 @@ export function SelectionBar({
                           setVisibility.mutateAsync({ ids, visibility: v as Visibility }),
                         ),
                       ).catch((e: Error) =>
-                        toast.error('Couldn’t undo that', { description: e.message }),
+                        toast.error('Couldn’t undo that', { description: problem(e) }),
                       ),
                   }
                 : undefined,
           })
         },
-        onError: (e) => toast.error('Couldn’t change who sees them', { description: e.message }),
+        onError: (e) => toast.error('Couldn’t change who sees them', { description: problem(e) }),
       },
     )
   }

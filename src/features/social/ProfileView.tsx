@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { Lock } from 'lucide-react'
 import { Fragment, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -146,7 +147,9 @@ export function ProfileHero({
       {(header.bio || header.followers_count != null) && (
         <div className="space-y-3">
           {header.bio && (
-            <p className="max-w-2xl leading-relaxed whitespace-pre-line">{header.bio}</p>
+            <p className="max-w-2xl leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line">
+              {header.bio}
+            </p>
           )}
           {header.followers_count != null && (
             <p className="text-muted-foreground flex gap-4 text-sm">
@@ -227,7 +230,7 @@ function FollowListDialog({
               <Skeleton className="h-10 w-full" />
             </div>
           ) : query.isError ? (
-            <p className="text-destructive text-sm">{query.error.message}</p>
+            <p className="text-destructive text-sm">{problem(query.error)}</p>
           ) : query.data.length === 0 ? (
             <p className="text-muted-foreground py-6 text-center text-sm">Nobody yet.</p>
           ) : (

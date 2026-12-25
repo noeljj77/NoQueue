@@ -59,7 +59,10 @@ function DialogTitle(props: React.ComponentProps<typeof DialogPrimitive.Title>) 
     <DrawerPrimitive.Title
       data-slot="drawer-title"
       {...props}
-      className={cn('font-display pr-10 text-2xl leading-tight', props.className)}
+      className={cn(
+        'font-display pr-10 text-2xl leading-tight [overflow-wrap:anywhere]',
+        props.className,
+      )}
     />
   ) : (
     <Centred.DialogTitle {...props} />
@@ -71,7 +74,7 @@ function DialogDescription(props: React.ComponentProps<typeof DialogPrimitive.De
     <DrawerPrimitive.Description
       data-slot="drawer-description"
       {...props}
-      className={cn('text-muted-foreground text-sm', props.className)}
+      className={cn('text-muted-foreground text-sm [overflow-wrap:anywhere]', props.className)}
     />
   ) : (
     <Centred.DialogDescription {...props} />

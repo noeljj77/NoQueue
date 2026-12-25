@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -47,7 +48,7 @@ function AdminInbox() {
       })
       if (error) throw error
     },
-    onError: (e) => toast.error('Couldn’t save that', { description: e.message }),
+    onError: (e) => toast.error('Couldn’t save that', { description: problem(e) }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['admin', 'inbox'] }),
   })
 

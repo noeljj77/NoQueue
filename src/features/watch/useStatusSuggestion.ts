@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { toast } from 'sonner'
 import type { EntryRow } from '@/features/library/entry'
 import { useQuickStatus } from '@/features/library/queries'
@@ -31,7 +32,7 @@ export function useStatusSuggestion() {
                 {
                   onSuccess: () => toast.success(`Marked ${statusMeta[next].label}`),
                   onError: (error) =>
-                    toast.error('Couldn’t change the status', { description: error.message }),
+                    toast.error('Couldn’t change the status', { description: problem(error) }),
                 },
               ),
           }

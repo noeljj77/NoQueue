@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useRefreshRecommended } from '@/features/catalog/queries'
@@ -11,7 +12,7 @@ export function ShowOthers() {
       type="button"
       onClick={() =>
         refresh.mutate(undefined, {
-          onError: (error) => toast.error('Couldn’t find others', { description: error.message }),
+          onError: (error) => toast.error('Couldn’t find others', { description: problem(error) }),
         })
       }
       disabled={refresh.isPending}

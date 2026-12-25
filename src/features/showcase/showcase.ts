@@ -1,4 +1,5 @@
 /** The showcase as data: up to four named shelves of spines, and every way of rearranging them. */
+import { cleanName } from '@/lib/names'
 import type { Json } from '@/types/database'
 import type { Visibility } from '@/types/media'
 import { hueOf } from './color'
@@ -99,7 +100,7 @@ export function readShowcase(raw: Json | null): Showcase | null {
 
 export const writeShelves = (shelves: ShelfOf[]): Json =>
   shelves.map((shelf) => ({
-    name: shelf.name.trim().slice(0, MAX_NAME) || 'Shelf',
+    name: cleanName(shelf.name).slice(0, MAX_NAME) || 'Shelf',
     spines: shelf.spines.map((s) => ({
       entry: s.entry,
       color: s.color,

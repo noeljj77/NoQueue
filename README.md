@@ -109,8 +109,8 @@ Some problems that were more interesting than they look:
 | Layer         | What is checked                                                                               |
 | ------------- | --------------------------------------------------------------------------------------------- |
 | Database      | 281 pgTAP checks on privacy, blocking, trials, limits and integrity                           |
-| Code          | 203 unit tests, strict TypeScript, ESLint                                                     |
-| Whole app     | 106 Playwright tests on a production build, with the production security headers              |
+| Code          | 209 unit tests, strict TypeScript, ESLint                                                     |
+| Whole app     | 117 Playwright tests on a production build, with the production security headers              |
 | Accessibility | axe scans (WCAG 2.1 A and AA) of the pages at phone size and the main dialogs, dark and light |
 
 The landing page, the Home band and the showcase work by keyboard alone and respect reduced motion. Not yet tested: Safari, and a screen reader by ear.

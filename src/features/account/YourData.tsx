@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { useQueryClient } from '@tanstack/react-query'
 import { Download, Trash2 } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
@@ -37,7 +38,7 @@ export function ExportButton() {
       URL.revokeObjectURL(url)
     } catch (error) {
       toast.error('Couldn’t prepare your data', {
-        description: error instanceof Error ? error.message : String(error),
+        description: problem(error),
       })
     } finally {
       setBusy(false)
@@ -71,7 +72,7 @@ export function DeleteAccountButton({ username }: { username: string }) {
     try {
       await deleteAccount(typed.trim())
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(problem(e))
       setBusy(false)
       return
     }

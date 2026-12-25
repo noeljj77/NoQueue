@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { Ban, Eye, Lock, Pencil, UserRoundX } from 'lucide-react'
 import { lazy, useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
@@ -143,7 +144,7 @@ function BlockedProfile({ card }: { card: ProfileCard }) {
             onClick={() =>
               unblock.mutate(card.id, {
                 onSuccess: () => toast.success(`Unblocked @${card.username}`),
-                onError: (e) => toast.error('Couldn’t unblock', { description: e.message }),
+                onError: (e) => toast.error('Couldn’t unblock', { description: problem(e) }),
               })
             }
           >

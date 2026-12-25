@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import {
   Eye,
   Globe,
@@ -224,7 +225,7 @@ function BlockedPeople() {
       {blocks.isPending ? (
         <p className="text-muted-foreground p-5 text-sm">Loading…</p>
       ) : blocks.isError ? (
-        <p className="text-destructive p-5 text-sm">{blocks.error.message}</p>
+        <p className="text-destructive p-5 text-sm">{problem(blocks.error)}</p>
       ) : blocks.data.length === 0 ? (
         <p className="text-muted-foreground p-5 text-sm">
           You haven’t blocked anyone. Blocking is in the menu on a person’s profile.
@@ -240,7 +241,7 @@ function BlockedPeople() {
                 onClick={() =>
                   unblock.mutate(person.id, {
                     onSuccess: () => toast.success(`Unblocked @${person.username}`),
-                    onError: (e) => toast.error('Couldn’t unblock', { description: e.message }),
+                    onError: (e) => toast.error('Couldn’t unblock', { description: problem(e) }),
                   })
                 }
               >

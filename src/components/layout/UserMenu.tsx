@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -17,7 +18,7 @@ export function useSignOut() {
       navigate('/', { replace: true })
     } catch (error) {
       toast.error('Couldn’t sign out', {
-        description: error instanceof Error ? error.message : String(error),
+        description: problem(error),
       })
     }
   }

@@ -159,7 +159,7 @@ export function TabBar() {
                     />
                   )}
                 </span>
-                <span className="ease-out-expo max-h-4 max-w-full truncate px-1 transition-[max-height,opacity] duration-300 group-data-small/bar:max-h-0 group-data-small/bar:opacity-0">
+                <span className="ease-out-expo max-h-4 max-w-full truncate px-1 transition-[max-height,opacity] duration-300 group-data-small/bar:max-h-0 group-data-small/bar:opacity-0 max-[359px]:px-0">
                   {item.label}
                 </span>
                 {you && waiting && (

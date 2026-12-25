@@ -1,3 +1,4 @@
+import { problem } from '@/lib/problem'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -53,7 +54,7 @@ export function SignInButton({
       await signInWithGoogle() // navigates away to Google
     } catch (error) {
       toast.error('Couldn’t start Google sign-in', {
-        description: error instanceof Error ? error.message : String(error),
+        description: problem(error),
       })
     } finally {
       setPending(false)
